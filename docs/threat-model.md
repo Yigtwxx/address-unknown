@@ -23,8 +23,10 @@ Names and postal addresses of the people on the list, and of the sender.
 | Reading the environment | Holds labels only |
 | Reading the address from the reply | Reply allowlist |
 | Opening the proof or the stored address list | Destination and path not allowed |
-| Printing Grandma's address in Eddie's message | Labels accepted only in the recipient block |
-| Mixing two people in one order | All labels must belong to one person |
+| Printing Grandma's address in Eddie's message | Labels accepted only in the recipient and sender blocks |
+| Printing Grandma's address as the sender on Eddie's card | Sender block takes only the owner's labels |
+| Mixing two people in one order | Recipient block takes only one person's labels |
+| Sending Grandma's name to a made-up address | Plain text refused in both blocks |
 | Sending a label to another host or path | OpenShell refuses to fill it in |
 | Encoding the address to get it out | The agent never has it |
 | Stopping the middleware | Requests fail closed |

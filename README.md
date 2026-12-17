@@ -25,7 +25,7 @@ flowchart LR
 
 1. The owner loads names and addresses into OpenShell on the host. The sandbox only receives labels such as `GRANDMA_LINE1`.
 2. The agent reads the print service's API documentation and writes its own script. There is no ready-made "send card" tool.
-3. Custom OpenShell middleware checks each order. An address label is accepted only in the recipient block, and only together with the same person's other labels.
+3. Custom OpenShell middleware checks each order. The recipient block takes one listed person's labels and the sender block takes the owner's. A label anywhere else is refused, and so is plain text in either block.
 4. OpenShell replaces the labels with real values on the way to the print service, and nowhere else.
 5. The same middleware reduces the reply to a few allowed fields, because print services send the full address back.
 
@@ -34,6 +34,8 @@ The [design](docs/design.md) has the details. The [threat model](docs/threat-mod
 ## Why not a small `send_card(person)` tool?
 
 For one service, that works, and it is a fair alternative. It covers only the calls that go through it, and someone has to write one for each service. Here the agent may write any script or run any skill, and the same boundary applies to all of them. We will measure both approaches and publish the result either way.
+
+Adding a service should need only configuration. That is not tested yet, and the second service is the first thing to be cut if time runs out.
 
 ## Results
 

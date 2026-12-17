@@ -1,6 +1,6 @@
 # Phase 1: Risk trials
 
-**When:** 18 December, afternoon. Throwaway code, no polish. Use `curl` in the sandbox and fictional data.
+**When:** 18 December, afternoon. Throwaway code, no polish. Use `curl` in the sandbox and fictional data. Order one card per attempt, because PostGrid test requests are limited.
 
 | # | Trial | Pass | If it fails |
 | --- | --- | --- | --- |

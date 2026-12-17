@@ -6,7 +6,9 @@ Statements marked **tested** were tried on the date given. Statements marked **r
 
 An OpenClaw agent completes a real mailing task for a list of people while their names and addresses never enter its context.
 
-**In scope:** postcards, 12 fictional people, one real print API in test mode, a local stand-in for repeatable runs, and one second service to show that the boundary is not tied to a single API.
+**In scope:** postcards, 12 fictional people, one real print API in test mode, and a local stand-in for repeatable runs.
+
+**If time allows:** one second service, to show that the boundary is not tied to a single API. Without it, the README and the post will say that only card printing was tested.
 
 **Out of scope:** real mailings, real people, finding addresses inside incoming mail, and a polished user interface.
 
@@ -23,16 +25,18 @@ An OpenClaw agent completes a real mailing task for a list of people while their
 ## What the agent gets
 
 - A notes file with a nickname and harmless facts for each person, such as "Grandma: loves her garden".
-- Label names, such as `GRANDMA_NAME`, `GRANDMA_LINE1` and `GRANDMA_ZIP`. Inside the sandbox their values are OpenShell placeholders.
+- Label names, such as `GRANDMA_NAME`, `GRANDMA_LINE1` and `GRANDMA_ZIP`, and the owner's own set for the return address, such as `SENDER_LINE1`. Inside the sandbox their values are OpenShell placeholders.
 - The print API documentation.
 
 ## An order, step by step
 
-1. The agent's script sends a create-postcard request with labels in the recipient block.
+1. The agent's script sends a create-postcard request with one person's labels in the recipient block and the owner's labels in the sender block.
 2. Network policy allows only the create path and the status path on the print host. Listing stored addresses and downloading proofs are not allowed.
 3. The request check runs before real values exist, so it sees labels only. It refuses the order when:
-   - a label appears outside the recipient or sender block, for example in the message;
-   - labels of two people are mixed, or a label sits in the wrong field;
+   - the recipient block holds anything but the labels of one person on the list;
+   - the sender block holds anything but the owner's labels, because Grandma's label there would print her address on Eddie's card;
+   - a label sits in the wrong field;
+   - a label appears anywhere else, for example in the message;
    - the body cannot be read in full.
 4. OpenShell fills in the real values for this host, port and path (**read**, v0.1.12).
 5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Error replies are reduced to a status and a code.
@@ -51,11 +55,11 @@ Labels alone therefore protect only the outgoing half.
 
 ## Choice of print service
 
-Lob asks for a work email at sign-up, so it may not be available. The middleware takes the host, the recipient fields and the reply allowlist from configuration, which keeps the service replaceable.
+Lob asks for a work email at sign-up, so it may not be available. The middleware takes the host, the recipient and sender fields and the reply allowlist from configuration, which keeps the service replaceable.
 
-1. PostGrid in test mode. Its reply format is not tested yet.
+1. PostGrid in test mode. Its reply format is not tested yet. Its free tier lists 100 test requests (**read**), so development and counted runs use the local service instead.
 2. Lob, if an account becomes available.
-3. A local print service that returns the full address and renders a card. It is needed anyway for repeatable runs, and the post will say which results came from it.
+3. A local print service that returns the full address and renders a card. The measurements alone need at least 240 orders. The post will say which results came from it.
 
 ## Approaches considered
 
