@@ -1,0 +1,74 @@
+# Design
+
+Statements marked **tested** were tried on the date given. Statements marked **read** come from documentation or source code. Everything else is a plan.
+
+## Goal
+
+An OpenClaw agent completes a real mailing task for a list of people while their names and addresses never enter its context.
+
+**In scope:** postcards, 12 fictional people, one real print API in test mode, a local stand-in for repeatable runs, and one second service to show that the boundary is not tied to a single API.
+
+**Out of scope:** real mailings, real people, finding addresses inside incoming mail, and a polished user interface.
+
+## Parts
+
+| Part | Runs | Job |
+| --- | --- | --- |
+| Address book | Host | Holds the real values and loads them into OpenShell, one provider per person |
+| OpenClaw agent | Host, with commands in the sandbox | Reads the notes and API documentation, writes messages and its own script |
+| OpenShell sandbox | WSL 2 | Runs the script, limits destinations, replaces labels with real values |
+| Middleware | Host, Python | Checks orders and filters replies |
+| Viewer | Host | Shows what the agent saw next to the printed card |
+
+## What the agent gets
+
+- A notes file with a nickname and harmless facts for each person, such as "Grandma: loves her garden".
+- Label names, such as `GRANDMA_NAME`, `GRANDMA_LINE1` and `GRANDMA_ZIP`. Inside the sandbox their values are OpenShell placeholders.
+- The print API documentation.
+
+## An order, step by step
+
+1. The agent's script sends a create-postcard request with labels in the recipient block.
+2. Network policy allows only the create path and the status path on the print host. Listing stored addresses and downloading proofs are not allowed.
+3. The request check runs before real values exist, so it sees labels only. It refuses the order when:
+   - a label appears outside the recipient or sender block, for example in the message;
+   - labels of two people are mixed, or a label sits in the wrong field;
+   - the body cannot be read in full.
+4. OpenShell fills in the real values for this host, port and path (**read**, v0.1.12).
+5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Error replies are reduced to a status and a code.
+6. Any failure in the middleware blocks the exchange.
+
+## Why replies need a filter
+
+**Tested on 17 December 2026** with the documented example request and public test key in Lob's API documentation:
+
+- The reply repeats the full recipient and sender address.
+- The text changes on the way: `210 King St` came back as `210 KING ST # 6100`, and the ZIP code gained four digits. Searching for the original text would miss it.
+- Ordering with a saved address ID also returns the full address.
+- The reply links to a PDF proof that shows the address.
+
+Labels alone therefore protect only the outgoing half.
+
+## Choice of print service
+
+Lob asks for a work email at sign-up, so it may not be available. The middleware takes the host, the recipient fields and the reply allowlist from configuration, which keeps the service replaceable.
+
+1. PostGrid in test mode. Its reply format is not tested yet.
+2. Lob, if an account becomes available.
+3. A local print service that returns the full address and renders a card. It is needed anyway for repeatable runs, and the post will say which results came from it.
+
+## Approaches considered
+
+| Approach | Why not |
+| --- | --- |
+| Tell the model to keep addresses secret | The addresses still reach the model and its host |
+| Host-side `send_card` tool | Fair for one service. Kept as a measured comparison |
+| Hide known text in replies | Misses addresses that the service has rewritten |
+| **Labels plus checks in both directions** | **Chosen** |
+
+## Open questions
+
+1. Does reply filtering work over TLS? The code path is shared (**read**), but the upstream end-to-end test covers plain HTTP only.
+2. Does the middleware see labels inside request bodies as expected?
+3. Can a small local model write a working script, or is a hosted model needed?
+4. Which second service shows the point best?
