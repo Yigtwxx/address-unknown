@@ -59,8 +59,9 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-a direct message to the maintainer, [@Yigtwxx](https://github.com/Yigtwxx), using a contact listed on that profile.
+reported to the community leaders responsible for enforcement.
+Contact the maintainer, [@Yigtwxx](https://github.com/Yigtwxx), through a contact listed on
+that profile.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
