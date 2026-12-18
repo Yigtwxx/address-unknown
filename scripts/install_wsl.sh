@@ -21,7 +21,7 @@ install -D -m 644 -t ~/.config/openshell/gateway.d openshell/gateway.d/*.toml
 
 openshell-gateway config preflight | tail -3
 systemctl --user daemon-reload
-systemctl --user enable address-unknown-guard >/dev/null
+systemctl --user enable address-unknown-guard >/dev/null 2>&1
 systemctl --user restart address-unknown-guard
 systemctl --user restart openshell-gateway
 sleep 5

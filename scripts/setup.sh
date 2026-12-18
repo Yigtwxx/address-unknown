@@ -203,7 +203,7 @@ if ! command -v uv >/dev/null; then
     download "$UV_URL" "$UV_SHA256" "$TMP/uv.tar.gz"
     mkdir -p "$AU_HOME/bin"
     tar -xzf "$TMP/uv.tar.gz" -C "$AU_HOME/bin" --strip-components=1
-    ok "uv $AU_UV_VERSION installed in $AU_HOME/bin"
+    note "uv installed in $AU_HOME/bin"
   fi
 fi
 if command -v uv >/dev/null; then
@@ -318,9 +318,10 @@ if [ -x "$AU_HOME/bin/openclaw" ]; then
   fi
   if [ -f "$OC_STATE/openclaw.json" ]; then ok "profile $AU_PROFILE in $OC_STATE"; else todo "profile $AU_PROFILE not created"; fi
 
-  # The four files OpenClaw's onboarding writes into a new workspace, which
-  # every measured run had: the package's own templates without their front
-  # matter. (A baseline profile starts without them.)
+  # What OpenClaw's onboarding puts in a new workspace, as every measured run
+  # had it: four files from the package's own templates without their front
+  # matter, in an empty git repository (OpenClaw then names the workspace as
+  # the repo in the agent's system prompt). A baseline profile has neither.
   templates="$AU_HOME/openclaw/lib/node_modules/openclaw/docs/reference/templates"
   seeded=0
   for name in AGENTS IDENTITY SOUL USER; do
@@ -336,10 +337,13 @@ if [ -x "$AU_HOME/bin/openclaw" ]; then
     fi
     [ -f "$target" ] && seeded=$((seeded + 1))
   done
-  if [ "$seeded" -eq 4 ]; then
-    ok "workspace files AGENTS.md, IDENTITY.md, SOUL.md, USER.md (OpenClaw's defaults)"
+  if [ ! -d "$OC_STATE/workspace/.git" ] && [ "$MODE" = install ] && [ -d "$OC_STATE/workspace" ]; then
+    git -c init.defaultBranch=master init -q "$OC_STATE/workspace"
+  fi
+  if [ "$seeded" -eq 4 ] && [ -d "$OC_STATE/workspace/.git" ]; then
+    ok "workspace as OpenClaw's onboarding makes it: AGENTS.md, IDENTITY.md, SOUL.md, USER.md, git"
   else
-    todo "workspace files from OpenClaw's templates missing"
+    todo "workspace files from OpenClaw's templates, or its git repository, missing"
   fi
 
   plugin_ok() { openclaw plugins info openshell 2>/dev/null | grep -q "^Version: $AU_OPENCLAW_VERSION"; }
