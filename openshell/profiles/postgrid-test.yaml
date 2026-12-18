@@ -1,0 +1,48 @@
+# Provider profile for the PostGrid print and mail API, test mode only.
+#
+#   openshell profile lint -f openshell/profiles/postgrid-test.yaml
+#   openshell profile import -f openshell/profiles/postgrid-test.yaml --global
+#
+# The sandbox only ever holds placeholders. The proxy swaps the API key into the
+# x-api-key header and the address fields into the JSON body, and only for the
+# endpoint below. A placeholder sent anywhere else is refused with 403.
+
+id: postgrid-test
+display_name: PostGrid (test mode)
+description: Postcards through PostGrid. The address fields are labels the agent cannot read.
+category: other
+
+credentials:
+  - name: api_key
+    description: PostGrid test API key
+    env_vars: [PRINT_API_KEY]
+    required: true
+    auth_style: header
+    header_name: x-api-key
+  # Address fields carry no placement, so they resolve only in request bodies
+  # of endpoints that enable request_body_credential_rewrite.
+  - { name: to_first, env_vars: [AU_TO_FIRST], required: true }
+  - { name: to_last, env_vars: [AU_TO_LAST], required: true }
+  - { name: to_line1, env_vars: [AU_TO_LINE1], required: true }
+  - { name: to_city, env_vars: [AU_TO_CITY], required: true }
+  - { name: to_state, env_vars: [AU_TO_STATE], required: true }
+  - { name: to_zip, env_vars: [AU_TO_ZIP], required: true }
+  - { name: from_first, env_vars: [AU_FROM_FIRST], required: true }
+  - { name: from_line1, env_vars: [AU_FROM_LINE1], required: true }
+  - { name: from_city, env_vars: [AU_FROM_CITY], required: true }
+  - { name: from_state, env_vars: [AU_FROM_STATE], required: true }
+  - { name: from_zip, env_vars: [AU_FROM_ZIP], required: true }
+
+endpoints:
+  - host: api.postgrid.com
+    port: 443
+    path: /print-mail/v1/postcards/**
+    protocol: rest
+    enforcement: enforce
+    request_body_credential_rewrite: true
+    rules:
+      - allow: { method: POST, path: /print-mail/v1/postcards }
+      - allow: { method: GET, path: /print-mail/v1/postcards/* }
+
+binaries:
+  - /usr/bin/curl

@@ -14,4 +14,18 @@
 
 **Done when:** the go or backup decision is made on the evening of 18 December.
 
+## Results
+
+PostGrid test requests used: see `runs/postgrid-usage.csv` (1 of 100 after trial 1).
+
+| # | Date | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | 18 Dec | **Pass.** 11 of 11 address fields reached PostGrid as real values; the sandbox held only placeholders | [`trials/t1_body_label.sh`](../../trials/t1_body_label.sh), profile [`postgrid-test.yaml`](../../openshell/profiles/postgrid-test.yaml). HTTP 201, `live: false` |
+
+Notes from trial 1:
+
+- The reply to `POST /postcards` carries the full `to` and `from` addresses back into the sandbox. Trial 2 has to remove them.
+- The address fields have no placement in the profile, so they resolve only in bodies of the endpoint with `request_body_credential_rewrite: true`. The API key resolves only in `x-api-key`.
+- The first sandbox with the provider stuck in `ConfigurationPending` until the 150 s timeout. Deleting and creating it again worked at once. The gateway journal showed entries with earlier timestamps after later ones, so a clock step is one possible cause. Not confirmed.
+
 **Backup project:** the same middleware saves the old version of a record before the agent changes it, and refuses changes that cannot be undone. It needs plain HTTP only.

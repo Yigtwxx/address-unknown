@@ -1,0 +1,14 @@
+# Sandbox policy for the phase 1 trials. Network access comes only from the
+# attached provider profile (openshell/profiles/postgrid-test.yaml).
+
+version: 1
+
+filesystem_policy:
+  include_workdir: true
+  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc, /var/log]
+  read_write: [/sandbox, /tmp, /dev/null]
+
+landlock:
+  compatibility: hard_requirement
+
+network_policies: {}
