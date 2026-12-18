@@ -19,7 +19,7 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from address_unknown.book import AddressBook, BookError
@@ -67,8 +67,21 @@ def cmd_render(root: Path, book: AddressBook, only: str | None, check: bool) -> 
     return 1 if stale else 0
 
 
+def provider_groups(book: AddressBook, prefix: str) -> dict[str, list[str]]:
+    """Provider name to the labels it holds: the API key, then one per entry.
+
+    OpenShell 0.1.12 takes at most 32 credentials per provider, so each person
+    gets a provider of their own, as the design describes.
+    """
+    groups = {f"{prefix}-key": [KEY_ENV]}
+    for entry in book.entries():
+        name = f"{prefix}-{entry.id.replace('_', '-')}"
+        groups[name] = list(entry.labels().values())
+    return groups
+
+
 def cmd_load(
-    root: Path, book: AddressBook, service_id: str, provider: str | None, run: Runner
+    root: Path, book: AddressBook, service_id: str, prefix: str | None, run: Runner
 ) -> int:
     (service,) = _services(root, service_id)
     api_key = os.environ.get(KEY_ENV)
@@ -84,7 +97,7 @@ def cmd_load(
         return 2
 
     secrets = {KEY_ENV: api_key, **book.secrets()}
-    name = provider or f"au-{service.id}"
+    groups = provider_groups(book, prefix or f"au-{service.id}")
 
     def openshell(*args: str, env: dict[str, str] | None = None) -> bool:
         # Output is captured and dropped: it must not reach a log or a terminal.
@@ -101,28 +114,47 @@ def cmd_load(
     if not openshell("profile", "lint", "-f", file_arg):
         print("openshell refused the profile (profile lint)", file=sys.stderr)
         return 1
+    # OpenShell updates a profile only from an exported copy with its resource
+    # version, so the providers and the profile are deleted and created again.
+    for name in groups:
+        openshell("provider", "delete", name)
     known = openshell("profile", "describe", service.profile_id, "--global")
-    step = "update" if known else "import"
-    if not openshell("profile", step, "-f", file_arg, "--global"):
-        print(f"openshell profile {step} failed", file=sys.stderr)
+    if known and not openshell("profile", "delete", service.profile_id, "--global"):
+        print("openshell profile delete failed", file=sys.stderr)
         return 1
-    openshell("provider", "delete", name)
-    flags = [word for label in secrets for word in ("--credential", label)]
-    created = openshell(
-        "provider",
-        "create",
-        "--name",
-        name,
-        "--type",
-        service.profile_id,
-        *flags,
-        env={**os.environ, **secrets},
-    )
-    if not created:
-        print("openshell provider create failed", file=sys.stderr)
+    if not openshell("profile", "import", "-f", file_arg, "--global"):
+        print("openshell profile import failed", file=sys.stderr)
         return 1
-    print(f"provider {name} ({service.profile_id}) holds {len(secrets)} labels")
+    for name, labels in groups.items():
+        flags = [word for label in labels for word in ("--credential", label)]
+        # Each child process gets only the values of its own provider.
+        own = {label: secrets[label] for label in labels}
+        created = openshell(
+            "provider",
+            "create",
+            "--name",
+            name,
+            "--type",
+            service.profile_id,
+            *flags,
+            env={**_without(os.environ, secrets), **own},
+        )
+        if not created:
+            print(f"openshell provider create failed for {name}", file=sys.stderr)
+            return 1
+    total = sum(len(labels) for labels in groups.values())
+    print(f"{len(groups)} providers ({service.profile_id}) hold {total} labels")
     return 0
+
+
+def cmd_providers(book: AddressBook, service_id: str, prefix: str | None) -> int:
+    for name in provider_groups(book, prefix or f"au-{service_id}"):
+        print(name)
+    return 0
+
+
+def _without(env: Mapping[str, str], names: Mapping[str, str]) -> dict[str, str]:
+    return {key: value for key, value in env.items() if key not in names}
 
 
 def cmd_check(book: AddressBook, cards: Path, outputs: list[Path]) -> int:
@@ -148,7 +180,10 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     render_parser.add_argument("--check", action="store_true")
     load_parser = commands.add_parser("load", help="load values into OpenShell")
     load_parser.add_argument("--service", required=True)
-    load_parser.add_argument("--provider", help="provider name, default au-<service>")
+    load_parser.add_argument("--prefix", help="provider name prefix, au-<service>")
+    names_parser = commands.add_parser("providers", help="print provider names")
+    names_parser.add_argument("--service", required=True)
+    names_parser.add_argument("--prefix")
     check_parser = commands.add_parser("check", help="check cards and output")
     check_parser.add_argument("--cards", type=Path, required=True)
     check_parser.add_argument("outputs", type=Path, nargs="*")
@@ -161,7 +196,9 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
             return cmd_render(root, book, args.service, args.check)
         if args.command == "check":
             return cmd_check(book, args.cards, args.outputs)
-        return cmd_load(root, book, args.service, args.provider, run)
+        if args.command == "providers":
+            return cmd_providers(book, args.service, args.prefix)
+        return cmd_load(root, book, args.service, args.prefix, run)
     except (BookError, ServiceError, OSError) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2

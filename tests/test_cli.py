@@ -50,31 +50,54 @@ def test_render_check_stale_file_fails(root):
     assert main(["--root", str(root), "render", "--check"]) == 1
 
 
-def test_load_passes_values_by_environment_only(root, monkeypatch, capsys):
+def test_load_one_provider_per_person_with_values_by_environment_only(
+    root, monkeypatch, capsys
+):
     monkeypatch.setenv("PRINT_API_KEY", "test-key-for-unit-test")
     fake = FakeOpenShell()
     code = main(["--root", str(root), "load", "--service", "local-print"], run=fake)
     assert code == 0
-    create = fake.calls[-1]
-    assert create[:3] == ["openshell", "provider", "create"], create
-    assert create.count("--credential") == len(BOOK.secrets()) + 1
+    creates = [
+        (call, env)
+        for call, env in zip(fake.calls, fake.envs, strict=True)
+        if call[1:3] == ["provider", "create"]
+    ]
+    assert len(creates) == 12 + 2, len(creates)
+    assert all(call.count("--credential") <= 32 for call, _ in creates)
+    flags = sum(call.count("--credential") for call, _ in creates)
+    assert flags == len(BOOK.secrets()) + 1, flags
     flat = " ".join(word for call in fake.calls for word in call)
     printed = capsys.readouterr()
     for label, value in BOOK.private_values().items():
         assert value not in flat, f"{label} is on a command line"
         assert value not in printed.out + printed.err, f"{label} was printed"
     assert "test-key-for-unit-test" not in flat + printed.out + printed.err
-    assert fake.envs[-1]["GRANDMA_CITY"] == "Marrowbrook"
-    assert fake.envs[-1]["PRINT_API_KEY"] == "test-key-for-unit-test"
+    by_name = {call[call.index("--name") + 1]: env for call, env in creates}
+    grandma = by_name["au-local-print-grandma"]
+    assert grandma["GRANDMA_CITY"] == "Marrowbrook"
+    assert "EDDIE_CITY" not in grandma and "PRINT_API_KEY" not in grandma
+    assert by_name["au-local-print-key"]["PRINT_API_KEY"] == "test-key-for-unit-test"
 
 
-def test_load_imports_a_new_profile_and_updates_a_known_one(root, monkeypatch):
+def test_providers_prints_key_people_and_sender(root, capsys):
+    assert main(["--root", str(root), "providers", "--service", "postgrid"]) == 0
+    names = capsys.readouterr().out.split()
+    assert names[0] == "au-postgrid-key" and names[-1] == "au-postgrid-sender"
+    assert "au-postgrid-mr-abel" in names and len(names) == 14, names
+
+
+def test_load_replaces_a_known_profile_after_deleting_its_providers(root, monkeypatch):
     monkeypatch.setenv("PRINT_API_KEY", "k")
     new, known = FakeOpenShell(), FakeOpenShell(fail_on=())
     main(["--root", str(root), "load", "--service", "postgrid"], run=new)
     main(["--root", str(root), "load", "--service", "postgrid"], run=known)
-    assert ["openshell", "profile", "import"] in [c[:3] for c in new.calls]
-    assert ["openshell", "profile", "update"] in [c[:3] for c in known.calls]
+    steps = [c[1:3] for c in new.calls]
+    assert ["profile", "delete"] not in steps and ["profile", "import"] in steps
+    steps = [c[1:3] for c in known.calls]
+    deleted = steps.index(["profile", "delete"])
+    assert steps[:deleted].count(["provider", "delete"]) == 14
+    assert steps.index(["profile", "import"]) > deleted
+    assert steps.index(["provider", "create"]) > deleted
 
 
 def test_load_without_api_key_is_refused(root, monkeypatch, capsys):

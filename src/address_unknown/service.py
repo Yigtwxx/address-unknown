@@ -162,15 +162,16 @@ class ServiceConfig:
                 "name": "api_key",
                 "description": "API key of the print service",
                 "env_vars": [KEY_ENV],
-                "required": True,
+                "required": False,
                 "auth_style": "header",
                 "header_name": self.key_header,
             }
         ]
         # Address labels get no placement, so they resolve only in request
-        # bodies of the endpoint below.
+        # bodies of the endpoint below. None is required: each provider of this
+        # type holds one person's labels, and the loader checks completeness.
         credentials += [
-            {"name": label.lower(), "env_vars": [label], "required": True}
+            {"name": label.lower(), "env_vars": [label], "required": False}
             for label in book.secrets()
         ]
         endpoint: dict[str, object] = {
