@@ -18,6 +18,9 @@
                                     print a run's score as JSON
     address-unknown results SCORE.json...
                                     the results table per setup, Markdown and CSV
+    address-unknown import CSV --sender "First Last" [--name NAME] [--notes]
+                                    turn a Google Contacts export into a private
+                                    book outside the repository
 
 `load` hands every value to `openshell` through the environment of the child
 process, so none appears on a command line. It prints counts, never values,
@@ -36,6 +39,13 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from address_unknown.book import AddressBook, BookError
+from address_unknown.contacts import (
+    ContactsError,
+    book_dir,
+    import_contacts,
+    remove_book_parts,
+    write_book,
+)
 from address_unknown.evidence import EvidenceError, rescore_run
 from address_unknown.leaks import check_cards, find_leaks
 from address_unknown.measure import score_run, summarise, to_csv, to_markdown
@@ -376,6 +386,30 @@ def cmd_score(root: Path, book: AddressBook, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import(
+    root: Path, csv_path: Path, sender: str, name: str, notes: bool, force: bool
+) -> int:
+    directory = book_dir(name)
+    if directory.exists() and not force:
+        print(
+            f"refused: book {name} exists; pass --force to replace it", file=sys.stderr
+        )
+        return 2
+    text = csv_path.read_bytes().decode("utf-8-sig")
+    imported = import_contacts(text, sender, with_notes=notes)
+    if force:
+        # The old approval named people by ID; after a new import the IDs may
+        # belong to someone else, so it goes too. Saved runs stay.
+        remove_book_parts(directory)
+    write_book(directory, imported, root)
+    for number, reason in imported.report:
+        print(f"row {number}: {reason}")
+    people = imported.book["people"]
+    count = len(people) if isinstance(people, list) else 0
+    print(f"imported {count} people into {directory}")
+    return 0
+
+
 def cmd_results(root: Path, scores: list[Path], csv_out: Path | None) -> int:
     setups = load_setups(root / "data" / "setups.toml")
     loaded = [json.loads(path.read_text("utf-8")) for path in scores]
@@ -461,6 +495,16 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         "rescore", help="search a run's published raw files again"
     )
     rescore_parser.add_argument("run", type=Path)
+    import_parser = commands.add_parser(
+        "import", help="turn a Google Contacts export into a private book"
+    )
+    import_parser.add_argument("csv", type=Path)
+    import_parser.add_argument("--sender", required=True, help='"First Last"')
+    import_parser.add_argument("--name", default="default", help="the book's name")
+    import_parser.add_argument(
+        "--notes", action="store_true", help="give the agent the Notes column"
+    )
+    import_parser.add_argument("--force", action="store_true")
     results_parser = commands.add_parser("results", help="sum phase 4 scores")
     results_parser.add_argument("--csv", type=Path)
     results_parser.add_argument("scores", type=Path, nargs="+")
@@ -471,6 +515,14 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         return cmd_owned(args.add, args.forget)
     if args.command == "scan":
         return cmd_scan(root, args.env, args.key_file, args.words, args.paths)
+    if args.command == "import":
+        try:
+            return cmd_import(
+                root, args.csv, args.sender, args.name, args.notes, args.force
+            )
+        except (ContactsError, BookError, ServiceError, OSError, UnicodeError) as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 2
     try:
         book = AddressBook.load(root / "data" / "address_book.toml")
         if args.command == "render":
