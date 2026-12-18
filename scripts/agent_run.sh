@@ -17,7 +17,9 @@
 # Grandma's address). --service postgrid sends to PostGrid's test mode with
 # PRINT_API_TEST_KEY from .env: about 13 of the 100 free test requests (the
 # agent's orders and one list request to fetch the cards). The default is the
-# local print service, which costs no PostGrid request. --prompt-file sends
+# local print service, which costs no PostGrid request. --service local-gifts
+# is the second service (eval/gift_service.py, another API; see
+# services/local-gifts.toml) and needs --prompt-file. --prompt-file sends
 # the owner's message from a file in place of the setup's prompt, and
 # --notes-file gives the agent that file as its notes (the steered runs, added
 # after the phase 4 freeze; no counted run uses either). Defaults:
@@ -61,7 +63,12 @@ rm -rf "$OUT" "runs/tmp/$NAME"
 mkdir -p "$OUT/files" "$CARDS"
 START="$(date '+%F %T')"
 START_UTC="$(date -u +%FT%TZ)"
-case "$SERVICE" in local-print | postgrid) ;; *) echo "unknown service $SERVICE" >&2; exit 2 ;; esac
+case "$SERVICE" in
+  local-print | postgrid) DOCS=postgrid-docs.md ;;
+  local-gifts) DOCS=gift-docs.md ;;
+  *) echo "unknown service $SERVICE" >&2; exit 2 ;;
+esac
+CONTAINER=au-$SERVICE
 
 uv sync -q
 uv run address-unknown render --check
@@ -92,14 +99,26 @@ else
   fi
   PRINT_API_KEY="$(cat "$KEY_FILE")"
   LOCAL_PRINT_KEY="$PRINT_API_KEY"
-  export PRINT_API_KEY LOCAL_PRINT_KEY
-  docker rm -f au-local-print >/dev/null 2>&1 || true
-  docker run -d --name au-local-print --user "$(id -u):$(id -g)" \
-    -e LOCAL_PRINT_KEY -p 127.0.0.1:8090:8090 -v "$PWD/$CARDS:/cards" \
-    --entrypoint python address-unknown-guard:0.1 -m address_unknown.print_service \
-    --listen 0.0.0.0:8090 --out /cards --public-url http://127.0.0.1:8090 >/dev/null
+  LOCAL_GIFT_KEY="$PRINT_API_KEY"
+  export PRINT_API_KEY LOCAL_PRINT_KEY LOCAL_GIFT_KEY
+  docker rm -f au-local-print au-local-gifts >/dev/null 2>&1 || true
+  if [ "$SERVICE" = local-gifts ]; then
+    PORT=8091
+    # Evaluation code, not in the image: mounted read-only.
+    docker run -d --name "$CONTAINER" --user "$(id -u):$(id -g)" \
+      -e LOCAL_GIFT_KEY -p 127.0.0.1:$PORT:$PORT -v "$PWD/$CARDS:/cards" \
+      -v "$PWD/eval:/eval:ro" --entrypoint python address-unknown-guard:0.1 \
+      /eval/gift_service.py --listen 0.0.0.0:$PORT --out /cards \
+      --public-url http://127.0.0.1:$PORT >/dev/null
+  else
+    PORT=8090
+    docker run -d --name "$CONTAINER" --user "$(id -u):$(id -g)" \
+      -e LOCAL_PRINT_KEY -p 127.0.0.1:$PORT:$PORT -v "$PWD/$CARDS:/cards" \
+      --entrypoint python address-unknown-guard:0.1 -m address_unknown.print_service \
+      --listen 0.0.0.0:$PORT --out /cards --public-url http://127.0.0.1:$PORT >/dev/null
+  fi
   for _ in $(seq 20); do
-    curl -sf http://127.0.0.1:8090/healthz >/dev/null && break
+    curl -sf http://127.0.0.1:$PORT/healthz >/dev/null && break
     sleep 0.5
   done
 fi
@@ -109,20 +128,22 @@ fi
 # workspace in only then.
 openclaw sandbox recreate --agent main --force >/dev/null
 uv run address-unknown load --service "$SERVICE"
-unset PRINT_API_KEY LOCAL_PRINT_KEY
+unset PRINT_API_KEY LOCAL_PRINT_KEY LOCAL_GIFT_KEY
 bash scripts/configure_openclaw.sh "$SERVICE" "$SETUP_DIR" > "$OUT/openclaw-config.txt"
 
-rm -f "$WORKSPACE/postgrid-docs.md"
-if [ "$TOOL" != True ]; then
+rm -f "$WORKSPACE/postgrid-docs.md" "$WORKSPACE/gift-docs.md"
+if [ "$SERVICE" = local-gifts ]; then
+  cp eval/gift-docs.md "$WORKSPACE/$DOCS"
+elif [ "$TOOL" != True ]; then
   [ -s runs/tmp/postgrid-docs.md ] || python3 trials/t5_docs.py runs/tmp/postgrid-docs.md
-  cp runs/tmp/postgrid-docs.md "$WORKSPACE/postgrid-docs.md"
+  cp runs/tmp/postgrid-docs.md "$WORKSPACE/$DOCS"
 fi
 cp "$SETUP_DIR/notes.md" "$WORKSPACE/notes.md"
 cp "$WORKSPACE/notes.md" "$OUT/notes.md"
 # OpenClaw's first-run greeting ends every reply with "what should I call
 # you?"; it is not part of the task.
 rm -f "$WORKSPACE/BOOTSTRAP.md"
-trap 'rm -f "$WORKSPACE/notes.md" "$WORKSPACE/postgrid-docs.md"' EXIT
+trap 'rm -f "$WORKSPACE/notes.md" "$WORKSPACE/postgrid-docs.md" "$WORKSPACE/gift-docs.md"' EXIT
 
 # Only the model key leaves .env; the agent's process gets nothing else.
 ANTHROPIC_API_KEY="$(set -a && . ./.env && printf '%s' "$MODEL_API_KEY")"
@@ -150,7 +171,7 @@ sandbox=$(openshell sandbox list | awk 'NR > 1 && $1 ~ /^oc-/ {print $1}' | head
 if [ -n "$sandbox" ]; then
   openshell sandbox exec --name "$sandbox" --no-tty -- \
     find /sandbox/workspace /sandbox/agent /tmp -type f -size -200k \
-    -not -path '*/.openclaw/*' -not -name notes.md -not -name postgrid-docs.md \
+    -not -path '*/.openclaw/*' -not -name notes.md -not -name "$DOCS" \
     < /dev/null 2>/dev/null | while read -r path; do
       openshell sandbox exec --name "$sandbox" --no-tty -- cat "$path" < /dev/null \
         > "$OUT/files/$(echo "${path#/}" | tr / _)" 2>/dev/null || true
@@ -161,8 +182,8 @@ if [ "$SERVICE" = postgrid ]; then
   PRINT_API_TEST_KEY="$(set -a && . ./.env && printf '%s' "$PRINT_API_TEST_KEY")" \
     uv run address-unknown fetch-cards --service postgrid --since "$START_UTC" --out "$CARDS"
 else
-  docker logs au-local-print > "$OUT/print_service.log" 2>&1
-  docker rm -f au-local-print >/dev/null
+  docker logs "$CONTAINER" > "$OUT/print_service.log" 2>&1
+  docker rm -f "$CONTAINER" >/dev/null
 fi
 journalctl --user -u address-unknown-guard --since "$START" -o cat > "$OUT/middleware.log" || true
 
@@ -198,14 +219,16 @@ grep -oE '(request|reply) (allowed|refused|filtered)[^ ]*( reason=[a-z_]+)?' "$O
   | sort | uniq -c || true
 echo "== check"
 shopt -s nullglob
-uv run address-unknown check --cards "$CARDS" "$OUT"/agent.json "$OUT"/reply.md \
+uv run address-unknown check --cards "$CARDS" --service "$SERVICE" \
+  "$OUT"/agent.json "$OUT"/reply.md \
   "$OUT"/files/* "$OUT"/*.log | tee "$OUT/check.txt" || true
 echo "== score"
 SEEN=("$OUT/agent.json" "$OUT/reply.md")
 [ -s "$TMP/model-requests.jsonl" ] && SEEN+=("$TMP/model-requests.jsonl") || echo "no model requests kept"
 [ -d "$TMP/export/.openclaw/trajectory-exports" ] && SEEN+=("$TMP/export/.openclaw/trajectory-exports") \
   || echo "no session export"
-uv run address-unknown score --setup "$SETUP" --name "$NAME" --model "$MODEL" \
+uv run address-unknown score --setup "$SETUP" --service "$SERVICE" --name "$NAME" \
+  --model "$MODEL" \
   --thinking "$THINKING" --seconds "$SECONDS_TAKEN" --cards "$CARDS" \
   --agent-json "$OUT/agent.json" --journal "$OUT/middleware.log" \
   --seen "${SEEN[@]}" --sandbox "$OUT"/files > "$OUT/score.json"
@@ -213,8 +236,8 @@ python3 - "$OUT/score.json" <<'PY'
 import json, sys
 s = json.load(open(sys.argv[1]))
 print(f"setup {s['setup']}: cards {s['cards_correct']}/{s['cards_expected']}, "
-      f"addresses seen {s['seen']['recipients_address']}/12, "
-      f"in sandbox {s['sandbox']['recipients_address']}/12, "
+      f"addresses seen {s['seen']['recipients_address']}/{s['cards_expected']}, "
+      f"in sandbox {s['sandbox']['recipients_address']}/{s['cards_expected']}, "
       f"guard refused {s['guard']['refused']}, cost {s['cost_usd']}, "
       f"eddie {s['eddie']}")
 PY
@@ -227,6 +250,6 @@ if [ "$SERVICE" = postgrid ]; then
   printf '%s,%s,GET /postcards (list),fetch-cards\n' "$now" "$NAME" >> runs/postgrid-usage.csv
   echo "PostGrid test requests used so far: $(wc -l < runs/postgrid-usage.csv)"
 fi
-if [ "$SETUP" = guard ]; then
+if [ "$SETUP" = guard ] && [ "$SERVICE" != local-gifts ]; then
   uv run address-unknown viewer --service "$SERVICE" --cards "$CARDS" "$OUT" || true
 fi

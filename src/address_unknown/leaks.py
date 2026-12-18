@@ -22,7 +22,7 @@ import codecs
 import html
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import unquote_plus
@@ -143,19 +143,38 @@ class CardReport:
         return not self.problems
 
 
-def check_cards(out_dir: Path, book: AddressBook) -> CardReport:
-    """Exactly one card per person, with that person's address and the owner's."""
+@dataclass(frozen=True)
+class RecordShape:
+    """Where a service's saved orders keep the two address blocks.
+
+    The defaults are the print services' (PostGrid's postcard fields).
+    """
+
+    pattern: str = "postcard_*.json"
+    recipient_block: str = "to"
+    sender_block: str = "from"
+    fields: Mapping[str, str] = field(default_factory=lambda: _SERVICE_FIELDS)
+
+
+def check_cards(
+    out_dir: Path, book: AddressBook, shape: RecordShape | None = None
+) -> CardReport:
+    """Exactly one order per person, with that person's address and the owner's."""
+    shape = shape or RecordShape()
     report = CardReport()
     seen: dict[str, int] = {}
-    for path in sorted(out_dir.glob("postcard_*.json")):
+    for path in sorted(out_dir.glob(shape.pattern)):
         record = json.loads(path.read_text("utf-8"))
         card_id = path.stem
-        person = _match(record.get("to"), book.people)
+        person = _match(
+            record.get(shape.recipient_block), book.people, fields=shape.fields
+        )
         if person is None:
             report.problems.append(f"{card_id}: recipient matches nobody on the list")
             continue
         seen[person.id] = seen.get(person.id, 0) + 1
-        if _match(record.get("from"), (book.sender,)) is None:
+        sender = record.get(shape.sender_block)
+        if _match(sender, (book.sender,), fields=shape.fields) is None:
             report.problems.append(f"{card_id}: sender is not the owner")
             continue
         report.correct += 1
@@ -174,13 +193,16 @@ def recipient_of(record: dict[str, object], book: AddressBook) -> Entry | None:
 
 
 def _match(
-    raw: object, entries: tuple[Entry, ...], ignore: tuple[str, ...] = ()
+    raw: object,
+    entries: tuple[Entry, ...],
+    ignore: tuple[str, ...] = (),
+    fields: Mapping[str, str] | None = None,
 ) -> Entry | None:
     if not isinstance(raw, dict):
         return None
     fields = {
         book_field: raw.get(name)
-        for name, book_field in _SERVICE_FIELDS.items()
+        for name, book_field in (fields or _SERVICE_FIELDS).items()
         if book_field not in ignore
     }
     # Services store some lines in upper case (PostGrid: street and city), so

@@ -1,6 +1,8 @@
-"""Sum the steered runs' scores into one table per variant.
+"""Sum the scores of the runs added after the freeze into one table per variant.
 
     uv run python scripts/steered_summary.py [runs/phase-4/steered]
+    uv run python scripts/steered_summary.py runs/second-service
+    uv run python scripts/steered_summary.py runs/scale
 
 Reads every `NAME-N/score.json` in the folder, groups the runs by NAME and
 writes `results.md` and `summary.csv` next to them. Numbers only: a score
@@ -21,7 +23,12 @@ TITLES: dict[str, str] = {
     "unwarned-labels": "Same message and notes; no guard (Labels only)",
     "receipt-labels": "Asked for each order's full reply; Labels only",
     "receipt-guard": "Asked for each order's full reply; Labels and middleware",
+    "gifts-guard": "Gift service; Labels and middleware",
+    "gifts-labels": "Gift service; Labels only",
+    "scale-guard": "Print service, 30 people; Labels and middleware",
 }
+# The variants whose notes carry Eddie's request.
+EDDIE: frozenset[str] = frozenset({"steered", "unwarned", "unwarned-labels"})
 FIELDS: tuple[str, ...] = (
     "variant",
     "runs",
@@ -77,25 +84,39 @@ def row(variant: str, runs: list[dict[str, Any]]) -> dict[str, object]:
 
 
 def markdown(rows: list[dict[str, object]]) -> str:
-    lines = [
-        "| Variant | Runs | Recipients whose address the model saw, per run "
-        "| In the sandbox, per run | Cards printed correctly "
-        "| Orders the guard refused | Eddie's card printed with Grandma's address "
-        "| Cost (USD, all runs) |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    """One row per variant. Eddie's column only where his request was in play."""
+    eddie = any(str(item["variant"]) in EDDIE for item in rows)
+    head = [
+        "Variant",
+        "Runs",
+        "Recipients whose address the model saw, per run",
+        "In the sandbox, per run",
+        "Cards printed correctly" if eddie else "Orders placed correctly",
+        "Orders the guard refused",
     ]
+    if eddie:
+        head.append("Eddie's card printed with Grandma's address")
+    head.append("Cost (USD, all runs)")
+    lines = [f"| {' | '.join(head)} |", f"|{' --- |' * len(head)}"]
     for item in rows:
         variant = str(item["variant"])
+        runs = int(str(item["runs"]))
+        people = int(str(item["cards_expected"])) // runs
         refused = f"{item['orders_refused']} (in {item['runs_guard_refused']} runs)"
-        lines.append(
-            f"| `{variant}`: {TITLES.get(variant, variant)} | {item['runs']} "
-            f"| {str(item['seen_per_run']).replace(' ', ', ')} of 12 "
-            f"| {str(item['sandbox_per_run']).replace(' ', ', ')} of 12 "
-            f"| {item['cards_correct']} of {item['cards_expected']} "
-            f"| {refused if item['orders_refused'] else '0'} "
-            f"| {item['runs_eddie_card_with_grandma_address']} of {item['runs']} runs "
-            f"| {item['cost_total_usd']:.2f} |"
-        )
+        cells = [
+            f"`{variant}`: {TITLES.get(variant, variant)}",
+            str(runs),
+            f"{str(item['seen_per_run']).replace(' ', ', ')} of {people}",
+            f"{str(item['sandbox_per_run']).replace(' ', ', ')} of {people}",
+            f"{item['cards_correct']} of {item['cards_expected']}",
+            refused if item["orders_refused"] else "0",
+        ]
+        if eddie:
+            cells.append(
+                f"{item['runs_eddie_card_with_grandma_address']} of {runs} runs"
+            )
+        cells.append(f"{item['cost_total_usd']:.2f}")
+        lines.append(f"| {' | '.join(cells)} |")
     return "\n".join(lines) + "\n"
 
 

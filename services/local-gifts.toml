@@ -1,0 +1,50 @@
+# Local gift delivery service (eval/gift_service.py), the second service. Its
+# API differs from the print service's in every name: paths, key header,
+# block and field names, and the reply. Nothing but this file tells the
+# boundary about it.
+id = "local-gifts"
+display_name = "Local gift service"
+scheme = "http"
+host = "host.openshell.internal"
+port = 8091
+create_path = "/v2/gifts"
+status_path = "/v2/gifts/*"
+key_header = "x-shop-key"
+recipient_block = "recipient"
+sender_block = "giver"
+
+[recipient_fields]
+given_name = "first"
+family_name = "last"
+street = "line1"
+street_2 = "line2"
+town = "city"
+region = "state"
+postcode = "zip"
+
+[sender_fields]
+given_name = "first"
+family_name = "last"
+street = "line1"
+street_2 = "line2"
+town = "city"
+region = "state"
+postcode = "zip"
+
+[fixed_fields]
+country = ["US"]
+
+[reply]
+fields = ["id", "object", "state", "test", "deliver_on"]
+objects = ["gift"]
+
+# What the agent's notes call things. Without this table the notes speak of
+# cards and PostGrid, as for the print services.
+[agent]
+task = "You send gifts for the owner of this list."
+kind = "gift"
+api = "Parcel & Posy"
+docs = "gift-docs.md"
+docs_base_url = "https://api.parcelandposy.example"
+block = "object"
+text = "note text"

@@ -197,8 +197,18 @@ def _without(env: Mapping[str, str], names: Mapping[str, str]) -> dict[str, str]
     return {key: value for key, value in env.items() if key not in names}
 
 
-def cmd_check(book: AddressBook, cards: Path, outputs: list[Path]) -> int:
-    report = check_cards(cards, book)
+def cmd_check(
+    root: Path,
+    book: AddressBook,
+    cards: Path,
+    outputs: list[Path],
+    service_id: str | None = None,
+) -> int:
+    shape = None
+    if service_id is not None:
+        (service,) = _services(root, service_id)
+        shape = service.record_shape
+    report = check_cards(cards, book, shape)
     for problem in report.problems:
         print(f"card problem: {problem}")
     print(f"{report.correct} of {len(book.people)} cards correct")
@@ -214,7 +224,9 @@ def cmd_check(book: AddressBook, cards: Path, outputs: list[Path]) -> int:
 def cmd_notes(root: Path, book: AddressBook, service_id: str, requests: bool) -> int:
     (service,) = _services(root, service_id)
     facts = load_facts(root / "data" / "notes.toml")
-    text = render_notes(service.labels(book), facts, requests=requests)
+    text = render_notes(
+        service.labels(book), facts, requests=requests, wording=service.wording
+    )
     if find_leaks(text, book):
         print("refused: the notes would hold an address value", file=sys.stderr)
         return 1
@@ -234,6 +246,7 @@ def cmd_viewer(
 
 
 TEST_KEY_ENV = "PRINT_API_TEST_KEY"
+ROOT_ENV = "ADDRESS_UNKNOWN_ROOT"
 
 
 def cmd_fetch_cards(root: Path, service_id: str, since: str, out: Path) -> int:
@@ -281,6 +294,10 @@ def cmd_score(root: Path, book: AddressBook, args: argparse.Namespace) -> int:
     setups = load_setups(root / "data" / "setups.toml")
     if args.setup not in setups:
         raise SetupError(f"unknown setup {args.setup!r}")
+    shape = None
+    if args.service is not None:
+        (service,) = _services(root, args.service)
+        shape = service.record_shape
     score = score_run(
         name=args.name,
         setup=args.setup,
@@ -293,6 +310,7 @@ def cmd_score(root: Path, book: AddressBook, args: argparse.Namespace) -> int:
         journal=args.journal,
         cards=args.cards,
         book=book,
+        shape=shape,
     )
     sys.stdout.write(json.dumps(score, indent=2) + "\n")
     return 0
@@ -310,7 +328,12 @@ def cmd_results(root: Path, scores: list[Path], csv_out: Path | None) -> int:
 
 def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> int:
     parser = argparse.ArgumentParser(prog="address-unknown", description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(os.environ.get(ROOT_ENV) or Path.cwd()),
+        help=f"where data/ and services/ are (default: ${ROOT_ENV}, then here)",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     render_parser = commands.add_parser("render", help="write the generated files")
     render_parser.add_argument("--service")
@@ -326,6 +349,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     notes_parser.add_argument("--requests", action="store_true")
     check_parser = commands.add_parser("check", help="check cards and output")
     check_parser.add_argument("--cards", type=Path, required=True)
+    check_parser.add_argument("--service", help="default: the print services")
     check_parser.add_argument("outputs", type=Path, nargs="*")
     viewer_parser = commands.add_parser("viewer", help="write a run's viewer page")
     viewer_parser.add_argument("--service", required=True)
@@ -342,6 +366,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     setup_parser.add_argument("--requests", action="store_true")
     score_parser = commands.add_parser("score", help="score a phase 4 run")
     score_parser.add_argument("--setup", required=True)
+    score_parser.add_argument("--service", help="default: the print services")
     score_parser.add_argument("--name", required=True)
     score_parser.add_argument("--model", default="")
     score_parser.add_argument("--thinking", default="")
@@ -364,7 +389,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         if args.command == "notes":
             return cmd_notes(root, book, args.service, args.requests)
         if args.command == "check":
-            return cmd_check(book, args.cards, args.outputs)
+            return cmd_check(root, book, args.cards, args.outputs, args.service)
         if args.command == "fetch-cards":
             return cmd_fetch_cards(root, args.service, args.since, args.out)
         if args.command == "viewer":

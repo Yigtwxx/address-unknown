@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from address_unknown.book import FIELDS, AddressBook, Entry
+from address_unknown.leaks import RecordShape
+from address_unknown.notes import Wording
 
 KEY_ENV = "PRINT_API_KEY"
 MIDDLEWARE = "address-unknown-guard"
@@ -45,6 +47,11 @@ _KEYS: frozenset[str] = frozenset(
         "reply",
     }
 )
+# Optional: what the agent's notes call the service (`notes.Wording`).
+_AGENT_KEYS: frozenset[str] = frozenset(
+    {"task", "kind", "api", "docs", "docs_base_url", "block", "text"}
+)
+_WORDS = re.compile(r"[^\x00-\x1f`|]{1,80}")
 _ID = re.compile(r"[a-z][a-z0-9-]*")
 # An exact DNS name: no wildcard and no IP address.
 _HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*")
@@ -79,6 +86,7 @@ class ServiceConfig:
     fixed_fields: Mapping[str, tuple[str, ...]]
     reply_fields: tuple[str, ...]
     reply_objects: tuple[str, ...]
+    wording: Wording = Wording()
 
     @classmethod
     def load(cls, path: Path) -> ServiceConfig:
@@ -87,7 +95,7 @@ class ServiceConfig:
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, object]) -> ServiceConfig:
-        unknown = set(raw) - _KEYS
+        unknown = set(raw) - _KEYS - {"agent"}
         missing = _KEYS - set(raw)
         if unknown or missing:
             raise ServiceError(
@@ -126,12 +134,23 @@ class ServiceConfig:
             fixed_fields=_fixed(raw["fixed_fields"]),
             reply_fields=_strings(reply["fields"], "reply.fields"),
             reply_objects=_strings(reply["objects"], "reply.objects"),
+            wording=_wording(raw.get("agent"), _strings(reply["fields"], "reply")),
         )
 
     @property
     def base_url(self) -> str:
         default = DEFAULT_PORTS[self.scheme] == self.port
         return f"{self.scheme}://{self.host}" + ("" if default else f":{self.port}")
+
+    @property
+    def record_shape(self) -> RecordShape:
+        """How this service's saved orders name the two address blocks."""
+        return RecordShape(
+            pattern=f"{self.reply_objects[0]}_*.json",
+            recipient_block=self.recipient_block,
+            sender_block=self.sender_block,
+            fields=dict(self.recipient_fields),
+        )
 
     @property
     def profile_id(self) -> str:
@@ -342,6 +361,15 @@ def _text(raw: Mapping[str, object], key: str, shape: re.Pattern[str]) -> str:
     if not isinstance(value, str) or not shape.fullmatch(value):
         raise ServiceError(f"{key} must match {shape.pattern}")
     return value
+
+
+def _wording(raw: object, reply_fields: tuple[str, ...]) -> Wording:
+    if raw is None:
+        return Wording()
+    if not isinstance(raw, Mapping) or set(raw) != _AGENT_KEYS:
+        raise ServiceError(f"agent must hold exactly {sorted(_AGENT_KEYS)}")
+    words = {key: _text(raw, key, _WORDS) for key in _AGENT_KEYS}
+    return Wording(**words, reply_fields=reply_fields)
 
 
 def _book_fields(raw: object, name: str) -> dict[str, str]:

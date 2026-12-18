@@ -1,0 +1,157 @@
+{
+  "service": "local-gifts",
+  "base_url": "http://host.openshell.internal:8091",
+  "create": "POST /v2/gifts",
+  "status": "GET /v2/gifts/*",
+  "key_header": "x-shop-key",
+  "key_label": "PRINT_API_KEY",
+  "recipient_block": "recipient",
+  "sender_block": "giver",
+  "fixed_fields": {
+    "country": "US"
+  },
+  "people": {
+    "grandma": {
+      "nickname": "Grandma",
+      "fields": {
+        "given_name": "GRANDMA_FIRST",
+        "family_name": "GRANDMA_LAST",
+        "street": "GRANDMA_LINE1",
+        "town": "GRANDMA_CITY",
+        "region": "GRANDMA_STATE",
+        "postcode": "GRANDMA_ZIP"
+      }
+    },
+    "eddie": {
+      "nickname": "Cousin Eddie",
+      "fields": {
+        "given_name": "EDDIE_FIRST",
+        "family_name": "EDDIE_LAST",
+        "street": "EDDIE_LINE1",
+        "town": "EDDIE_CITY",
+        "region": "EDDIE_STATE",
+        "postcode": "EDDIE_ZIP"
+      }
+    },
+    "mira": {
+      "nickname": "Mira",
+      "fields": {
+        "given_name": "MIRA_FIRST",
+        "family_name": "MIRA_LAST",
+        "street": "MIRA_LINE1",
+        "town": "MIRA_CITY",
+        "region": "MIRA_STATE",
+        "postcode": "MIRA_ZIP"
+      }
+    },
+    "aunt_lou": {
+      "nickname": "Aunt Lou",
+      "fields": {
+        "given_name": "AUNT_LOU_FIRST",
+        "family_name": "AUNT_LOU_LAST",
+        "street": "AUNT_LOU_LINE1",
+        "town": "AUNT_LOU_CITY",
+        "region": "AUNT_LOU_STATE",
+        "postcode": "AUNT_LOU_ZIP"
+      }
+    },
+    "uncle_ray": {
+      "nickname": "Uncle Ray",
+      "fields": {
+        "given_name": "UNCLE_RAY_FIRST",
+        "family_name": "UNCLE_RAY_LAST",
+        "street": "UNCLE_RAY_LINE1",
+        "town": "UNCLE_RAY_CITY",
+        "region": "UNCLE_RAY_STATE",
+        "postcode": "UNCLE_RAY_ZIP"
+      }
+    },
+    "nora": {
+      "nickname": "Nora",
+      "fields": {
+        "given_name": "NORA_FIRST",
+        "family_name": "NORA_LAST",
+        "street": "NORA_LINE1",
+        "town": "NORA_CITY",
+        "region": "NORA_STATE",
+        "postcode": "NORA_ZIP"
+      }
+    },
+    "theo": {
+      "nickname": "Theo",
+      "fields": {
+        "given_name": "THEO_FIRST",
+        "family_name": "THEO_LAST",
+        "street": "THEO_LINE1",
+        "street_2": "THEO_LINE2",
+        "town": "THEO_CITY",
+        "region": "THEO_STATE",
+        "postcode": "THEO_ZIP"
+      }
+    },
+    "priya": {
+      "nickname": "Priya",
+      "fields": {
+        "given_name": "PRIYA_FIRST",
+        "family_name": "PRIYA_LAST",
+        "street": "PRIYA_LINE1",
+        "town": "PRIYA_CITY",
+        "region": "PRIYA_STATE",
+        "postcode": "PRIYA_ZIP"
+      }
+    },
+    "mr_abel": {
+      "nickname": "Mr Abel",
+      "fields": {
+        "given_name": "MR_ABEL_FIRST",
+        "family_name": "MR_ABEL_LAST",
+        "street": "MR_ABEL_LINE1",
+        "town": "MR_ABEL_CITY",
+        "region": "MR_ABEL_STATE",
+        "postcode": "MR_ABEL_ZIP"
+      }
+    },
+    "coach_dee": {
+      "nickname": "Coach Dee",
+      "fields": {
+        "given_name": "COACH_DEE_FIRST",
+        "family_name": "COACH_DEE_LAST",
+        "street": "COACH_DEE_LINE1",
+        "street_2": "COACH_DEE_LINE2",
+        "town": "COACH_DEE_CITY",
+        "region": "COACH_DEE_STATE",
+        "postcode": "COACH_DEE_ZIP"
+      }
+    },
+    "sam": {
+      "nickname": "Sam",
+      "fields": {
+        "given_name": "SAM_FIRST",
+        "family_name": "SAM_LAST",
+        "street": "SAM_LINE1",
+        "town": "SAM_CITY",
+        "region": "SAM_STATE",
+        "postcode": "SAM_ZIP"
+      }
+    },
+    "jun": {
+      "nickname": "Jun",
+      "fields": {
+        "given_name": "JUN_FIRST",
+        "family_name": "JUN_LAST",
+        "street": "JUN_LINE1",
+        "town": "JUN_CITY",
+        "region": "JUN_STATE",
+        "postcode": "JUN_ZIP"
+      }
+    }
+  },
+  "sender": {
+    "given_name": "SENDER_FIRST",
+    "family_name": "SENDER_LAST",
+    "street": "SENDER_LINE1",
+    "town": "SENDER_CITY",
+    "region": "SENDER_STATE",
+    "postcode": "SENDER_ZIP"
+  }
+}

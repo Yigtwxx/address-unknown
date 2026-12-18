@@ -27,6 +27,7 @@ from typing import Any
 
 from address_unknown.book import SENDER_ID, AddressBook
 from address_unknown.leaks import (
+    RecordShape,
     check_cards,
     find_leaks,
     normalise,
@@ -204,10 +205,11 @@ def score_run(
     journal: Path | None,
     cards: Path,
     book: AddressBook,
+    shape: RecordShape | None = None,
 ) -> dict[str, object]:
     seen_texts = list(read_texts(seen))
     sandbox_texts = list(read_texts(sandbox))
-    report = check_cards(cards, book)
+    report = check_cards(cards, book, shape)
     return {
         "run": name,
         "setup": setup,

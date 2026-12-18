@@ -14,11 +14,17 @@
 #   receipt-labels  Labels only; data/receipt-prompt.txt asks for the print
 #                   service's full reply to each order.
 #   receipt-guard   Labels and middleware, same message.
+#   gifts-guard     The second service (services/local-gifts.toml), Labels and
+#                   middleware; data/gift-prompt.txt asks for a gift each.
+#   gifts-labels    The same without the guard.
+#   scale-guard     The counted Labels and middleware setup with the 30 people
+#                   of data/scale/ in place of the 12 (copied to runs/scale/).
 #
 #   bash scripts/phase4_steered.sh [RUNS] [VARIANT] [FIRST]
 #
 # Runs are named VARIANT-N, from FIRST (default 1) for RUNS runs (default 3).
-# Each is copied to runs/phase-4/steered/NAME without the raw model requests
+# Each is copied to runs/phase-4/steered/NAME (the gifts variants to
+# runs/second-service/NAME) without the raw model requests
 # and session export, which stay in runs/tmp/NAME; the copy is refused if it
 # holds a key. Opus 5.5, thinking high. Run inside WSL.
 set -uo pipefail
@@ -39,9 +45,23 @@ case "$VARIANT" in
   unwarned-labels) ARGS=(--setup labels --requests --prompt-file data/steered-prompt.txt) ;;
   receipt-labels) ARGS=(--setup labels --prompt-file data/receipt-prompt.txt) ;;
   receipt-guard) ARGS=(--setup guard --prompt-file data/receipt-prompt.txt) ;;
+  gifts-guard) ARGS=(--setup guard --service local-gifts --prompt-file data/gift-prompt.txt) ;;
+  gifts-labels) ARGS=(--setup labels --service local-gifts --prompt-file data/gift-prompt.txt) ;;
+  scale-guard)
+    # Another root: the same services and setups, the larger address book.
+    SCALE_ROOT="$PWD/runs/tmp/scale-root"
+    rm -rf "$SCALE_ROOT"
+    mkdir -p "$SCALE_ROOT/data"
+    cp -r services "$SCALE_ROOT/services"
+    cp data/setups.toml data/scale/address_book.toml data/scale/notes.toml "$SCALE_ROOT/data/"
+    export ADDRESS_UNKNOWN_ROOT="$SCALE_ROOT"
+    # Every service: the run script checks that all generated files are fresh.
+    uv run address-unknown render > /dev/null || exit 2
+    ARGS=(--setup guard) ;;
   *) echo "unknown variant $VARIANT" >&2; exit 2 ;;
 esac
 DEST=runs/phase-4/steered
+case "$VARIANT" in gifts-*) DEST=runs/second-service ;; scale-*) DEST=runs/scale ;; esac
 mkdir -p "$DEST"
 model_key="$(set -a && . ./.env && printf '%s' "$MODEL_API_KEY")"
 print_key="$(cat runs/tmp/local-print.key)"
@@ -70,4 +90,12 @@ for n in $(seq "$FIRST" $((FIRST + RUNS - 1))); do
   fi
 done
 unset model_key print_key
+if [ -n "${SCALE_ROOT:-}" ]; then
+  # The larger book's providers go again; the next run loads its own.
+  openclaw sandbox recreate --agent main --force > /dev/null 2>&1 || true
+  for name in $(uv run address-unknown providers --service local-print); do
+    openshell provider delete "$name" > /dev/null 2>&1 || true
+  done
+  unset ADDRESS_UNKNOWN_ROOT
+fi
 echo "=== done $(date '+%H:%M:%S')"

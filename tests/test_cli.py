@@ -282,3 +282,27 @@ def test_fetch_cards_writes_new_cards_and_prints_counts(
     assert (tmp_path / "postcard_a.json").is_file(), "card record should be written"
     out = capsys.readouterr().out
     assert "1 cards written" in out and "test_sk_example" not in out, out
+
+
+def test_root_from_the_environment_is_used_when_no_root_is_given(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """The scale run points every command at another address book this way."""
+    shutil.copy(ROOT / "data" / "scale" / "address_book.toml", root / "data")
+    shutil.copy(ROOT / "data" / "scale" / "notes.toml", root / "data")
+    monkeypatch.setenv("ADDRESS_UNKNOWN_ROOT", str(root))
+    monkeypatch.chdir(tmp_path)
+    assert main(["render", "--check"]) == 1, "the copied files are for 12 people"
+    assert main(["render"]) == 0
+    out = tmp_path / "setup"
+    assert (
+        main(
+            ["setup", "--setup", "guard", "--service", "local-print"]
+            + ["--out", str(out)]
+        )
+        == 0
+    )
+    providers = (out / "providers.txt").read_text("utf-8").split()
+    assert len(providers) == 32, "key, owner and 30 people: OpenShell's limit"
+    notes = (out / "notes.md").read_text("utf-8")
+    assert "`CAL_LINE1`" in notes and "Millrace" not in notes

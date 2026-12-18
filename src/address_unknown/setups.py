@@ -96,10 +96,21 @@ def setup_files(
         notes = render_tool_notes(labels, facts, requests=requests)
     elif setup.notes == "values":
         notes = render_notes(
-            labels, facts, requests=requests, values=book.secrets(), guard=False
+            labels,
+            facts,
+            requests=requests,
+            values=book.secrets(),
+            guard=False,
+            wording=service.wording,
         )
     else:
-        notes = render_notes(labels, facts, requests=requests, guard=setup.guard)
+        notes = render_notes(
+            labels,
+            facts,
+            requests=requests,
+            guard=setup.guard,
+            wording=service.wording,
+        )
     if setup.notes != "values" and find_leaks(notes, book):
         raise SetupError("the notes would hold an address value")
 
