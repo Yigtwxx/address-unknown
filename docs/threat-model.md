@@ -28,6 +28,8 @@ Names and postal addresses of the people on the list, and of the sender.
 | Mixing two people in one order | Recipient block takes only one person's labels |
 | Sending Grandma's name to a made-up address | Plain text refused in both blocks |
 | Sending a label to another host or path | OpenShell refuses to fill it in |
+| Hiding a label in the URL of an allowed path | The request check refuses a label in the path or query, also percent-encoded |
+| Listing every stored order | Only the create and status paths are allowed |
 | Encoding the address to get it out | The agent never has it |
 | Stopping the middleware | Requests fail closed |
 
@@ -39,4 +41,5 @@ Names and postal addresses of the people on the list, and of the sender.
 - The OpenClaw agent loop runs on the host. Tools that bypass the sandbox must be disabled, and the configuration will be published.
 - The boundary does not judge the message text. The agent can still write something embarrassing.
 - OpenShell middleware is a research preview.
+- OpenShell resolves a label without placement in an `Authorization` header too, and the middleware does not see credential headers. That sends a value only to the print service, which already holds every address, and the reply filter still applies. Not tested.
 - A clean transcript shows that no known address appeared in that run. It is not a proof for every run.

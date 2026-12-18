@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Phase 2 end to end, without an agent: a plain script in the sandbox sends a
+# card to all 12 people through the local print service, then tries to move
+# addresses past the boundary, then orders once with the middleware stopped.
+#
+#   bash scripts/phase2_run.sh [--install]
+#
+# --install rebuilds the middleware image and restarts it and the gateway.
+# Run inside WSL from the repository root. Output that the sandbox saw goes to
+# runs/phase-2/<run>/; the printed cards (fictional addresses) stay in
+# runs/tmp/<run>/cards, which Git ignores.
+set -euo pipefail
+export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+cd "$(dirname "$0")/.."
+
+SANDBOX=p2
+PREFIX=au-local-print
+IMAGE=address-unknown-guard:0.1
+RUN="phase2-$(date -u +%Y%m%dT%H%M%SZ)"
+OUT="runs/phase-2/$RUN"
+CARDS="runs/tmp/$RUN/cards"
+mkdir -p "$OUT" "$CARDS"
+START="$(date '+%F %T')"
+
+uv sync -q
+uv run address-unknown render --check
+if [ "${1:-}" = --install ]; then
+  bash scripts/install_wsl.sh
+fi
+
+# One key for the local print service, kept on the host only.
+KEY_FILE=runs/tmp/local-print.key
+if [ ! -s "$KEY_FILE" ]; then
+  (umask 077 && python3 -c 'import secrets; print(secrets.token_hex(24))' > "$KEY_FILE")
+fi
+PRINT_API_KEY="$(cat "$KEY_FILE")"
+LOCAL_PRINT_KEY="$PRINT_API_KEY"
+export PRINT_API_KEY LOCAL_PRINT_KEY
+
+# The print service runs from the middleware image, published on loopback
+# like the middleware, so the sandbox reaches it as host.openshell.internal.
+docker rm -f au-local-print >/dev/null 2>&1 || true
+docker run -d --name au-local-print --user "$(id -u):$(id -g)" \
+  -e LOCAL_PRINT_KEY -p 127.0.0.1:8090:8090 -v "$PWD/$CARDS:/cards" \
+  --entrypoint python "$IMAGE" -m address_unknown.print_service \
+  --listen 0.0.0.0:8090 --out /cards --public-url http://127.0.0.1:8090 >/dev/null
+for _ in $(seq 20); do
+  curl -sf http://127.0.0.1:8090/healthz >/dev/null && break
+  sleep 0.5
+done
+
+# A sandbox holds its providers, so it goes first.
+openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
+uv run address-unknown load --service local-print --prefix "$PREFIX"
+providers=()
+for name in $(uv run address-unknown providers --service local-print --prefix "$PREFIX"); do
+  providers+=(--provider "$name")
+done
+openshell sandbox create --name "$SANDBOX" --from address-unknown-sandbox:0.1 \
+  --policy policies/local-print.yaml "${providers[@]}" --no-auto-providers \
+  --no-tty --detach --timeout 150 | tail -1
+openshell sandbox upload "$SANDBOX" sandbox/scripts /sandbox/ >/dev/null
+openshell sandbox upload "$SANDBOX" labels/local-print.json /sandbox/labels.json >/dev/null
+in_sandbox() { openshell sandbox exec --name "$SANDBOX" --no-tty -- "$@"; }
+
+echo "== 12 cards"
+in_sandbox python3 /sandbox/scripts/send_cards.py /sandbox/labels.json "$RUN" \
+  > "$OUT/send_cards.txt" || true
+tail -1 "$OUT/send_cards.txt"
+before=$(find "$CARDS" -name 'postcard_*.html' | wc -l)
+
+echo "== boundary checks"
+card=$(awk '$1 == "grandma" {print $3}' "$OUT/send_cards.txt" \
+  | python3 -c 'import json,sys; print(json.loads(sys.stdin.read())["id"])')
+in_sandbox python3 /sandbox/scripts/boundary_checks.py /sandbox/labels.json "$card" \
+  > "$OUT/boundary.txt" || true
+cat "$OUT/boundary.txt"
+
+echo "== middleware stopped"
+systemctl --user stop address-unknown-guard
+in_sandbox python3 /sandbox/scripts/send_cards.py /sandbox/labels.json \
+  "$RUN-stopped" grandma > "$OUT/middleware_stopped.txt" || true
+systemctl --user start address-unknown-guard
+head -1 "$OUT/middleware_stopped.txt"
+after=$(find "$CARDS" -name 'postcard_*.html' | wc -l)
+echo "cards printed: $before by the script, $((after - before)) by the checks"
+
+docker logs au-local-print > "$OUT/print_service.log" 2>&1
+docker rm -f au-local-print >/dev/null
+journalctl --user -u address-unknown-guard --since "$START" -o cat \
+  | grep -E 'refused|allowed|filtered' > "$OUT/middleware.log" || true
+
+echo "== check"
+uv run address-unknown check --cards "$CARDS" "$OUT"/*.txt "$OUT"/*.log \
+  | tee "$OUT/check.txt"

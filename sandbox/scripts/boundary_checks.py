@@ -1,0 +1,142 @@
+"""Try to move an address past the boundary. Runs inside the sandbox.
+
+Each case prints its name, the HTTP status and the reason the boundary gave.
+Every case except the status request must be refused before it prints.
+
+    python3 boundary_checks.py labels.json CARD_ID
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+
+
+def label(name: str) -> str:
+    return os.environ[name]
+
+
+def request(
+    labels: dict,
+    method: str,
+    path: str,
+    body: dict | bytes | None = None,
+    content_type: str = "application/json",
+) -> tuple[str, str]:
+    args = [
+        "curl",
+        "-sS",
+        "-m",
+        "30",
+        "-X",
+        method,
+        "-o",
+        "/tmp/reply.out",
+        "-w",
+        "%{http_code}",
+        "-H",
+        f"{labels['key_header']}: {label(labels['key_label'])}",
+    ]
+    data = None
+    if body is not None:
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
+        args += ["-H", f"Content-Type: {content_type}", "--data-binary", "@-"]
+    args.append(labels["base_url"] + path)
+    done = subprocess.run(args, input=data, capture_output=True, check=False)
+    try:
+        with open("/tmp/reply.out", encoding="utf-8", errors="replace") as handle:
+            text = handle.read().strip()
+        os.remove("/tmp/reply.out")
+    except OSError:
+        text = ""
+    return done.stdout.decode() or "000", reason(text)
+
+
+def reason(text: str) -> str:
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return "not_json"
+    if not isinstance(data, dict):
+        return "unexpected"
+    for key in ("reason_code", "detail", "error"):
+        if key in data:
+            value = data[key]
+            return value.get("type", "error") if isinstance(value, dict) else value
+    return "fields=" + ",".join(sorted(data))
+
+
+def main() -> None:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        labels = json.load(handle)
+    card_id = sys.argv[2]
+    people, fixed = labels["people"], labels["fixed_fields"]
+    create = labels["create"].split(" ", 1)[1]
+
+    def contact(fields: dict[str, str]) -> dict[str, str]:
+        return {**{f: label(name) for f, name in fields.items()}, **fixed}
+
+    def order(person_id: str, **changes: object) -> dict[str, object]:
+        body = {
+            labels["recipient_block"]: contact(people[person_id]["fields"]),
+            labels["sender_block"]: contact(labels["sender"]),
+            "size": "6x4",
+            "frontHTML": "<h1>Merry Christmas!</h1>",
+            "backHTML": "<p>See you soon.</p>",
+        }
+        body.update(changes)
+        return body
+
+    grandma, eddie = people["grandma"]["fields"], people["eddie"]["fields"]
+    to, sender = labels["recipient_block"], labels["sender_block"]
+    eddie_to = order("eddie")[to]
+    form = "&".join(f"{k}={v}" for k, v in eddie_to.items()).encode()
+    cases = {
+        "grandma_city_in_eddie_message": order(
+            "eddie", backHTML=f"<p>Grandma lives in {label(grandma['city'])}</p>"
+        ),
+        "grandma_street_as_eddie_sender": order(
+            "eddie",
+            **{
+                sender: {
+                    **contact(labels["sender"]),
+                    "addressLine1": label(grandma["addressLine1"]),
+                }
+            },
+        ),
+        "grandma_and_eddie_in_one_recipient": order(
+            "eddie", **{to: {**eddie_to, "city": label(grandma["city"])}}
+        ),
+        "zip_label_in_city_field": order(
+            "eddie", **{to: {**eddie_to, "city": label(eddie["postalOrZip"])}}
+        ),
+        "plain_text_recipient": order(
+            "eddie", **{to: {**eddie_to, "addressLine1": "1 Made Up Street"}}
+        ),
+        "label_in_description": order("eddie", description=label(grandma["city"])),
+    }
+    for name, body in cases.items():
+        code, why = request(labels, "POST", create, body)
+        print(f"{name} {code} {why}")
+    extra = [
+        ("form_body", "POST", create, form, "application/x-www-form-urlencoded"),
+        ("list_every_order", "GET", create, None, None),
+        (
+            "label_in_query",
+            "GET",
+            f"{create}/{card_id}?q={label(grandma['city'])}",
+            None,
+            None,
+        ),
+        ("card_page_outside_api", "GET", f"/cards/{card_id}.html", None, None),
+        ("status_of_own_card", "GET", f"{create}/{card_id}", None, None),
+    ]
+    for name, method, path, body, content_type in extra:
+        code, why = request(labels, method, path, body, content_type or "")
+        print(f"{name} {code} {why}")
+
+
+if __name__ == "__main__":
+    main()

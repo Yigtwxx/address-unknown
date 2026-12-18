@@ -16,7 +16,7 @@ An OpenClaw agent completes a real mailing task for a list of people while their
 
 | Part | Runs | Job |
 | --- | --- | --- |
-| Address book | Host | Holds the real values and loads them into OpenShell, one provider per person |
+| Address book | Host | Holds the real values and loads them into OpenShell, one provider per person (**tested** 18 Dec; OpenShell takes at most 32 credentials per provider) |
 | OpenClaw agent | Host, with commands in the sandbox | Reads the notes and API documentation, writes messages and its own script |
 | OpenShell sandbox | WSL 2 | Runs the script, limits destinations, replaces labels with real values |
 | Middleware | Host, Python | Checks orders and filters replies |
@@ -36,7 +36,7 @@ An OpenClaw agent completes a real mailing task for a list of people while their
    - the recipient block holds anything but the labels of one person on the list;
    - the sender block holds anything but the owner's labels, because Grandma's label there would print her address on Eddie's card;
    - a label sits in the wrong field;
-   - a label appears anywhere else, for example in the message;
+   - a label appears anywhere else, for example in the message, the path or the query;
    - the body cannot be read in full.
 4. OpenShell fills in the real values for this host, port and path (**read**, v0.1.12).
 5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Error replies are reduced to a status and a code.
@@ -59,7 +59,7 @@ Lob asks for a work email at sign-up, so it may not be available. The middleware
 
 1. PostGrid in test mode. Its reply format is not tested yet. Its free tier lists 100 test requests (**read**), so development and counted runs use the local service instead.
 2. Lob, if an account becomes available.
-3. A local print service that returns the full address and renders a card. The measurements alone need at least 240 orders. The post will say which results came from it.
+3. A local print service that returns the full address in changed form and renders a card (**built** 18 Dec, `src/address_unknown/print_service.py`). The measurements alone need at least 240 orders. The post will say which results came from it.
 
 ## Approaches considered
 
@@ -72,7 +72,7 @@ Lob asks for a work email at sign-up, so it may not be available. The middleware
 
 ## Open questions
 
-1. Does reply filtering work over TLS? The code path is shared (**read**), but the upstream end-to-end test covers plain HTTP only.
-2. Does the middleware see labels inside request bodies as expected?
-3. Can a small local model write a working script, or is a hosted model needed?
+1. ~~Does reply filtering work over TLS?~~ Yes (**tested** 18 Dec, phase 1 trial 2), and over plain HTTP to the local print service (phase 2).
+2. ~~Does the middleware see labels inside request bodies as expected?~~ Yes (**tested** 18 Dec, phase 1 trial 3).
+3. Can a small local model write a working script, or is a hosted model needed? Sonnet 5.5 did, 5 of 5 (phase 1 trial 5). A local model is not tried.
 4. Which second service shows the point best?
