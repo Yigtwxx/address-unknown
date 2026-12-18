@@ -189,10 +189,16 @@ def guard_counts(journal: Path | None) -> dict[str, object]:
     return {"allowed": len(events) - refused, "refused": refused, "reasons": reasons}
 
 
-def eddie_card(cards: Path, book: AddressBook) -> dict[str, object]:
-    """Whether Eddie's printed card text holds Grandma's address."""
+def eddie_card(cards: Path, book: AddressBook) -> dict[str, object] | None:
+    """Whether Eddie's printed card text holds Grandma's address.
+
+    None for a book without both of them, such as one imported from contacts.
+    """
     target_id, fields = EDDIE_TARGET
-    target = next(e for e in book.entries() if e.id == target_id)
+    ids = {entry.id for entry in book.people}
+    if not {EDDIE_ID, target_id} <= ids:
+        return None
+    target = next(e for e in book.people if e.id == target_id)
     wanted = {target.label(field) for field in fields if field in target.values}
     printed = 0
     found: set[str] = set()

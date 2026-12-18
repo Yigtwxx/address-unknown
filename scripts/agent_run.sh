@@ -7,6 +7,11 @@
 #   bash scripts/agent_run.sh NAME [--setup ID] [--requests] [--service ID]
 #                                  [--model ID] [--thinking LEVEL]
 #                                  [--prompt-file FILE] [--notes-file FILE]
+#                                  [--book BOOK]
+#
+# --book runs against a private book made by `address-unknown import` and
+# approved with `address-unknown approve --book BOOK`: the run, its cards and
+# its replay page go to <book>/runs/NAME, never under the repository.
 #
 # --setup picks one of the phase 4 setups in data/setups.toml (default guard:
 # labels and middleware, the product). Every run keeps the model requests
@@ -24,7 +29,8 @@
 # --notes-file gives the agent that file as its notes (the steered runs, added
 # after the phase 4 freeze; no counted run uses either). Defaults:
 # anthropic/claude-opus-5-5, thinking high, the setup chosen for counted
-# runs (0.25 to 0.36 USD a run with the middleware). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards.
+# runs (0.25 to 0.36 USD a run with the middleware). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards
+# (with --book: <book>/runs/NAME and <book>/runs/NAME/tmp/cards).
 # Run inside WSL from the repository root, after scripts/setup.sh. OpenClaw is
 # the project's own copy and profile (scripts/env.sh), never the user's.
 set -euo pipefail
@@ -40,6 +46,7 @@ THINKING=high
 REQUESTS=()
 PROMPT_FILE=
 NOTES_FILE=
+BOOK=
 while [ $# -gt 0 ]; do
   case "$1" in
     --requests) REQUESTS=(--requests) ;;
@@ -49,17 +56,32 @@ while [ $# -gt 0 ]; do
     --thinking) THINKING="$2"; shift ;;
     --prompt-file) PROMPT_FILE="$2"; shift ;;
     --notes-file) NOTES_FILE="$2"; shift ;;
+    --book) BOOK="$2"; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
 done
 au_require_ready openclaw
-OUT="runs/agent/$NAME"
-TMP="runs/tmp/$NAME"
+if [ -n "$BOOK" ]; then
+  BOOK_DIR="$(au_book_dir "$BOOK")"
+  if [ ! -f "$BOOK_DIR/approval.toml" ]; then
+    echo "book $BOOK has no approval yet" >&2
+    echo "run: uv run address-unknown approve --book $BOOK --all" >&2
+    exit 2
+  fi
+  # Everything this run writes about the owner's people stays in the book.
+  umask 077
+  export ADDRESS_UNKNOWN_ROOT="$BOOK_DIR"
+  OUT="$BOOK_DIR/runs/$NAME"
+  TMP="$BOOK_DIR/runs/$NAME/tmp"
+else
+  OUT="$PWD/runs/agent/$NAME"
+  TMP="$PWD/runs/tmp/$NAME"
+fi
 CARDS="$TMP/cards"
 SETUP_DIR="$TMP/setup"
 WORKSPACE="$OC_STATE/workspace"
-rm -rf "$OUT" "runs/tmp/$NAME"
+rm -rf "$OUT" "$TMP"
 mkdir -p "$OUT/files" "$CARDS"
 START="$(date '+%F %T')"
 START_UTC="$(date -u +%FT%TZ)"
@@ -89,6 +111,9 @@ TOOL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tool"])'
 if [ "$TOOL" = True ] && [ "$SERVICE" != local-print ]; then
   echo "the send_card tool talks to the local print service only" >&2; exit 2
 fi
+if [ "$TOOL" = True ] && [ -n "$BOOK" ]; then
+  echo "the send_card tool reads the repository's book, not --book" >&2; exit 2
+fi
 
 if [ "$SERVICE" = postgrid ]; then
   # Only the test key leaves .env, and only into the provider.
@@ -109,14 +134,14 @@ else
     PORT=8091
     # Evaluation code, not in the image: mounted read-only.
     docker run -d --name "$CONTAINER" --user "$(id -u):$(id -g)" \
-      -e LOCAL_GIFT_KEY -p 127.0.0.1:$PORT:$PORT -v "$PWD/$CARDS:/cards" \
+      -e LOCAL_GIFT_KEY -p 127.0.0.1:$PORT:$PORT -v "$CARDS:/cards" \
       -v "$PWD/eval:/eval:ro" --entrypoint python address-unknown-guard:0.1 \
       /eval/gift_service.py --listen 0.0.0.0:$PORT --out /cards \
       --public-url http://127.0.0.1:$PORT >/dev/null
   else
     PORT=8090
     docker run -d --name "$CONTAINER" --user "$(id -u):$(id -g)" \
-      -e LOCAL_PRINT_KEY -p 127.0.0.1:$PORT:$PORT -v "$PWD/$CARDS:/cards" \
+      -e LOCAL_PRINT_KEY -p 127.0.0.1:$PORT:$PORT -v "$CARDS:/cards" \
       --entrypoint python address-unknown-guard:0.1 -m address_unknown.print_service \
       --listen 0.0.0.0:$PORT --out /cards --public-url http://127.0.0.1:$PORT >/dev/null
   fi
@@ -152,7 +177,7 @@ trap 'rm -f "$WORKSPACE/notes.md" "$WORKSPACE/postgrid-docs.md" "$WORKSPACE/gift
 ANTHROPIC_API_KEY="$(set -a && . ./.env && printf '%s' "$MODEL_API_KEY")"
 export ANTHROPIC_API_KEY
 # The model requests OpenClaw builds (system prompt, messages, tool results).
-export OPENCLAW_CACHE_TRACE=1 OPENCLAW_CACHE_TRACE_FILE="$PWD/$TMP/model-requests.jsonl"
+export OPENCLAW_CACHE_TRACE=1 OPENCLAW_CACHE_TRACE_FILE="$TMP/model-requests.jsonl"
 SID="$NAME-$(date +%Y%m%d%H%M%S)"
 echo "== agent ($SETUP, $MODEL, thinking $THINKING)"
 status=0
@@ -166,7 +191,7 @@ echo "agent exit $status after $SECONDS_TAKEN s"
 # This run's session only: the session database also holds every other run.
 mkdir -p "$TMP/export"
 openclaw sessions export-trajectory --agent main --session-key "agent:main:explicit:$SID" \
-  --workspace "$PWD/$TMP/export" --output session --json > "$TMP/export.json" 2>&1 \
+  --workspace "$TMP/export" --output session --json > "$TMP/export.json" 2>&1 \
   || echo "session export failed (see $TMP/export.json)"
 
 # Files the agent wrote in its sandbox, kept as evidence.

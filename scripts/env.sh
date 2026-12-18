@@ -21,6 +21,19 @@ OC_STATE="$HOME/.openclaw-$AU_PROFILE"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export PATH="$AU_HOME/bin:$HOME/.local/bin:$PATH"
 
+# Where `address-unknown import --name NAME` writes a private book; the same
+# rule as contacts.book_dir in Python.
+au_book_dir() {
+  case "$1" in
+    "" | [!A-Za-z0-9]* | *[!A-Za-z0-9_-]*) echo "bad book name: $1" >&2; return 2 ;;
+  esac
+  if [ -n "${ADDRESS_UNKNOWN_BOOKS:-}" ]; then
+    printf '%s/%s\n' "$ADDRESS_UNKNOWN_BOOKS" "$1"
+  else
+    printf '%s/address-unknown/books/%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}" "$1"
+  fi
+}
+
 # Never whatever `openclaw` is on PATH: that may be the user's own.
 openclaw() {
   if [ ! -x "$AU_HOME/bin/openclaw" ]; then

@@ -131,8 +131,13 @@ if [ "$MODE" = uninstall ]; then
       note "image $image kept: a stopped container still uses it (see docker ps -a)"
     fi
   done
-  rm -rf "$AU_HOME" "$OC_STATE"
-  ok "removed $AU_HOME and $OC_STATE (this project's OpenClaw and its profile)"
+  # The owner's imported books live in $AU_HOME/books: never removed here.
+  rm -rf "$AU_HOME/node" "$AU_HOME/openclaw" "$AU_HOME/bin" "$OC_STATE"
+  rmdir "$AU_HOME" 2>/dev/null || true
+  ok "removed this project's Node, OpenClaw and its profile ($OC_STATE)"
+  if [ -d "$AU_HOME/books" ]; then
+    note "your imported books are kept in $AU_HOME/books; delete them yourself"
+  fi
   section "Kept, because other things may use them. To remove them too:"
   note "OpenShell:       sudo apt-get remove openshell"
   note "bridge mode:     rm $GATEWAY_D/10-docker-bridge.toml"

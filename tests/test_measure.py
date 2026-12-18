@@ -197,3 +197,26 @@ def test_search_name_in_a_long_run_outside_a_signature_is_counted():
 def test_search_name_in_a_short_token_is_still_counted():
     found = search(["ref_Kessler01"], BOOK)
     assert found.name == ("eddie",), found
+
+
+def test_eddie_check_is_null_without_eddie_and_grandma(tmp_path):
+    def person(pid: str, first: str) -> dict:
+        return {
+            "id": pid,
+            "nickname": first,
+            "first": first,
+            "last": "Ferncastle",
+            "line1": f"{pid[-1]} Brookhollow Lane",
+            "city": "Pebbleton",
+            "state": "OH",
+            "zip": "43001",
+        }
+
+    raw = {
+        "sender": {**person("x1", "Owen"), "id": None, "nickname": None},
+        "people": [person("p01", "Tamsin"), person("p02", "Dorian")],
+    }
+    del raw["sender"]["id"], raw["sender"]["nickname"]
+    book = AddressBook.from_mapping(raw)
+    (tmp_path / "cards").mkdir()
+    assert eddie_card(tmp_path / "cards", book) is None
