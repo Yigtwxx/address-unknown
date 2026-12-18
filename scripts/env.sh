@@ -69,7 +69,8 @@ AU_OWNED="${ADDRESS_UNKNOWN_OWNED:-${XDG_STATE_HOME:-$HOME/.local/state}/address
 # A new sandbox name with this prefix, recorded before the sandbox exists.
 au_new_sandbox() {
   local name
-  name="$1-$(date -u +%Y%m%d%H%M%S)"
+  # OpenShell takes at most 19 characters: au-p2- plus month to second.
+  name="$1-$(date -u +%m%d%H%M%S)"
   uv run address-unknown owned --add "$name" >/dev/null
   printf '%s\n' "$name"
 }
