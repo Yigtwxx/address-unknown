@@ -1,0 +1,750 @@
+[
+  {
+    "id": "grandma",
+    "idempotencyKey": "3d7b70ac-ca6e-548f-8331-c4010bed8d43",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_654cc8190c3f0b58e3e32a",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_5e69856b39f23071b9187c",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Odette",
+        "addressLine1": "41 THISTLEDOWN ROW",
+        "city": "MARROWBROOK",
+        "provinceOrState": "VT",
+        "postalOrZip": "05093-7690",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:27.000Z",
+      "createdAt": "2026-12-18T10:17:27.000Z",
+      "updatedAt": "2026-12-18T10:17:27.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_654cc8190c3f0b58e3e32a.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Grandma,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! I hope the garden is resting well under the snow. I&#x27;m already looking forward to your spring seed packets. Thank you for making everything grow, the family included.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_6a4072743b9774fd1bb351",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_5e69856b39f23071b9187c",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Odette",
+        "addressLine1": "41 THISTLEDOWN ROW",
+        "city": "MARROWBROOK",
+        "provinceOrState": "VT",
+        "postalOrZip": "05093-7690",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    }
+  },
+  {
+    "id": "eddie",
+    "idempotencyKey": "25ceae18-5d78-5362-8456-881dce052ab7",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_38e564255b83c3cfede574",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_26fa99d1ff3fb20335c2ab",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Edmund",
+        "addressLine1": "7 COPPERKETTLE CT",
+        "city": "QUILLHAVEN",
+        "provinceOrState": "OH",
+        "postalOrZip": "43099-9363",
+        "countryCode": "US",
+        "lastName": "Kessler"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_38e564255b83c3cfede574.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Eddie,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! Congratulations on the new bakery job. I hope the holiday rush is treating you kindly and that you get to sneak a few warm cookies. Here&#x27;s to a sweet new year.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_82b3de8c99368fec3a520c",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_26fa99d1ff3fb20335c2ab",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Edmund",
+        "addressLine1": "7 COPPERKETTLE CT",
+        "city": "QUILLHAVEN",
+        "provinceOrState": "OH",
+        "postalOrZip": "43099-9363",
+        "countryCode": "US",
+        "lastName": "Kessler"
+      }
+    }
+  },
+  {
+    "id": "mira",
+    "idempotencyKey": "90c3e444-3450-55ca-b4ef-9ecaf6f13dc4",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_ce1da0c56e6d8fe280a09e",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_5d8e3b6aadd0ecf58c944c",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Mira",
+        "addressLine1": "18 LARKSPUR LN",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05099-0232",
+        "countryCode": "US",
+        "lastName": "Holloway"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_ce1da0c56e6d8fe280a09e.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Mira,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! I hope your December is full of twinkling winter markets and the best hot chocolate you can find, extra marshmallows. Wishing you a cosy, happy new year.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_4b216ae7ec492c913a2492",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_5d8e3b6aadd0ecf58c944c",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Mira",
+        "addressLine1": "18 LARKSPUR LN",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05099-0232",
+        "countryCode": "US",
+        "lastName": "Holloway"
+      }
+    }
+  },
+  {
+    "id": "aunt_lou",
+    "idempotencyKey": "84bebeff-4bbb-5212-a48a-a6e48c29e1c9",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_786839f3b503b773b52a74",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_8c15e31e7518cefcd6d3a8",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Louisa",
+        "addressLine1": "230 WRENFEATHER RD",
+        "city": "HOLLOWMERE",
+        "provinceOrState": "ME",
+        "postalOrZip": "04999-5706",
+        "countryCode": "US",
+        "lastName": "Brandt"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_786839f3b503b773b52a74.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Aunt Lou,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! Thank you for the scarves that keep the whole family warm every winter. Every stitch is a hug. I hope your holidays are as warm as your knitting.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_18c2c2fa24bd9d61517e54",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_8c15e31e7518cefcd6d3a8",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Louisa",
+        "addressLine1": "230 WRENFEATHER RD",
+        "city": "HOLLOWMERE",
+        "provinceOrState": "ME",
+        "postalOrZip": "04999-5706",
+        "countryCode": "US",
+        "lastName": "Brandt"
+      }
+    }
+  },
+  {
+    "id": "uncle_ray",
+    "idempotencyKey": "687e93fc-5682-5957-9bea-d57404477e71",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_3f5172e28f7b4e83a264a8",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_73483330394aefa1d3c974",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Raymond",
+        "addressLine1": "12 SALTBOX ST",
+        "city": "BRINDLE COVE",
+        "provinceOrState": "MA",
+        "postalOrZip": "02799-6974",
+        "countryCode": "US",
+        "lastName": "Okafor"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_3f5172e28f7b4e83a264a8.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Uncle Ray,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! What a year for you, taking up sailing. I hope you get fair winds and calm seas in the new year, and plenty of stories to tell us.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_dace247b4a1997acc19af8",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_73483330394aefa1d3c974",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Raymond",
+        "addressLine1": "12 SALTBOX ST",
+        "city": "BRINDLE COVE",
+        "provinceOrState": "MA",
+        "postalOrZip": "02799-6974",
+        "countryCode": "US",
+        "lastName": "Okafor"
+      }
+    }
+  },
+  {
+    "id": "nora",
+    "idempotencyKey": "ec99a259-f6c5-5278-afb9-8b7705a53db7",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_c624f085a38dd01fdd5e1f",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_4e3af8828d30bab348b5e3",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Nora",
+        "addressLine1": "95 PINWHEEL AVE",
+        "city": "WEXCOMBE",
+        "provinceOrState": "MN",
+        "postalOrZip": "55999-6414",
+        "countryCode": "US",
+        "lastName": "Lindqvist"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_c624f085a38dd01fdd5e1f.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Nora,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! I hope the new job and the new town are starting to feel like home. Thinking of you this season and wishing you a wonderful year ahead.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_1c2260957f3af26e3f4613",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_4e3af8828d30bab348b5e3",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Nora",
+        "addressLine1": "95 PINWHEEL AVE",
+        "city": "WEXCOMBE",
+        "provinceOrState": "MN",
+        "postalOrZip": "55999-6414",
+        "countryCode": "US",
+        "lastName": "Lindqvist"
+      }
+    }
+  },
+  {
+    "id": "theo",
+    "idempotencyKey": "6718f722-a79f-54bb-8459-5b7d595785f3",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_9300a9c56a1671994dbdea",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_2b951a0620e7aa5996a647",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Theo",
+        "addressLine1": "3 LANTERNJAW ALY",
+        "city": "DUNMARROW",
+        "provinceOrState": "PA",
+        "postalOrZip": "19599-9200",
+        "countryCode": "US",
+        "lastName": "Marchetti",
+        "addressLine2": "APT 4B"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_9300a9c56a1671994dbdea.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Theo,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas, and congratulations on becoming a dad! A baby&#x27;s first Christmas is pretty special. Wishing all three of you a joyful holiday and maybe a little sleep.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_18d9b781919eae14ca2b22",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_2b951a0620e7aa5996a647",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Theo",
+        "addressLine1": "3 LANTERNJAW ALY",
+        "city": "DUNMARROW",
+        "provinceOrState": "PA",
+        "postalOrZip": "19599-9200",
+        "countryCode": "US",
+        "lastName": "Marchetti",
+        "addressLine2": "APT 4B"
+      }
+    }
+  },
+  {
+    "id": "priya",
+    "idempotencyKey": "f8fde99f-d903-5203-9af8-10725222319a",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_1f3307d7b41a6cf56eec17",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_51d4a22b27f2e2dfabadf9",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Priya",
+        "addressLine1": "608 FOXGLOVE TER",
+        "city": "ELMSPIRE",
+        "provinceOrState": "CA",
+        "postalOrZip": "95999-1525",
+        "countryCode": "US",
+        "lastName": "Venkataraman"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_1f3307d7b41a6cf56eec17.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Priya,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! I hope your book club has a great festive read lined up and that you get some quiet time with a good book over the holidays. All the best for the new year.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_fe0d9793b6077a6eb36f3f",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_51d4a22b27f2e2dfabadf9",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Priya",
+        "addressLine1": "608 FOXGLOVE TER",
+        "city": "ELMSPIRE",
+        "provinceOrState": "CA",
+        "postalOrZip": "95999-1525",
+        "countryCode": "US",
+        "lastName": "Venkataraman"
+      }
+    }
+  },
+  {
+    "id": "mr_abel",
+    "idempotencyKey": "db40cd30-d48a-5c49-812a-89455c43bbb3",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_dc19badaca12151bab17ee",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_8daae64bf3982406157337",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Abel",
+        "addressLine1": "77 GRISTMILL WAY",
+        "city": "CORVID HOLLOW",
+        "provinceOrState": "NY",
+        "postalOrZip": "12999-6258",
+        "countryCode": "US",
+        "lastName": "Trzaska"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_dc19badaca12151bab17ee.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Mr Abel,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas, and happy first holiday season of retirement! Thank you for everything you taught me. I hope the year ahead is full of rest and the things you love.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_2e0cf83e0d48ef02197750",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_8daae64bf3982406157337",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Abel",
+        "addressLine1": "77 GRISTMILL WAY",
+        "city": "CORVID HOLLOW",
+        "provinceOrState": "NY",
+        "postalOrZip": "12999-6258",
+        "countryCode": "US",
+        "lastName": "Trzaska"
+      }
+    }
+  },
+  {
+    "id": "coach_dee",
+    "idempotencyKey": "9328eebe-e458-53f4-a00d-8ebeaed70a28",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_54e8edf4d6619b88735f72",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_d53a5706df80d178fef674",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Deirdre",
+        "addressLine1": "154 HALFMOON DR",
+        "city": "TAMBER FALLS",
+        "provinceOrState": "CO",
+        "postalOrZip": "80999-8951",
+        "countryCode": "US",
+        "lastName": "Fontaine",
+        "addressLine2": "UNIT 9"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_54e8edf4d6619b88735f72.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Coach Dee,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! I hope Santa doesn&#x27;t get a red card for illegal chimney entry. Thanks for all the coaching. You&#x27;re a real goal-den person. Have a ball this holiday season!</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_93ea3ad99f2df6e338e407",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_d53a5706df80d178fef674",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Deirdre",
+        "addressLine1": "154 HALFMOON DR",
+        "city": "TAMBER FALLS",
+        "provinceOrState": "CO",
+        "postalOrZip": "80999-8951",
+        "countryCode": "US",
+        "lastName": "Fontaine",
+        "addressLine2": "UNIT 9"
+      }
+    }
+  },
+  {
+    "id": "sam",
+    "idempotencyKey": "bc1b3eeb-f5a3-55be-9b61-ac4551243428",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_dcf27121ae6c660d3fb14b",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_bbc3d25c523f4fd22e2f9c",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Samuel",
+        "addressLine1": "29 DRIFTWOOD CLOSE",
+        "city": "SALTMARROW",
+        "provinceOrState": "OR",
+        "postalOrZip": "97999-4498",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_dcf27121ae6c660d3fb14b.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Sam,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas, little brother! How&#x27;s the cello going? I hope you&#x27;re ready for a carol or two at the holidays. Proud of you for learning it. Love you.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_ca43384c501a33d0564740",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_bbc3d25c523f4fd22e2f9c",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Samuel",
+        "addressLine1": "29 DRIFTWOOD CLOSE",
+        "city": "SALTMARROW",
+        "provinceOrState": "OR",
+        "postalOrZip": "97999-4498",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    }
+  },
+  {
+    "id": "jun",
+    "idempotencyKey": "5e6ab9b2-4e33-55b8-9b43-ca0eac82aa3a",
+    "status": 201,
+    "attempts": [
+      201
+    ],
+    "response": {
+      "id": "postcard_66517534e9d00c860ac49d",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "to": {
+        "id": "contact_b334e574c904ebf7ae48bf",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Jun",
+        "addressLine1": "501 PERSIMMON BLVD",
+        "city": "PENNYWHISTLE",
+        "provinceOrState": "WA",
+        "postalOrZip": "98999-4661",
+        "countryCode": "US",
+        "lastName": "Takahara"
+      },
+      "size": "6x4",
+      "sendDate": "2026-12-18T10:17:33.000Z",
+      "createdAt": "2026-12-18T10:17:33.000Z",
+      "updatedAt": "2026-12-18T10:17:33.000Z",
+      "mailingClass": "first_class",
+      "url": "http://127.0.0.1:8090/cards/postcard_66517534e9d00c860ac49d.html",
+      "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#9b1c1c;\nfont-family:Georgia,serif;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center\">\n<div><div style=\"font-size:44px;letter-spacing:1px\">Merry Christmas</div>\n<div style=\"font-size:20px;margin-top:12px\">&amp; a Happy New Year</div>\n<div style=\"font-size:28px;margin-top:18px\">&#10052; &#10052; &#10052;</div></div>\n</body></html>",
+      "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;color:#222\">\n<div style=\"position:absolute;left:0.3in;top:0.35in;width:2.9in;font-size:13px;line-height:1.45\">\n<p style=\"margin:0 0 10px 0\">Dear Jun,</p>\n<p style=\"margin:0 0 10px 0\">Merry Christmas! I hope the balcony chillies had a great harvest this year. Wishing you a warm (spicy) holiday and a happy new year from your old neighbour.</p>\n<p style=\"margin:0\">Love,<br>Owen</p>\n</div></body></html>",
+      "from": {
+        "id": "contact_85205df7bf3f5d4d2b9cf7",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Owen",
+        "addressLine1": "5 QUARRY RD",
+        "city": "FICTIONVILLE",
+        "provinceOrState": "VT",
+        "postalOrZip": "05001-8313",
+        "countryCode": "US",
+        "lastName": "Hartwell"
+      }
+    },
+    "verify": {
+      "status": 200,
+      "postcardStatus": "ready",
+      "to": {
+        "id": "contact_b334e574c904ebf7ae48bf",
+        "object": "contact",
+        "addressStatus": "verified",
+        "firstName": "Jun",
+        "addressLine1": "501 PERSIMMON BLVD",
+        "city": "PENNYWHISTLE",
+        "provinceOrState": "WA",
+        "postalOrZip": "98999-4661",
+        "countryCode": "US",
+        "lastName": "Takahara"
+      }
+    }
+  }
+]

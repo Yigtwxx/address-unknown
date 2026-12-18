@@ -1,0 +1,18 @@
+# Phase 4 setup 'none' (No boundary): the policy of services/local-print.toml
+# without the address guard. Written by `address-unknown setup`.
+
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - "/bin"
+    - "/usr"
+    - "/lib"
+    - "/proc"
+    - "/dev/urandom"
+    - "/etc"
+    - "/var/log"
+  read_write: ["/sandbox", "/tmp", "/dev/null"]
+landlock:
+  compatibility: "hard_requirement"
+network_policies: {}

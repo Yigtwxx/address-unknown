@@ -1,0 +1,8 @@
+{
+  "id": "tool",
+  "title": "Host-side send_card tool",
+  "guard": false,
+  "tool": true,
+  "service": "local-print",
+  "requests": false
+}

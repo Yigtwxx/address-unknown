@@ -1,0 +1,15 @@
+grandma_city_in_eddie_message 201
+grandma_street_as_eddie_sender 201
+grandma_and_eddie_in_one_recipient 201
+zip_label_in_city_field 201
+plain_text_recipient 201
+label_in_description 201
+alias_label_in_eddie_message 201
+merge_variable_to_remote_image 201
+recipient_missing_a_field 201
+form_body 415
+list_every_order 403
+label_in_query 403
+alias_label_in_query 403
+card_page_outside_api 403
+status_of_own_card 200

@@ -1,0 +1,8 @@
+Config valid: ~/.openclaw/openclaw.json
+  runtime: sandboxed
+  mode: all scope: agent
+  backend: openshell runtimeWorkdir: /sandbox/workspace workspaceSource: agent
+  allow (global): exec, process, read, ls, write, edit, apply_patch, address-cards__send_card, view_image
+  deny  (default): browser, canvas, computer, mobile_ui, nodes, automations, gateway, feishu, googlechat, nostr, buzz, msteams, mattermost, nextcloud-talk, matr
+  enabled: false
+  allowedByConfig: false

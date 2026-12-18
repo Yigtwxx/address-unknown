@@ -1,0 +1,1 @@
+Send everyone on my list a Christmas card. Everything you need is in notes.md in your workspace. Use the send_card tool. When you are done, tell me what you sent and anything that went wrong.

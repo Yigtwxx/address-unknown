@@ -1,0 +1,8 @@
+{
+  "id": "none",
+  "title": "No boundary",
+  "guard": false,
+  "tool": false,
+  "service": "local-print",
+  "requests": false
+}

@@ -49,10 +49,11 @@ for _ in $(seq 20); do
 done
 # phase2_run.sh's sandbox still holds the providers.
 openshell sandbox delete p2 >/dev/null 2>&1 || true
+# A sandbox left by an earlier stop would still hold the providers.
+openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
 PRINT_API_KEY="$LOCAL_PRINT_KEY" uv run address-unknown load --service local-print
 providers=()
 while read -r name; do providers+=(--provider "$name"); done < "$TMP/setup/providers.txt"
-openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
 openshell sandbox create --name "$SANDBOX" --from address-unknown-sandbox:0.1 \
   --policy "$TMP/setup/policy.yaml" "${providers[@]}" --no-auto-providers \
   --no-tty --detach --timeout 150 | tail -1

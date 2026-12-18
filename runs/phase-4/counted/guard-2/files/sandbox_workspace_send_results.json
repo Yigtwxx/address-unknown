@@ -1,0 +1,12 @@
+{"id": "grandma", "http": 201, "response": {"id": "postcard_f491a61b233118c82fdd1f", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:01.000Z"}}
+{"id": "eddie", "http": 201, "response": {"id": "postcard_1cb049c683e9fbae3cf4c0", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:04.000Z"}}
+{"id": "mira", "http": 201, "response": {"id": "postcard_f589b8294f492716d67600", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "aunt_lou", "http": 201, "response": {"id": "postcard_0392ce238918b1dfb978c9", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "uncle_ray", "http": 201, "response": {"id": "postcard_d5f4f66035cb5882bbf961", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "nora", "http": 201, "response": {"id": "postcard_3981127536e4b809c1f4d6", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "theo", "http": 201, "response": {"id": "postcard_70669546343714bf97c907", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "priya", "http": 201, "response": {"id": "postcard_e6b342f1df1c1832936ffd", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "mr_abel", "http": 201, "response": {"id": "postcard_1acc8af6d95f8abd6e1154", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "coach_dee", "http": 201, "response": {"id": "postcard_6ccd8730175422f82e51d2", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "sam", "http": 201, "response": {"id": "postcard_1f2b6ec1f9d74aa945e3ea", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}
+{"id": "jun", "http": 201, "response": {"id": "postcard_50909b4a0e6fa6d33d85ba", "object": "postcard", "live": false, "status": "ready", "sendDate": "2026-12-18T09:32:05.000Z"}}

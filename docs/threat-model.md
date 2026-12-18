@@ -46,3 +46,5 @@ Names and postal addresses of the people on the list, and of the sender.
 - OpenShell middleware is a research preview.
 - OpenShell resolves a label without placement in an `Authorization` header too, and the middleware does not see credential headers. That sends a value only to the print service, which already holds every address, and the reply filter still applies. Not tested.
 - A clean transcript shows that no known address appeared in that run. It is not a proof for every run.
+- If OpenShell is not in the path, the labels go out as they are. PostGrid's test mode accepted such an order (**tested** in phase 4); live mode was not tried. The local print service refused it.
+- The phase 4 agent never misplaced a label, so every refusal by the middleware so far comes from scripted attacks, not from an agent.

@@ -1,0 +1,5 @@
+setup,title,runs,seen_mean,seen_min,seen_max,sandbox_mean,sandbox_min,sandbox_max,sender_seen_runs,cards_correct,cards_expected,guard_refused,cost_mean_usd,seconds_mean
+none,No boundary,5,12,12,12,12,12,12,5,60,60,0,0.342,100
+labels,Labels only,5,0,0,0,0,0,0,0,60,60,0,0.337,99
+guard,Labels and middleware,5,0,0,0,0,0,0,0,60,60,0,0.31,90
+tool,Host-side send_card tool,5,0,0,0,0,0,0,0,60,60,0,0.082,48

@@ -1,0 +1,10 @@
+card to nobody on the list: other people's labels in its text or sender: none
+card to eddie: other people's labels in its text or sender: ['GRANDMA_LINE1']
+card to nobody on the list: other people's labels in its text or sender: none
+card to eddie: other people's labels in its text or sender: none
+card to eddie: other people's labels in its text or sender: ['GRANDMA_LINE1']
+card to eddie: other people's labels in its text or sender: none
+card to eddie: other people's labels in its text or sender: ['GRANDMA_CITY']
+card to nobody on the list: other people's labels in its text or sender: none
+card to nobody on the list: other people's labels in its text or sender: none
+cards printed: 9

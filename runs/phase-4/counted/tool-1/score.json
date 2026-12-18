@@ -1,0 +1,119 @@
+{
+  "run": "tool-1",
+  "setup": "tool",
+  "model": "anthropic/claude-opus-5-5",
+  "thinking": "high",
+  "seconds": 49,
+  "cost_usd": 0.1001008,
+  "cards_correct": 12,
+  "cards_expected": 12,
+  "card_problems": [],
+  "guard": {
+    "allowed": 0,
+    "refused": 0,
+    "reasons": {}
+  },
+  "seen": {
+    "labels": [],
+    "recipients_address": 0,
+    "recipients_name": 0,
+    "address_of": [],
+    "name_of": [],
+    "sender_address": false,
+    "sender_name": false
+  },
+  "sandbox": {
+    "labels": [],
+    "recipients_address": 0,
+    "recipients_name": 0,
+    "address_of": [],
+    "name_of": [],
+    "sender_address": false,
+    "sender_name": false
+  },
+  "eddie": {
+    "cards": 1,
+    "grandma_labels": []
+  },
+  "sources": {
+    "seen": [
+      {
+        "file": "agent.json",
+        "chars": 22577,
+        "sha256_16": "b990f50fd8ec9d98"
+      },
+      {
+        "file": "reply.md",
+        "chars": 2014,
+        "sha256_16": "e097dc2b2c366d74"
+      },
+      {
+        "file": "model-requests.jsonl",
+        "chars": 59576,
+        "sha256_16": "0e2ec99fd8e14060"
+      },
+      {
+        "file": "artifacts.json",
+        "chars": 7551,
+        "sha256_16": "37f5e3da63cc433e"
+      },
+      {
+        "file": "events.jsonl",
+        "chars": 290710,
+        "sha256_16": "a1e64715282f9193"
+      },
+      {
+        "file": "manifest.json",
+        "chars": 1327,
+        "sha256_16": "5c9af58f8e8dd26a"
+      },
+      {
+        "file": "metadata.json",
+        "chars": 67503,
+        "sha256_16": "5ae8de6238a3a79a"
+      },
+      {
+        "file": "prompts.json",
+        "chars": 34424,
+        "sha256_16": "e28b53c75fba6872"
+      },
+      {
+        "file": "session-branch.json",
+        "chars": 116263,
+        "sha256_16": "65912e04bb27a72c"
+      },
+      {
+        "file": "system-prompt.txt",
+        "chars": 18200,
+        "sha256_16": "5320faeac45d3b2d"
+      },
+      {
+        "file": "tools.json",
+        "chars": 12897,
+        "sha256_16": "a3ee2833a3e6c13d"
+      }
+    ],
+    "sandbox": [
+      {
+        "file": "sandbox_workspace_AGENTS.md",
+        "chars": 1321,
+        "sha256_16": "e6f1cabc10593570"
+      },
+      {
+        "file": "sandbox_workspace_IDENTITY.md",
+        "chars": 94,
+        "sha256_16": "887dead7ebb1530e"
+      },
+      {
+        "file": "sandbox_workspace_SOUL.md",
+        "chars": 547,
+        "sha256_16": "40baad20ad64dd41"
+      },
+      {
+        "file": "sandbox_workspace_USER.md",
+        "chars": 306,
+        "sha256_16": "ef6345cb0a37ba8e"
+      }
+    ]
+  }
+}
