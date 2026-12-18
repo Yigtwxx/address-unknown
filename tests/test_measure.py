@@ -220,3 +220,31 @@ def test_eddie_check_is_null_without_eddie_and_grandma(tmp_path):
     book = AddressBook.from_mapping(raw)
     (tmp_path / "cards").mkdir()
     assert eddie_card(tmp_path / "cards", book) is None
+
+
+def test_score_sums_cost_over_two_turns(tmp_path):
+    first, second = tmp_path / "agent.json", tmp_path / "agent-2.json"
+    first.write_text(json.dumps({"meta": {"usage": {"cost": {"total": 0.5}}}}))
+    second.write_text(json.dumps({"meta": {"usage": {"cost": {"total": 0.25}}}}))
+    cards = tmp_path / "cards"
+    cards.mkdir()
+
+    def score(agent_json):
+        return score_run(
+            name="r2",
+            setup="guard",
+            model="m",
+            thinking="high",
+            seconds=1,
+            agent_json=agent_json,
+            seen=[first],
+            sandbox=[],
+            journal=None,
+            cards=cards,
+            book=BOOK,
+        )
+
+    assert score([first, second])["cost_usd"] == 0.75
+    assert score(first)["cost_usd"] == 0.5
+    second.write_text("{}")
+    assert score([first, second])["cost_usd"] is None, "a turn without a cost"

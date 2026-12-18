@@ -48,6 +48,7 @@ from address_unknown.approval import (
     Approval,
     ApprovalError,
     read_approval,
+    read_approval_file,
     write_approval,
 )
 from address_unknown.book import AddressBook, BookError
@@ -259,8 +260,16 @@ def cmd_scan(
     return 1 if found else 0
 
 
+def run_approved(run: Path, book: AddressBook) -> AddressBook | None:
+    """The people a saved run was approved for, from its own copy."""
+    path = run / "setup" / "approval.toml"
+    if not path.is_file():
+        return None
+    return book.only(read_approval_file(path, book).people)
+
+
 def cmd_rescore(book: AddressBook, run: Path) -> int:
-    result = rescore_run(run, book)
+    result = rescore_run(run, book, run_approved(run, book))
     differences = result["differences"]
     print(f"{run}: " + ("match" if not differences else f"differs in {differences}"))
     return 1 if differences else 0
@@ -334,7 +343,11 @@ def cmd_viewer(
     root: Path, book: AddressBook, service_id: str, cards: Path, run_dir: Path
 ) -> int:
     (service,) = _services(root, service_id)
-    page = build_viewer(run_dir, cards, book, service)
+    approved = run_approved(run_dir, book)
+    if approved is None:
+        shown, approval = approved_book(root, book)
+        approved = None if approval is None else shown
+    page = build_viewer(run_dir, cards, book, service, approved)
     out = run_dir / "viewer.html"
     out.write_text(page, "utf-8", newline="\n")
     print(f"wrote {out.as_posix()}")
@@ -540,7 +553,9 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     score_parser.add_argument("--thinking", default="")
     score_parser.add_argument("--seconds", type=int)
     score_parser.add_argument("--cards", type=Path, required=True)
-    score_parser.add_argument("--agent-json", type=Path, required=True)
+    score_parser.add_argument(
+        "--agent-json", type=Path, nargs="+", required=True, help="one per turn"
+    )
     score_parser.add_argument("--journal", type=Path)
     score_parser.add_argument("--seen", type=Path, nargs="+", required=True)
     score_parser.add_argument("--sandbox", type=Path, nargs="*", default=[])

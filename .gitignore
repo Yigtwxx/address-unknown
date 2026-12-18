@@ -28,6 +28,7 @@ runs/agent/
 # The agent's raw output stays out of Git as it is; a scanned, gzipped copy
 # is published in each run's raw/ folder (scripts/publish_raw.py)
 runs/**/agent.json
+runs/**/agent-2.json
 *.log
 # Saved run evidence: reason codes and request IDs, never a body.
 !runs/**/*.log

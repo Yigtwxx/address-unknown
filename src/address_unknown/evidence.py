@@ -23,6 +23,8 @@ from address_unknown.measure import _digest, search
 RAW = "raw"
 REQUESTS = "model-requests.jsonl"
 AGENT = "agent.json"
+# OpenClaw's output for a second turn in the same session, when there is one.
+AGENT_2 = "agent-2.json"
 SESSION = "session.tar.gz"
 JOURNAL = "middleware.log"
 REDACTIONS = "redactions.json"
@@ -46,6 +48,7 @@ def pack_raw(
     export_dir: Path,
     middleware_log: Path | None = None,
     redact: Mapping[str, str] | None = None,
+    second_agent_json: Path | None = None,
 ) -> list[Path]:
     """Write `<run_dir>/raw/`. `redact` replaces private text, such as the
     measuring machine's home directory, with text of the same length, so the
@@ -72,6 +75,8 @@ def pack_raw(
         shutil.rmtree(raw)
     raw.mkdir()
     sources = [(model_requests, REQUESTS), (agent_json, AGENT)]
+    if second_agent_json is not None:
+        sources.append((second_agent_json, AGENT_2))
     if middleware_log is not None:
         sources.append((middleware_log, JOURNAL))
     written = []
@@ -107,6 +112,9 @@ def raw_texts(run_dir: Path) -> list[tuple[str, str]]:
         (AGENT, _text(gzip.decompress((raw / f"{AGENT}.gz").read_bytes()))),
         (REQUESTS, _text(gzip.decompress((raw / f"{REQUESTS}.gz").read_bytes()))),
     ]
+    second = raw / f"{AGENT_2}.gz"
+    if second.is_file():
+        texts.append((AGENT_2, _text(gzip.decompress(second.read_bytes()))))
     reply = run_dir / "reply.md"
     if reply.is_file():
         texts.append((reply.name, _text(reply.read_bytes())))
@@ -118,7 +126,9 @@ def raw_texts(run_dir: Path) -> list[tuple[str, str]]:
     return texts
 
 
-def rescore_run(run_dir: Path, book: AddressBook) -> dict[str, object]:
+def rescore_run(
+    run_dir: Path, book: AddressBook, approved: AddressBook | None = None
+) -> dict[str, object]:
     """Search the published raw files again and compare with `score.json`.
 
     Names and lengths must match the score. A file's digest may differ from the
@@ -128,7 +138,7 @@ def rescore_run(run_dir: Path, book: AddressBook) -> dict[str, object]:
     """
     saved = json.loads((run_dir / "score.json").read_text("utf-8"))
     expected = saved.get("cards_expected")
-    if expected != len(book.people):
+    if expected != len((approved or book).people):
         raise EvidenceError(
             f"this run was scored against a book of {expected} people and this "
             f"book has {len(book.people)}; set ADDRESS_UNKNOWN_ROOT to its root"

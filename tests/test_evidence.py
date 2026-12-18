@@ -181,3 +181,56 @@ def test_rescore_refuses_a_book_of_another_size(tmp_path):
     (run_dir / "score.json").write_text(json.dumps(score), "utf-8")
     with pytest.raises(EvidenceError, match="30 people"):
         rescore_run(run_dir, BOOK)
+
+
+def test_pack_raw_includes_the_second_turn(tmp_path):
+    raw_src = tmp_path / "tmp"
+    export = raw_src / "export" / ".openclaw" / "trajectory-exports" / "s1"
+    export.mkdir(parents=True)
+    (export / "session.jsonl").write_text('{"text": "two turns"}\n', "utf-8")
+    requests = raw_src / "model-requests.jsonl"
+    requests.write_text('{"messages": ["GRANDMA_LINE1"]}\n', "utf-8")
+    run_dir = tmp_path / "runs" / "r2"
+    run_dir.mkdir(parents=True)
+    (run_dir / "reply.md").write_text("## Turn 1\n\n11 sent\n", "utf-8")
+    first, second = raw_src / "agent.json", raw_src / "agent-2.json"
+    first.write_text(json.dumps({"meta": {"usage": {"cost": {"total": 0.3}}}}))
+    second.write_text(json.dumps({"payloads": [{"text": "Marrowbrook"}]}))
+    cards = tmp_path / "cards"
+    cards.mkdir()
+    score = score_run(
+        name="r2",
+        setup="guard",
+        model="m",
+        thinking="high",
+        seconds=1,
+        agent_json=[first, second],
+        seen=[first, second, run_dir / "reply.md", requests, export.parent],
+        sandbox=[],
+        journal=None,
+        cards=cards,
+        book=BOOK,
+    )
+    (run_dir / "score.json").write_text(json.dumps(score), "utf-8")
+    written = pack_raw(
+        run_dir,
+        model_requests=requests,
+        agent_json=first,
+        export_dir=export.parent,
+        second_agent_json=second,
+    )
+    assert run_dir / "raw" / "agent-2.json.gz" in written
+    result = rescore_run(run_dir, BOOK)
+    assert result["differences"] == [], result
+    assert result["seen"]["address_of"] == ["grandma"], "found in the second turn"
+
+
+def test_rescore_takes_the_approved_count(tmp_path):
+    run_dir, _ = make_run(tmp_path)
+    score = json.loads((run_dir / "score.json").read_text("utf-8"))
+    score["cards_expected"] = 11
+    (run_dir / "score.json").write_text(json.dumps(score), "utf-8")
+    with pytest.raises(EvidenceError):
+        rescore_run(run_dir, BOOK)
+    approved = BOOK.only([p.id for p in BOOK.people[:11]])
+    assert rescore_run(run_dir, BOOK, approved=approved)["differences"] == []

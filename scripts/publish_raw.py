@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from address_unknown.book import AddressBook
+from address_unknown.cli import run_approved
 from address_unknown.evidence import RAW, pack_raw, rescore_run
 from address_unknown.scan import forbidden_values, scan_paths
 
@@ -74,6 +75,8 @@ def main() -> int:
         if not agent.is_file() or not export.is_dir():
             skipped.append(f"{name}: no agent.json or session export")
             continue
+        # A run that went on in a second turn keeps OpenClaw's output for it.
+        second = agent.with_name("agent-2.json")
         journal = None
         if not (target / "middleware.log").is_file():
             candidate = runs / "agent" / name / "middleware.log"
@@ -85,6 +88,7 @@ def main() -> int:
             export_dir=export,
             middleware_log=journal,
             redact=redact,
+            second_agent_json=second if second.is_file() else None,
         )
         findings = scan_paths(written, values)
         if findings:
@@ -93,7 +97,8 @@ def main() -> int:
             skipped.append(f"{name}: scan found {len(findings)} ({', '.join(kinds)})")
             continue
         book = books["scale" if "scale" in target.parts else "default"]
-        differences = rescore_run(target, book)["differences"]
+        approved = run_approved(target, book)
+        differences = rescore_run(target, book, approved)["differences"]
         if differences:
             shutil.rmtree(target / RAW)
             skipped.append(f"{name}: rescore differs in {differences}")

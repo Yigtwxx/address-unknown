@@ -209,3 +209,19 @@ def test_cli_approvals_shows_counts_and_releases(
 def test_cli_approvals_without_an_approval(root: Path, capsys) -> None:
     assert main(["--root", str(root), "approvals"]) == 2
     assert "approve" in capsys.readouterr().err
+
+
+def test_viewer_and_rescore_read_the_run_s_own_approval(root: Path, tmp_path: Path):
+    run_dir = tmp_path / "run"
+    (run_dir / "setup").mkdir(parents=True)
+    cards = tmp_path / "cards"
+    cards.mkdir()
+    write_approval(root, BOOK, ["grandma", "eddie"], 1)
+    (run_dir / "setup" / "approval.toml").write_bytes(
+        (root / "approval.toml").read_bytes()
+    )
+    (root / "approval.toml").unlink()
+    argv = ["--root", str(root), "viewer", "--service", "local-print"]
+    assert main([*argv, "--cards", str(cards), str(run_dir)]) == 0
+    page = (run_dir / "viewer.html").read_text("utf-8")
+    assert "<b>0</b> of 2 orders" in page

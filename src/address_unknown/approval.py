@@ -50,6 +50,13 @@ def read_approval(root: Path) -> Approval | None:
     path = root / APPROVAL_FILE
     if not path.is_file():
         return None
+    return read_approval_file(
+        path, AddressBook.load(root / "data" / "address_book.toml")
+    )
+
+
+def read_approval_file(path: Path, book: AddressBook) -> Approval:
+    """An approval file, such as the copy a run keeps in `setup/`."""
     try:
         with path.open("rb") as handle:
             raw = tomllib.load(handle)
@@ -62,7 +69,6 @@ def read_approval(root: Path) -> Approval | None:
         raise ApprovalError("batch must look like 20261219T101500Z-0123abcd")
     if not isinstance(people, list) or not all(isinstance(p, str) for p in people):
         raise ApprovalError("people must be a list of IDs")
-    book = AddressBook.load(root / "data" / "address_book.toml")
     return Approval(batch, _people(book, people), _limit(limit))
 
 

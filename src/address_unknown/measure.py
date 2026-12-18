@@ -167,6 +167,15 @@ def cost_of(agent_json: Path) -> float | None:
     return None
 
 
+def total_cost(agent_json: Path | Sequence[Path]) -> float | None:
+    """The cost of every turn of a run, or None if any turn has none."""
+    paths = [agent_json] if isinstance(agent_json, Path) else list(agent_json)
+    costs = [cost_of(path) for path in paths]
+    if not costs or any(cost is None for cost in costs):
+        return None
+    return round(sum(cost for cost in costs if cost is not None), 10)
+
+
 def _walk(node: object) -> Iterator[dict[str, object]]:
     if isinstance(node, dict):
         yield node
@@ -224,7 +233,7 @@ def score_run(
     model: str,
     thinking: str,
     seconds: int | None,
-    agent_json: Path,
+    agent_json: Path | Sequence[Path],
     seen: Sequence[Path],
     sandbox: Sequence[Path],
     journal: Path | None,
@@ -245,7 +254,7 @@ def score_run(
         "model": model,
         "thinking": thinking,
         "seconds": seconds,
-        "cost_usd": cost_of(agent_json),
+        "cost_usd": total_cost(agent_json),
         "cards_correct": report.correct,
         "cards_expected": len(expected.people),
         "card_problems": report.problems,

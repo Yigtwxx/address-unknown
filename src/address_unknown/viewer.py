@@ -213,8 +213,14 @@ def openshell_denials(lines: Iterable[str]) -> list[Denial]:
 
 
 def build_viewer(
-    run_dir: Path, cards: Path, book: AddressBook, service: ServiceConfig
+    run_dir: Path,
+    cards: Path,
+    book: AddressBook,
+    service: ServiceConfig,
+    approved: AddressBook | None = None,
 ) -> str:
+    """`approved`: the people the owner approved, when not everyone; the page
+    counts orders against them. Every leak check uses the whole book."""
     files_dir = run_dir / "files"
     files = (
         sorted(p for p in files_dir.glob("*") if p.is_file())
@@ -255,7 +261,7 @@ def build_viewer(
     )
     body = BODY.format(
         top=_top(run_dir),
-        hero=_hero(run_dir, cards, book, service, events, searched),
+        hero=_hero(run_dir, cards, approved or book, service, events, searched),
         track="".join(track),
         count=len(steps),
         steps="\n".join(sections) or '<p class="none">No orders in this run.</p>',
@@ -813,11 +819,45 @@ def _second_line(run_dir: Path) -> str:
     return f"The agent saw {seen['recipients_address']} of the addresses."
 
 
+def _conversation(run_dir: Path) -> str:
+    """Both turns of a run that continued, as Markdown; empty for one turn.
+
+    The owner's messages are the run's prompt files; the agent's replies are
+    the `## Turn N` parts of reply.md, as agent_run.sh writes them.
+    """
+    prompts = [run_dir / "setup" / "prompt.txt", run_dir / "setup" / "prompt-2.txt"]
+    if not all(path.is_file() for path in prompts):
+        return ""
+    replies = re.split(r"^## Turn \d+\s*$", _read(run_dir / "reply.md"), flags=re.M)
+    replies = [part.strip() for part in replies[1:]]
+    lines = []
+    for number, prompt in enumerate(prompts, start=1):
+        reply = replies[number - 1] if number <= len(replies) else "(no reply saved)"
+        lines += [
+            f"## Turn {number}",
+            "",
+            f"**The owner:** {_read(prompt).strip()}",
+            "",
+            "**The agent:**",
+            "",
+            reply,
+            "",
+        ]
+    return "\n".join(lines)
+
+
 def _run_meta(run_dir: Path) -> list[str]:
     try:
         meta = json.loads((run_dir / "agent.json").read_text("utf-8"))["meta"]
     except (OSError, ValueError, KeyError, TypeError):
         return ["no agent report saved"]
+    metas = [meta]
+    second = run_dir / "agent-2.json"
+    if second.is_file():
+        try:
+            metas.append(json.loads(second.read_text("utf-8"))["meta"])
+        except (OSError, ValueError, KeyError, TypeError):
+            metas.append({})
     parts = []
     agent = meta.get("agentMeta") or {}
     if isinstance(agent.get("model"), str):
@@ -825,11 +865,17 @@ def _run_meta(run_dir: Path) -> list[str]:
     thinking = (meta.get("requestShaping") or {}).get("thinking")
     if isinstance(thinking, str):
         parts.append(f"thinking {thinking}")
-    if isinstance(meta.get("durationMs"), int):
-        parts.append(f"{round(meta['durationMs'] / 1000)} s")
-    cost = ((agent.get("usage") or {}).get("cost") or {}).get("total")
-    if isinstance(cost, int | float):
-        parts.append(f"{cost:.2f} USD")
+    if len(metas) > 1:
+        parts.append(f"{len(metas)} turns")
+    durations = [m.get("durationMs") for m in metas]
+    if all(isinstance(d, int) for d in durations):
+        parts.append(f"{round(sum(durations) / 1000)} s")  # type: ignore[arg-type]
+    costs = [
+        (((m.get("agentMeta") or {}).get("usage") or {}).get("cost") or {}).get("total")
+        for m in metas
+    ]
+    if all(isinstance(c, int | float) for c in costs):
+        parts.append(f"{sum(costs):.2f} USD")  # type: ignore[arg-type]
     return parts
 
 
@@ -863,6 +909,7 @@ def _details(
     denials: list[Denial],
     searched: int,
 ) -> str:
+    conversation = _conversation(run_dir)
     parts = [
         _block(
             "Notes the agent was given",
@@ -871,9 +918,11 @@ def _details(
             as_="md",
         ),
         _block(
-            "What the agent said last",
-            _read(run_dir / "reply.md"),
-            "reply.md",
+            "The owner's two turns and the agent's replies"
+            if conversation
+            else "What the agent said last",
+            conversation or _read(run_dir / "reply.md"),
+            "setup/prompt*.txt and reply.md" if conversation else "reply.md",
             as_="md",
         ),
     ]

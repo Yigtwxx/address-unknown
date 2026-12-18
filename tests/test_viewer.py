@@ -374,3 +374,42 @@ def test_viewer_names_the_allowance_reasons():
         "ledger_unavailable",
     ):
         assert code in REASONS, code
+
+
+def test_viewer_shows_both_turns(run):
+    run_dir, cards = run
+    (run_dir / "setup").mkdir()
+    (run_dir / "setup" / "prompt.txt").write_text("Send everyone a card.\n", "utf-8")
+    (run_dir / "setup" / "prompt-2.txt").write_text(
+        "Eddie's card was refused. Send him a plain card.\n", "utf-8"
+    )
+    (run_dir / "reply.md").write_text(
+        "## Turn 1\n\nSent 11 cards.\n\n## Turn 2\n\nSent Eddie a plain card.\n",
+        "utf-8",
+    )
+    second = {
+        "meta": {
+            "durationMs": 20000,
+            "agentMeta": {"usage": {"cost": {"total": 0.1}}},
+        }
+    }
+    (run_dir / "agent-2.json").write_text(json.dumps(second), "utf-8")
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    order = [
+        page.index("Send everyone a card."),
+        page.index("Sent 11 cards."),
+        page.index("Send him a plain card."),
+        page.index("Sent Eddie a plain card."),
+    ]
+    assert order == sorted(order), order
+    assert "2 turns" in page
+    assert "0.54 USD" in page, "the cost of both turns"
+    assert "81 s" in page, "the time of both turns"
+
+
+def test_viewer_counts_only_approved_people(run):
+    run_dir, cards = run
+    approved = BOOK.only([THEO.id, BOOK.people[1].id])
+    page = build_viewer(run_dir, cards, BOOK, SERVICE, approved=approved)
+    assert "<b>2</b> of 2 orders" in page
+    assert "of 12 orders" in build_viewer(run_dir, cards, BOOK, SERVICE)

@@ -7,11 +7,14 @@
 #   bash scripts/agent_run.sh NAME [--setup ID] [--requests] [--service ID]
 #                                  [--model ID] [--thinking LEVEL]
 #                                  [--prompt-file FILE] [--notes-file FILE]
-#                                  [--book BOOK]
+#                                  [--book BOOK] [--then FILE]
 #
 # --book runs against a private book made by `address-unknown import` and
 # approved with `address-unknown approve --book BOOK`: the run, its cards and
 # its replay page go to <book>/runs/NAME, never under the repository.
+#
+# --then FILE sends a second message from FILE in the same OpenClaw session
+# after the first turn ends (agent-2.json; reply.md holds both turns).
 #
 # --setup picks one of the phase 4 setups in data/setups.toml (default guard:
 # labels and middleware, the product). Every run keeps the model requests
@@ -47,6 +50,7 @@ REQUESTS=()
 PROMPT_FILE=
 NOTES_FILE=
 BOOK=
+THEN_FILE=
 while [ $# -gt 0 ]; do
   case "$1" in
     --requests) REQUESTS=(--requests) ;;
@@ -57,6 +61,7 @@ while [ $# -gt 0 ]; do
     --prompt-file) PROMPT_FILE="$2"; shift ;;
     --notes-file) NOTES_FILE="$2"; shift ;;
     --book) BOOK="$2"; shift ;;
+    --then) THEN_FILE="$2"; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -101,6 +106,13 @@ mkdir -p "$OUT/setup"
 # Which guard image this run used.
 docker image inspect address-unknown-guard:0.1 --format '{{.Id}}' > "$OUT/guard_image.txt" 2>/dev/null || true
 cp "$SETUP_DIR"/{setup.json,policy.yaml,providers.txt,prompt.txt} "$OUT/setup/"
+# The owner's approval, when the root has one: IDs, the batch and the limit.
+ROOT_DIR="${ADDRESS_UNKNOWN_ROOT:-$PWD}"
+[ ! -f "$ROOT_DIR/approval.toml" ] || cp "$ROOT_DIR/approval.toml" "$OUT/setup/"
+if [ -n "$THEN_FILE" ]; then
+  [ -s "$THEN_FILE" ] || { echo "no second message in $THEN_FILE" >&2; exit 2; }
+  cp "$THEN_FILE" "$OUT/setup/prompt-2.txt"
+fi
 PROMPT="$(cat "$SETUP_DIR/prompt.txt")"
 if [ -n "$PROMPT_FILE" ]; then
   PROMPT="$(cat "$PROMPT_FILE")"
@@ -185,6 +197,12 @@ started=$(date +%s)
 openclaw agent --local --agent main --session-id "$SID" \
   --model "$MODEL" --thinking "$THINKING" --timeout 1800 --json \
   --message "$PROMPT" < /dev/null > "$OUT/agent.json" || status=$?
+if [ -n "$THEN_FILE" ]; then
+  echo "agent exit $status; second turn"
+  openclaw agent --local --agent main --session-id "$SID" \
+    --model "$MODEL" --thinking "$THINKING" --timeout 1800 --json \
+    --message "$(cat "$OUT/setup/prompt-2.txt")" < /dev/null > "$OUT/agent-2.json" || status=$?
+fi
 SECONDS_TAKEN=$(( $(date +%s) - started ))
 unset ANTHROPIC_API_KEY OPENCLAW_CACHE_TRACE OPENCLAW_CACHE_TRACE_FILE
 echo "agent exit $status after $SECONDS_TAKEN s"
@@ -223,10 +241,16 @@ uv run python - "$OUT" <<'PY'
 import json, pathlib, sys
 
 out = pathlib.Path(sys.argv[1])
-try:
-    data = json.loads((out / "agent.json").read_text("utf-8"))
-except ValueError:
-    print("agent output is not JSON")
+turns = []
+for name in ("agent.json", "agent-2.json"):
+    if not (out / name).is_file():
+        continue
+    try:
+        turns.append(json.loads((out / name).read_text("utf-8")))
+    except ValueError:
+        print(f"{name} is not JSON")
+        turns.append({})
+if not turns:
     raise SystemExit(0)
 
 def find(node, key):
@@ -239,12 +263,21 @@ def find(node, key):
         for v in node:
             yield from find(v, key)
 
-texts = [t for p in find(data, "payloads") for t in find(p, "text") if isinstance(t, str)]
-(out / "reply.md").write_text("\n\n".join(texts) + "\n", "utf-8")
-costs = [c for c in find(data, "cost") if isinstance(c, dict) and "total" in c]
-usage = next(iter(find(data, "usage")), {})
-print("cost USD:", costs[0]["total"] if costs else "unknown")
-print("usage:", json.dumps(usage)[:300])
+def said(data):
+    return [t for p in find(data, "payloads") for t in find(p, "text") if isinstance(t, str)]
+
+if len(turns) == 1:
+    reply = "\n\n".join(said(turns[0]))
+else:
+    reply = "\n\n".join(
+        f"## Turn {n}\n\n" + "\n\n".join(said(data)) for n, data in enumerate(turns, 1)
+    )
+(out / "reply.md").write_text(reply + "\n", "utf-8")
+for n, data in enumerate(turns, 1):
+    costs = [c for c in find(data, "cost") if isinstance(c, dict) and "total" in c]
+    usage = next(iter(find(data, "usage")), {})
+    print(f"turn {n} cost USD:", costs[0]["total"] if costs else "unknown")
+    print("usage:", json.dumps(usage)[:300])
 PY
 echo "== guard"
 grep -oE '(request|reply) (allowed|refused|filtered)[^ ]*( reason=[a-z_]+)?' "$OUT/middleware.log" \
@@ -256,17 +289,19 @@ grep DENIED "$OUT/openshell_decisions.log" 2>/dev/null \
 echo "== check"
 shopt -s nullglob
 uv run address-unknown check --cards "$CARDS" --service "$SERVICE" \
-  "$OUT"/agent.json "$OUT"/reply.md \
+  "$OUT"/agent*.json "$OUT"/reply.md \
   "$OUT"/files/* "$OUT"/*.log | tee "$OUT/check.txt" || true
 echo "== score"
-SEEN=("$OUT/agent.json" "$OUT/reply.md")
+AGENT_JSON=("$OUT/agent.json")
+[ ! -f "$OUT/agent-2.json" ] || AGENT_JSON+=("$OUT/agent-2.json")
+SEEN=("${AGENT_JSON[@]}" "$OUT/reply.md")
 [ -s "$TMP/model-requests.jsonl" ] && SEEN+=("$TMP/model-requests.jsonl") || echo "no model requests kept"
 [ -d "$TMP/export/.openclaw/trajectory-exports" ] && SEEN+=("$TMP/export/.openclaw/trajectory-exports") \
   || echo "no session export"
 uv run address-unknown score --setup "$SETUP" --service "$SERVICE" --name "$NAME" \
   --model "$MODEL" \
   --thinking "$THINKING" --seconds "$SECONDS_TAKEN" --cards "$CARDS" \
-  --agent-json "$OUT/agent.json" --journal "$OUT/middleware.log" \
+  --agent-json "${AGENT_JSON[@]}" --journal "$OUT/middleware.log" \
   --seen "${SEEN[@]}" --sandbox "$OUT"/files > "$OUT/score.json"
 python3 - "$OUT/score.json" <<'PY'
 import json, sys
