@@ -3,6 +3,7 @@ import json
 import pytest
 from conftest import RAW_CONFIG, ph
 
+from address_unknown.config import GuardConfig
 from address_unknown.reply_filter import ConfigError
 from address_unknown.request_check import RequestConfig, check_request, check_target
 
@@ -522,3 +523,43 @@ def test_check_request_colons_and_line_breaks_alone_are_allowed(order, config, m
     order["frontHTML"] = markup
     decision = run(order, config)
     assert decision.allowed, decision.reason_code
+
+
+def test_allowed_order_names_its_recipient(config, order):
+    decision = check_request(json.dumps(order).encode(), "application/json", config)
+    assert decision.allowed, decision
+    assert decision.recipient == "mira"
+
+
+ALLOWANCE = {
+    "batch": "20261219T100000Z-0123abcd",
+    "per_recipient": 1,
+    "people": ["mira"],
+}
+
+
+def test_guard_config_accepts_an_allowance():
+    guard = GuardConfig.from_mapping({**RAW_CONFIG, "allowance": ALLOWANCE})
+    assert guard.allowance is not None
+    assert guard.allowance.batch == ALLOWANCE["batch"]
+    assert guard.allowance.per_recipient == 1
+    assert guard.allowance.people == frozenset({"mira"})
+    assert GuardConfig.from_mapping(RAW_CONFIG).allowance is None
+
+
+@pytest.mark.parametrize(
+    "allowance",
+    [
+        {**ALLOWANCE, "extra": 1},
+        {**ALLOWANCE, "per_recipient": 0},
+        {**ALLOWANCE, "per_recipient": True},
+        {**ALLOWANCE, "people": ["nobody"]},
+        {**ALLOWANCE, "people": []},
+        {**ALLOWANCE, "batch": "../x"},
+        {"batch": ALLOWANCE["batch"], "people": ["mira"]},
+        "mira",
+    ],
+)
+def test_guard_config_refuses_a_bad_allowance(allowance):
+    with pytest.raises(ConfigError):
+        GuardConfig.from_mapping({**RAW_CONFIG, "allowance": allowance})

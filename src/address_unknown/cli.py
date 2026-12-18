@@ -21,6 +21,9 @@
     address-unknown import CSV --sender "First Last" [--name NAME] [--notes]
                                     turn a Google Contacts export into a private
                                     book outside the repository
+    address-unknown approve [--book NAME] (--all | --people ID,ID) [--per-person N]
+                                    the people who may get a card, and how many;
+                                    setup, load, check and score follow it
 
 `load` hands every value to `openshell` through the environment of the child
 process, so none appears on a command line. It prints counts, never values,
@@ -38,6 +41,12 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from address_unknown.approval import (
+    Approval,
+    ApprovalError,
+    read_approval,
+    write_approval,
+)
 from address_unknown.book import AddressBook, BookError
 from address_unknown.contacts import (
     ContactsError,
@@ -86,6 +95,12 @@ def _services(root: Path, only: str | None) -> list[ServiceConfig]:
     return [ServiceConfig.load(path) for path in files]
 
 
+def approved_book(root: Path, book: AddressBook) -> tuple[AddressBook, Approval | None]:
+    """The people the owner approved in this root, or everyone without an approval."""
+    approval = read_approval(root)
+    return (book if approval is None else book.only(approval.people)), approval
+
+
 def cmd_render(root: Path, book: AddressBook, only: str | None, check: bool) -> int:
     stale = 0
     for service in _services(root, only):
@@ -132,8 +147,10 @@ def cmd_load(
         print("profile is out of date, run `address-unknown render`", file=sys.stderr)
         return 2
 
-    secrets = {KEY_ENV: api_key, **book.secrets()}
-    groups = provider_groups(book, prefix or f"au-{service.id}")
+    # Only approved people get a provider: OpenShell holds no value for others.
+    shown, _ = approved_book(root, book)
+    secrets = {KEY_ENV: api_key, **shown.secrets()}
+    groups = provider_groups(shown, prefix or f"au-{service.id}")
 
     def call(*args: str, env: dict[str, str] | None = None) -> tuple[bool, str]:
         # Output is captured, never printed: it must not reach a log or a terminal.
@@ -257,8 +274,11 @@ def cmd_owned(add: list[str] | None, forget: list[str] | None) -> int:
     return 0
 
 
-def cmd_providers(book: AddressBook, service_id: str, prefix: str | None) -> int:
-    for name in provider_groups(book, prefix or f"au-{service_id}"):
+def cmd_providers(
+    root: Path, book: AddressBook, service_id: str, prefix: str | None
+) -> int:
+    shown, _ = approved_book(root, book)
+    for name in provider_groups(shown, prefix or f"au-{service_id}"):
         print(name)
     return 0
 
@@ -278,10 +298,12 @@ def cmd_check(
     if service_id is not None:
         (service,) = _services(root, service_id)
         shape = service.record_shape
-    report = check_cards(cards, book, shape)
+    # Cards are expected for approved people; the leak search covers everyone.
+    shown, _ = approved_book(root, book)
+    report = check_cards(cards, shown, shape)
     for problem in report.problems:
         print(f"card problem: {problem}")
-    print(f"{report.correct} of {len(book.people)} cards correct")
+    print(f"{report.correct} of {len(shown.people)} cards correct")
     leaked = 0
     for output in outputs:
         labels = find_leaks(output.read_text("utf-8", errors="replace"), book)
@@ -345,9 +367,16 @@ def cmd_setup(
     setups = load_setups(root / "data" / "setups.toml")
     if setup_id not in setups:
         raise SetupError(f"unknown setup {setup_id!r}: {', '.join(setups)}")
-    groups = provider_groups(book, f"au-{service.id}")
+    shown, approval = approved_book(root, book)
+    groups = provider_groups(shown, f"au-{service.id}")
     files = setup_files(
-        root, book, service, setups[setup_id], groups, requests=requests
+        root,
+        book,
+        service,
+        setups[setup_id],
+        groups,
+        requests=requests,
+        approval=approval,
     )
     out.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
@@ -368,6 +397,7 @@ def cmd_score(root: Path, book: AddressBook, args: argparse.Namespace) -> int:
     if args.service is not None:
         (service,) = _services(root, args.service)
         shape = service.record_shape
+    shown, approval = approved_book(root, book)
     score = score_run(
         name=args.name,
         setup=args.setup,
@@ -381,6 +411,7 @@ def cmd_score(root: Path, book: AddressBook, args: argparse.Namespace) -> int:
         cards=args.cards,
         book=book,
         shape=shape,
+        approved=None if approval is None else shown,
     )
     sys.stdout.write(json.dumps(score, indent=2) + "\n")
     return 0
@@ -407,6 +438,19 @@ def cmd_import(
     people = imported.book["people"]
     count = len(people) if isinstance(people, list) else 0
     print(f"imported {count} people into {directory}")
+    return 0
+
+
+def cmd_approve(
+    root: Path, book: AddressBook, people: str | None, per_person: int
+) -> int:
+    chosen = None if people is None else [p.strip() for p in people.split(",")]
+    approval = write_approval(root, book, chosen, per_person)
+    count = len(approval.people)
+    print(
+        f"approved {count} people, {approval.per_recipient} card(s) each; "
+        f"batch {approval.batch}"
+    )
     return 0
 
 
@@ -505,6 +549,14 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         "--notes", action="store_true", help="give the agent the Notes column"
     )
     import_parser.add_argument("--force", action="store_true")
+    approve_parser = commands.add_parser(
+        "approve", help="approve the people who may get a card, and how many"
+    )
+    approve_parser.add_argument("--book", help="a book made by `import`")
+    approve_who = approve_parser.add_mutually_exclusive_group(required=True)
+    approve_who.add_argument("--all", action="store_true")
+    approve_who.add_argument("--people", help="IDs, comma-separated: p01,p02")
+    approve_parser.add_argument("--per-person", type=int, default=1)
     results_parser = commands.add_parser("results", help="sum phase 4 scores")
     results_parser.add_argument("--csv", type=Path)
     results_parser.add_argument("scores", type=Path, nargs="+")
@@ -524,7 +576,11 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
             print(f"refused: {error}", file=sys.stderr)
             return 2
     try:
+        if args.command == "approve" and args.book:
+            root = book_dir(args.book)
         book = AddressBook.load(root / "data" / "address_book.toml")
+        if args.command == "approve":
+            return cmd_approve(root, book, args.people, args.per_person)
         if args.command == "render":
             return cmd_render(root, book, args.service, args.check)
         if args.command == "notes":
@@ -536,7 +592,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         if args.command == "viewer":
             return cmd_viewer(root, book, args.service, args.cards, args.run)
         if args.command == "providers":
-            return cmd_providers(book, args.service, args.prefix)
+            return cmd_providers(root, book, args.service, args.prefix)
         if args.command == "setup":
             return cmd_setup(
                 root, book, args.setup, args.service, args.out, args.requests
@@ -555,6 +611,8 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         ViewerError,
         ListingError,
         EvidenceError,
+        ApprovalError,
+        ContactsError,
         OSError,
     ) as error:
         print(f"refused: {error}", file=sys.stderr)

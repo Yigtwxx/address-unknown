@@ -360,3 +360,36 @@ def test_rescore_with_a_book_of_another_size_is_refused(tmp_path, capsys):
     root = Path(__file__).parent.parent
     assert main(["--root", str(root), "rescore", str(run_dir)]) == 2
     assert "30 people" in capsys.readouterr().err
+
+
+def test_load_with_an_approval_loads_only_approved_people(root, monkeypatch):
+    from address_unknown.approval import write_approval
+
+    write_approval(root, BOOK, ["grandma", "eddie"], 1)
+    monkeypatch.setenv("PRINT_API_KEY", "k")
+    fake = FakeOpenShell()
+    assert (
+        main(["--root", str(root), "load", "--service", "local-print"], run=fake) == 0
+    )
+    assert sorted(fake.created) == [
+        "au-local-print-eddie",
+        "au-local-print-grandma",
+        "au-local-print-key",
+        "au-local-print-sender",
+    ]
+    mira = BOOK.people[2]
+    for env in fake.envs:
+        assert not any(name.startswith("MIRA_") for name in env), "no value for Mira"
+        assert mira.values["line1"] not in env.values()
+
+
+def test_providers_follow_the_approval(root, capsys):
+    from address_unknown.approval import write_approval
+
+    write_approval(root, BOOK, ["eddie"], 1)
+    assert main(["--root", str(root), "providers", "--service", "local-print"]) == 0
+    assert capsys.readouterr().out.split() == [
+        "au-local-print-key",
+        "au-local-print-eddie",
+        "au-local-print-sender",
+    ]

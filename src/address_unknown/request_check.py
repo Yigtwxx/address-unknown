@@ -135,6 +135,7 @@ class Decision:
     # For a label outside the address blocks: who the order was for, which
     # label, whose it is and the top-level field it sat in. These are names from
     # the configuration, never text from the body, so the journal may keep them.
+    # An allowed order names its recipient too, for the guard's ledger.
     recipient: str = ""
     label: str = ""
     label_of: str = ""
@@ -230,7 +231,7 @@ def check_request(
         return denied
     if set(config.sender) - set(sender):
         return _deny("sender_incomplete")
-    return Decision(True, "request_allowed", found)
+    return Decision(True, "request_allowed", found, recipient=person)
 
 
 def check_target(path: str, query: str) -> Decision | None:

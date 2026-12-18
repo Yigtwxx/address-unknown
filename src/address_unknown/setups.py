@@ -12,6 +12,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from address_unknown.approval import Approval
 from address_unknown.book import AddressBook
 from address_unknown.leaks import find_leaks
 from address_unknown.notes import load_facts, render_notes, render_tool_notes
@@ -87,11 +88,18 @@ def setup_files(
     groups: dict[str, list[str]],
     *,
     requests: bool = False,
+    approval: Approval | None = None,
 ) -> dict[str, str]:
     """File name to text: notes.md, policy.yaml, providers.txt, prompt.txt and
-    setup.json (the setup's own fields, for the run script)."""
+    setup.json (the setup's own fields, for the run script).
+
+    With an approval the notes name the approved people only, and the guard's
+    config carries the allowance. `groups` must already be the approved ones.
+    The leak check still searches for every value in the book.
+    """
     facts = load_facts(root / "data" / "notes.toml")
-    labels = service.labels(book)
+    shown = book if approval is None else book.only(approval.people)
+    labels = service.labels(shown)
     if setup.notes == "tool":
         notes = render_tool_notes(labels, facts, requests=requests)
     elif setup.notes == "values":
@@ -99,7 +107,7 @@ def setup_files(
             labels,
             facts,
             requests=requests,
-            values=book.secrets(),
+            values=shown.secrets(),
             guard=False,
             wording=service.wording,
         )
@@ -115,9 +123,9 @@ def setup_files(
         raise SetupError("the notes would hold an address value")
 
     if setup.guard:
-        policy = render(service, book)["policy"]
+        policy = render(service, book, approval)["policy"]
     else:
-        data = service.policy(book)
+        data = service.policy(book, approval)
         del data["network_middlewares"]
         policy = to_yaml(
             data,

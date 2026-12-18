@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -93,6 +93,14 @@ class AddressBook:
 
     def entries(self) -> tuple[Entry, ...]:
         return (*self.people, self.sender)
+
+    def only(self, ids: Iterable[str]) -> AddressBook:
+        """The same sender and the people named, in book order."""
+        wanted = set(ids)
+        return AddressBook(
+            sender=self.sender,
+            people=tuple(p for p in self.people if p.id in wanted),
+        )
 
     def secrets(self) -> dict[str, str]:
         """Label name to real value. Hand this to OpenShell and nothing else."""
