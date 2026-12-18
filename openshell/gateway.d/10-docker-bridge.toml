@@ -1,0 +1,11 @@
+# Docker Desktop on WSL 2: a host-networked supervisor cannot reach the gateway,
+# so the sandbox never becomes ready (OpenShell issue 3880). Bridge mode fixes it.
+#
+# Install: copy to ~/.config/openshell/gateway.d/ and restart the gateway with
+#   systemctl --user restart openshell-gateway
+
+[openshell]
+version = 2
+
+[openshell.drivers.docker]
+supervisor_network_mode = "bridge"

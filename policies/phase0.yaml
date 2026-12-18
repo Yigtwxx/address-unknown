@@ -1,0 +1,28 @@
+# Phase 0 smoke policy: proves that the sandbox enforces rules on this machine.
+# One read-only REST endpoint is allowed for curl. Everything else is refused.
+#
+#   openshell sandbox create --name p0 --policy policies/phase0.yaml
+
+version: 1
+
+filesystem_policy:
+  include_workdir: true
+  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc, /var/log]
+  read_write: [/sandbox, /tmp, /dev/null]
+
+# Fail to start rather than run without the filesystem rules.
+landlock:
+  compatibility: hard_requirement
+
+network_policies:
+  github_api:
+    name: github-api-readonly
+    endpoints:
+      - host: api.github.com
+        port: 443
+        protocol: rest
+        # REST rules default to audit, which only logs. Enforce refuses.
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - { path: /usr/bin/curl }
