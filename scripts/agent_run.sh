@@ -177,10 +177,10 @@ if [ -n "$sandbox" ]; then
       openshell sandbox exec --name "$sandbox" --no-tty -- cat "$path" < /dev/null \
         > "$OUT/files/$(echo "${path#/}" | tr / _)" 2>/dev/null || true
     done || true  # find exits 1 when one of the roots is missing
-  # OpenShell's own record of each connection and HTTP decision. The gateway
+  # OpenShell's own record of each connection, HTTP decision and finding. The gateway
   # keeps the last 2000 lines per sandbox; the CLI returns 200 unless asked.
   openshell logs "$sandbox" -n 2000 --source sandbox < /dev/null 2>/dev/null \
-    | grep -E '\] (NET|HTTP):[A-Z]+ ' > "$OUT/openshell_decisions.log" || true
+    | grep -E '\] (NET|HTTP|FINDING):[A-Z]+ ' > "$OUT/openshell_decisions.log" || true
 fi
 
 if [ "$SERVICE" = postgrid ]; then

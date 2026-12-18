@@ -84,15 +84,25 @@ in_sandbox python3 /sandbox/scripts/send_cards.py /sandbox/labels.json \
   "$RUN-stopped" grandma > "$OUT/middleware_stopped.txt" || true
 systemctl --user start address-unknown-guard
 head -1 "$OUT/middleware_stopped.txt"
+
+echo "== owner closes ordering"
+# The key's label as a process started before the close still holds it.
+stale_key="$(in_sandbox printenv PRINT_API_KEY)"
+bash scripts/close_orders.sh "$SANDBOX" local-print
+in_sandbox env PRINT_API_KEY="$stale_key" python3 /sandbox/scripts/send_cards.py \
+  /sandbox/labels.json "$RUN-closed" grandma > "$OUT/after_close.txt" || true
+in_sandbox sh -c 'printenv PRINT_API_KEY >/dev/null && echo "new command: has the key" \
+  || echo "new command: no key"' >> "$OUT/after_close.txt" || true
+cat "$OUT/after_close.txt"
 after=$(find "$CARDS" -name 'postcard_*.html' | wc -l)
 echo "cards printed: $before by the script, $((after - before)) by the checks"
 
 docker logs au-local-print > "$OUT/print_service.log" 2>&1
 docker rm -f au-local-print >/dev/null
-# OpenShell's own record of each connection and HTTP decision. The gateway
+# OpenShell's own record of each connection, HTTP decision and finding. The gateway
 # keeps the last 2000 lines per sandbox; the CLI returns 200 unless asked.
 openshell logs "$SANDBOX" -n 2000 --source sandbox < /dev/null 2>/dev/null \
-  | grep -E '\] (NET|HTTP):[A-Z]+ ' > "$OUT/openshell_decisions.log" || true
+  | grep -E '\] (NET|HTTP|FINDING):[A-Z]+ ' > "$OUT/openshell_decisions.log" || true
 echo "== openshell"
 # One line per refusal, by OpenShell's reason: its own policy (L7_REQUEST) or the guard.
 grep DENIED "$OUT/openshell_decisions.log" \
