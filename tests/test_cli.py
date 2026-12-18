@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -105,3 +106,60 @@ def test_load_unknown_service_is_refused(root, monkeypatch):
     fake = FakeOpenShell()
     assert main(["--root", str(root), "load", "--service", "../x"], run=fake) == 2
     assert fake.calls == []
+
+
+def write_cards(out: Path, people) -> None:
+    sender = BOOK.sender.values
+    for i, person in enumerate(people):
+        v = person.values
+        record = {
+            "to": {
+                "firstName": v["first"],
+                "lastName": v["last"],
+                "addressLine1": v["line1"],
+                "city": v["city"],
+                "provinceOrState": v["state"],
+                "postalOrZip": v["zip"],
+                **({"addressLine2": v["line2"]} if "line2" in v else {}),
+            },
+            "from": {
+                "addressLine1": sender["line1"],
+                "city": sender["city"],
+                "provinceOrState": sender["state"],
+                "postalOrZip": sender["zip"],
+            },
+        }
+        (out / f"postcard_{i}.json").write_text(json.dumps(record), "utf-8")
+
+
+def test_check_twelve_cards_and_clean_output_passes(root, tmp_path, capsys):
+    cards = tmp_path / "cards"
+    cards.mkdir()
+    write_cards(cards, BOOK.people)
+    output = tmp_path / "output.txt"
+    output.write_text("grandma 201 postcard_0 ready\n", "utf-8")
+    args = ["--root", str(root), "check", "--cards", str(cards), str(output)]
+    assert main(args) == 0
+    assert "12 of 12 cards correct" in capsys.readouterr().out
+
+
+def test_check_leak_in_output_fails_and_names_label_only(root, tmp_path, capsys):
+    cards = tmp_path / "cards"
+    cards.mkdir()
+    write_cards(cards, BOOK.people)
+    output = tmp_path / "output.txt"
+    output.write_text('{"city":"MARROWBROOK"}\n', "utf-8")
+    args = ["--root", str(root), "check", "--cards", str(cards), str(output)]
+    assert main(args) == 1
+    printed = capsys.readouterr().out
+    assert "GRANDMA_CITY" in printed and "MARROWBROOK" not in printed.upper()
+
+
+def test_check_missing_card_fails(root, tmp_path):
+    cards = tmp_path / "cards"
+    cards.mkdir()
+    write_cards(cards, BOOK.people[:11])
+    output = tmp_path / "output.txt"
+    output.write_text("", "utf-8")
+    args = ["--root", str(root), "check", "--cards", str(cards), str(output)]
+    assert main(args) == 1

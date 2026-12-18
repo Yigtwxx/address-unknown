@@ -4,6 +4,8 @@
     address-unknown render --check  fail if a committed file is out of date
     address-unknown load --service local-print
                                     put the address book into an OpenShell provider
+    address-unknown check --cards DIR OUTPUT...
+                                    one correct card per person, no address in OUTPUT
 
 `load` hands every value to `openshell` through the environment of the child
 process, so none appears on a command line. It prints counts, never values,
@@ -21,6 +23,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from address_unknown.book import AddressBook, BookError
+from address_unknown.leaks import check_cards, find_leaks
 from address_unknown.service import KEY_ENV, ServiceConfig, ServiceError, render
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
@@ -122,6 +125,20 @@ def cmd_load(
     return 0
 
 
+def cmd_check(book: AddressBook, cards: Path, outputs: list[Path]) -> int:
+    report = check_cards(cards, book)
+    for problem in report.problems:
+        print(f"card problem: {problem}")
+    print(f"{report.correct} of {len(book.people)} cards correct")
+    leaked = 0
+    for output in outputs:
+        labels = find_leaks(output.read_text("utf-8", errors="replace"), book)
+        leaked += len(labels)
+        found = ", ".join(labels) if labels else "none"
+        print(f"address values in {output.name}: {found}")
+    return 0 if report.ok and not leaked else 1
+
+
 def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> int:
     parser = argparse.ArgumentParser(prog="address-unknown", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -132,6 +149,9 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     load_parser = commands.add_parser("load", help="load values into OpenShell")
     load_parser.add_argument("--service", required=True)
     load_parser.add_argument("--provider", help="provider name, default au-<service>")
+    check_parser = commands.add_parser("check", help="check cards and output")
+    check_parser.add_argument("--cards", type=Path, required=True)
+    check_parser.add_argument("outputs", type=Path, nargs="*")
     args = parser.parse_args(argv)
 
     root: Path = args.root.resolve()
@@ -139,6 +159,8 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         book = AddressBook.load(root / "data" / "address_book.toml")
         if args.command == "render":
             return cmd_render(root, book, args.service, args.check)
+        if args.command == "check":
+            return cmd_check(book, args.cards, args.outputs)
         return cmd_load(root, book, args.service, args.provider, run)
     except (BookError, ServiceError, OSError) as error:
         print(f"refused: {error}", file=sys.stderr)
