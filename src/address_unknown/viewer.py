@@ -279,7 +279,7 @@ def build_viewer(
             "default-src 'none'; style-src 'unsafe-inline'; font-src data:; "
             f"img-src data:; script-src 'sha256-{digest}'"
         ),
-        fonts=_fonts(),
+        fonts=font_faces(),
         style=(ASSETS / "viewer.css").read_text("utf-8"),
         body=body,
         script=script,
@@ -1232,7 +1232,7 @@ def _inline(text: str) -> str:
     return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
 
 
-def _fonts() -> str:
+def font_faces() -> str:
     faces = []
     for family, name, weight in (
         ("Inter", "Inter-latin.woff2", "400 600"),

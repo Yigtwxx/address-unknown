@@ -6,6 +6,8 @@ Address Unknown is an [OpenClaw](https://github.com/openclaw/openclaw) assistant
 
 > The agent writes its own script in the sandbox and places the print orders, with a local print service and with PostGrid in test mode; nothing is printed or mailed for real. In 30 counted runs on Opus 5.5, all 360 orders were addressed correctly, and no address reached the model in any setup that kept the addresses out of the notes ([results](docs/plan/phase-4-measure.md#result)). Each of the 63 scored agent runs comes with its raw traces, so its score can be checked.
 
+![Left, the order as the agent sent it: every address field holds a label such as GRANDMA_LINE1. Right, the card the print service printed, with the fictional address OpenShell filled in.](docs/media/before-after.png)
+
 ## The problem
 
 Sending cards is a chore worth handing over. Handing it over means giving a dozen home addresses to an agent, to every skill it runs and to the company that hosts its model. The people on the list never agreed to that.
@@ -106,7 +108,7 @@ bash scripts/demo.sh
 bash scripts/agent_run.sh my-first-run
 ```
 
-It runs Opus 5.5 with high thinking, as the counted runs did: those with the middleware took 71 to 96 seconds and cost 0.25 to 0.36 USD each. With `--model anthropic/claude-sonnet-5-5`, five phase 3 runs cost 0.13 to 0.16 USD. The cards go to the local print service, so nothing is printed or mailed. The run ends with its score and writes its own replay page, `runs/agent/my-first-run/viewer.html`.
+It runs Opus 5.5 with high thinking, as the counted runs did: those with the middleware took 71 to 96 seconds and cost 0.25 to 0.36 USD each. With `--model anthropic/claude-sonnet-5-5`, five phase 3 runs cost 0.13 to 0.16 USD. The cards go to the local print service, so nothing is printed or mailed. The run ends with its score and writes its own replay page, `runs/agent/my-first-run/viewer.html`, and `runs/tmp/my-first-run/deck.html`, the cards laid out for a home printer: two to a sheet, fronts and backs in duplex order, crop marks and a box for a real stamp ([example PDF](docs/media/example-deck.pdf), the 12 cards of the saved run `video-1`).
 
 Checked on 18 December from a new WSL distribution: setup in 113 seconds, the demo in 21, and one agent run with the counted runs' result ([details](docs/plan/phase-4-measure.md#the-setup-for-others)). Not tested: Linux without WSL (the middleware and the print service listen on 127.0.0.1, which sandbox containers reach through Docker Desktop but not through Docker Engine), macOS, and arm64, for which OpenShell 0.1.12 has no Debian package. WSL rewrites `/etc/hosts` when it restarts, so run `setup.sh` again after a restart.
 

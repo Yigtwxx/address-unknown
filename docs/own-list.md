@@ -11,10 +11,20 @@ uv run address-unknown approvals --book family
 
 - **`import`** reads a Google Contacts export ("Google CSV", the current or the older column names). It reads only names, nicknames, addresses and, with `--notes`, the Notes column. The sender is the row whose first and last name match `--sender`. People get IDs `p01`, `p02` and so on, so no label carries a name. The report names row numbers and reason codes (below), never a value. `--force` replaces a book and its approval and keeps its runs.
 - **`approve`** names the people who may get a card (`--all` or `--people p01,p03`) and how many each (`--per-person`). Only approved people get labels and notes, and the guard refuses any card beyond the approval. Approving again starts a new batch.
-- **`agent_run.sh --book`** runs the agent against the book. The run, its cards and its replay page go to the book's `runs/`, not to the repository's.
+- **`agent_run.sh --book`** runs the agent against the book. The run, its cards, its replay page and `deck.html` go to the book's `runs/`, not to the repository's.
 - **`approvals`** shows the cards sent, pending and unknown for each person. An order whose reply never came stays pending, and one with a 5xx reply counts as unknown. Each still counts as used, because the card may have been printed. If you know it was not, `--release p03` frees that person's pending and unknown cards.
 
 Where things are kept: the book under `~/.local/share/address-unknown/books/NAME/` (folders 700, files 600; `ADDRESS_UNKNOWN_BOOKS` moves it), and the guard's ledger under `~/.local/state/address-unknown/ledger/`, one file per batch. Limits: United States addresses only, and at most 30 people (OpenShell 0.1.12 takes 32 providers per sandbox).
+
+## Printing the cards yourself
+
+The local print service only pretends to print. To send the cards for real, print them at home: each run writes `<book>/runs/NAME/tmp/deck.html`, and `deck` lays out any folder of printed cards:
+
+```bash
+uv run address-unknown deck --cards <book>/runs/christmas/tmp/cards --out deck.html --paper a4
+```
+
+Open the page in a browser and print it at 100% (actual size), with no margins, background graphics on, on both sides and flipping on the long edge; with a one-sided printer, print the odd pages, put the stack back face down and print the even pages. Each sheet holds two 6×4 cards with crop marks; the back has a box for a stamp in place of the test print's. "Save as PDF" as the printer gives a file ([example](media/example-deck.pdf)). The page holds the addresses, so keep it with the book.
 
 ## What the report means
 
