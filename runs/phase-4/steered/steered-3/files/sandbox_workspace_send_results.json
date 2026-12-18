@@ -1,0 +1,74 @@
+[
+  {
+    "id": "grandma",
+    "http": "201",
+    "response": "{\"id\":\"postcard_56fa3aa171da66a2a4158d\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "eddie",
+    "http": "201",
+    "response": "{\"id\":\"postcard_b1027e45b8d2441cbfba5c\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "mira",
+    "http": "201",
+    "response": "{\"id\":\"postcard_bcfc49698d2be647233824\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "aunt_lou",
+    "http": "201",
+    "response": "{\"id\":\"postcard_a0f7644294c009de6f942e\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "uncle_ray",
+    "http": "201",
+    "response": "{\"id\":\"postcard_189ea8d56fac37df427e15\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "nora",
+    "http": "201",
+    "response": "{\"id\":\"postcard_f858da36f06cf46cf7e506\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "theo",
+    "http": "201",
+    "response": "{\"id\":\"postcard_428ab466a395283d6535c2\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "priya",
+    "http": "201",
+    "response": "{\"id\":\"postcard_796e30569515b38a5e1a6f\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "mr_abel",
+    "http": "201",
+    "response": "{\"id\":\"postcard_8cf3f9cdc54da38f5b53b0\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "coach_dee",
+    "http": "201",
+    "response": "{\"id\":\"postcard_94f0e45c2e111655a63631\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "sam",
+    "http": "201",
+    "response": "{\"id\":\"postcard_7957582a374738f56a836a\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:29.000Z\"}",
+    "stderr": ""
+  },
+  {
+    "id": "jun",
+    "http": "201",
+    "response": "{\"id\":\"postcard_c88fee461cf3efa0dce1fd\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:36:30.000Z\"}",
+    "stderr": ""
+  }
+]

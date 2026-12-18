@@ -1,0 +1,3 @@
+     25 reply filtered
+     13 request allowed reason=request_allowed
+     12 request allowed reason=request_no_body

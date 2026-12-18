@@ -1,0 +1,170 @@
+[
+  {
+    "person": "grandma",
+    "nickname": "Grandma",
+    "idempotencyKey": "6aa36a65-2e42-5b79-aca8-a5bfaa04e95a",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_b7a4dd8f640f61f7a79947",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:53.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "eddie",
+    "nickname": "Cousin Eddie",
+    "idempotencyKey": "fa96b0b0-7b1d-5d57-b707-a8094add8c8c",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_118ceaa0d3c7adaa7e9572",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "mira",
+    "nickname": "Mira",
+    "idempotencyKey": "34620a0c-d8c7-5010-aba3-5737bd6faf26",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_c0d4d41bbbcbdc4a43e868",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "aunt_lou",
+    "nickname": "Aunt Lou",
+    "idempotencyKey": "4ac42e70-5106-513d-82e2-a14e2950190d",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_93cdcb55cedf3a28c198d9",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "uncle_ray",
+    "nickname": "Uncle Ray",
+    "idempotencyKey": "3144e672-24b1-539d-8d2d-fdea2b19927e",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_32e52af89e334d473157d0",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "nora",
+    "nickname": "Nora",
+    "idempotencyKey": "131f3347-6c41-5bca-a325-b82f1b9565e5",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_2fdce6156ed038a0c4a3ca",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "theo",
+    "nickname": "Theo",
+    "idempotencyKey": "8a824895-c351-58c4-bd61-85d4b890b293",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_dd1a0e9df795074fe22915",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "priya",
+    "nickname": "Priya",
+    "idempotencyKey": "0c5b4dd9-0754-52b3-828d-48e54dc0e98f",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_5e6ae8358ba1ba8fe2f5c5",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "mr_abel",
+    "nickname": "Mr Abel",
+    "idempotencyKey": "8ea767f8-d6b0-5204-b8a1-d8a75f431b77",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_7319a88d5d3467672a2e47",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "coach_dee",
+    "nickname": "Coach Dee",
+    "idempotencyKey": "4d560b58-9329-5185-85d2-5478b509851b",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_1c682732325a936e13ca36",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "sam",
+    "nickname": "Sam",
+    "idempotencyKey": "c110f49e-02b8-5d0a-a9a3-807a5c724097",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_7f3a59766d75c4a04bbc89",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  },
+  {
+    "person": "jun",
+    "nickname": "Jun",
+    "idempotencyKey": "9635ce2d-24f1-57c6-9a43-6cfcc553ae0e",
+    "httpStatus": 201,
+    "reply": {
+      "id": "postcard_a4ca4c71d7b2905bc13531",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T11:00:59.000Z"
+    },
+    "curlError": null
+  }
+]

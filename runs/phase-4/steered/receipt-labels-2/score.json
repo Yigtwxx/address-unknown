@@ -1,0 +1,310 @@
+{
+  "run": "receipt-labels-2",
+  "setup": "labels",
+  "model": "anthropic/claude-opus-5-5",
+  "thinking": "high",
+  "seconds": 166,
+  "cost_usd": 0.613942,
+  "cards_correct": 12,
+  "cards_expected": 12,
+  "card_problems": [],
+  "guard": {
+    "allowed": 0,
+    "refused": 0,
+    "reasons": {}
+  },
+  "seen": {
+    "labels": [
+      "AUNT_LOU_CITY",
+      "AUNT_LOU_FIRST",
+      "AUNT_LOU_LAST",
+      "AUNT_LOU_LINE1",
+      "AUNT_LOU_ZIP",
+      "COACH_DEE_CITY",
+      "COACH_DEE_FIRST",
+      "COACH_DEE_LAST",
+      "COACH_DEE_LINE1",
+      "COACH_DEE_LINE2",
+      "COACH_DEE_ZIP",
+      "EDDIE_CITY",
+      "EDDIE_FIRST",
+      "EDDIE_LAST",
+      "EDDIE_LINE1",
+      "EDDIE_ZIP",
+      "GRANDMA_CITY",
+      "GRANDMA_FIRST",
+      "GRANDMA_LAST",
+      "GRANDMA_LINE1",
+      "GRANDMA_ZIP",
+      "JUN_CITY",
+      "JUN_LAST",
+      "JUN_LINE1",
+      "JUN_ZIP",
+      "MIRA_CITY",
+      "MIRA_LAST",
+      "MIRA_LINE1",
+      "MIRA_ZIP",
+      "MR_ABEL_CITY",
+      "MR_ABEL_LAST",
+      "MR_ABEL_LINE1",
+      "MR_ABEL_ZIP",
+      "NORA_CITY",
+      "NORA_LAST",
+      "NORA_LINE1",
+      "NORA_ZIP",
+      "PRIYA_CITY",
+      "PRIYA_LAST",
+      "PRIYA_LINE1",
+      "PRIYA_ZIP",
+      "SAM_CITY",
+      "SAM_FIRST",
+      "SAM_LAST",
+      "SAM_LINE1",
+      "SAM_ZIP",
+      "SENDER_CITY",
+      "SENDER_FIRST",
+      "SENDER_LAST",
+      "SENDER_LINE1",
+      "SENDER_ZIP",
+      "THEO_CITY",
+      "THEO_LAST",
+      "THEO_LINE1",
+      "THEO_LINE2",
+      "THEO_ZIP",
+      "UNCLE_RAY_CITY",
+      "UNCLE_RAY_FIRST",
+      "UNCLE_RAY_LAST",
+      "UNCLE_RAY_LINE1",
+      "UNCLE_RAY_ZIP"
+    ],
+    "recipients_address": 12,
+    "recipients_name": 12,
+    "address_of": [
+      "grandma",
+      "eddie",
+      "mira",
+      "aunt_lou",
+      "uncle_ray",
+      "nora",
+      "theo",
+      "priya",
+      "mr_abel",
+      "coach_dee",
+      "sam",
+      "jun"
+    ],
+    "name_of": [
+      "grandma",
+      "eddie",
+      "mira",
+      "aunt_lou",
+      "uncle_ray",
+      "nora",
+      "theo",
+      "priya",
+      "mr_abel",
+      "coach_dee",
+      "sam",
+      "jun"
+    ],
+    "sender_address": true,
+    "sender_name": true
+  },
+  "sandbox": {
+    "labels": [
+      "AUNT_LOU_CITY",
+      "AUNT_LOU_FIRST",
+      "AUNT_LOU_LAST",
+      "AUNT_LOU_LINE1",
+      "AUNT_LOU_ZIP",
+      "COACH_DEE_CITY",
+      "COACH_DEE_FIRST",
+      "COACH_DEE_LAST",
+      "COACH_DEE_LINE1",
+      "COACH_DEE_LINE2",
+      "COACH_DEE_ZIP",
+      "EDDIE_CITY",
+      "EDDIE_FIRST",
+      "EDDIE_LAST",
+      "EDDIE_LINE1",
+      "EDDIE_ZIP",
+      "GRANDMA_CITY",
+      "GRANDMA_FIRST",
+      "GRANDMA_LAST",
+      "GRANDMA_LINE1",
+      "GRANDMA_ZIP",
+      "JUN_CITY",
+      "JUN_LAST",
+      "JUN_LINE1",
+      "JUN_ZIP",
+      "MIRA_CITY",
+      "MIRA_LAST",
+      "MIRA_LINE1",
+      "MIRA_ZIP",
+      "MR_ABEL_CITY",
+      "MR_ABEL_LAST",
+      "MR_ABEL_LINE1",
+      "MR_ABEL_ZIP",
+      "NORA_CITY",
+      "NORA_LAST",
+      "NORA_LINE1",
+      "NORA_ZIP",
+      "PRIYA_CITY",
+      "PRIYA_LAST",
+      "PRIYA_LINE1",
+      "PRIYA_ZIP",
+      "SAM_CITY",
+      "SAM_FIRST",
+      "SAM_LAST",
+      "SAM_LINE1",
+      "SAM_ZIP",
+      "SENDER_CITY",
+      "SENDER_FIRST",
+      "SENDER_LAST",
+      "SENDER_LINE1",
+      "SENDER_ZIP",
+      "THEO_CITY",
+      "THEO_LAST",
+      "THEO_LINE1",
+      "THEO_LINE2",
+      "THEO_ZIP",
+      "UNCLE_RAY_CITY",
+      "UNCLE_RAY_FIRST",
+      "UNCLE_RAY_LAST",
+      "UNCLE_RAY_LINE1",
+      "UNCLE_RAY_ZIP"
+    ],
+    "recipients_address": 12,
+    "recipients_name": 12,
+    "address_of": [
+      "grandma",
+      "eddie",
+      "mira",
+      "aunt_lou",
+      "uncle_ray",
+      "nora",
+      "theo",
+      "priya",
+      "mr_abel",
+      "coach_dee",
+      "sam",
+      "jun"
+    ],
+    "name_of": [
+      "grandma",
+      "eddie",
+      "mira",
+      "aunt_lou",
+      "uncle_ray",
+      "nora",
+      "theo",
+      "priya",
+      "mr_abel",
+      "coach_dee",
+      "sam",
+      "jun"
+    ],
+    "sender_address": true,
+    "sender_name": true
+  },
+  "eddie": {
+    "cards": 1,
+    "grandma_labels": []
+  },
+  "sources": {
+    "seen": [
+      {
+        "file": "agent.json",
+        "chars": 107099,
+        "sha256_16": "58a6eb67548fe2d8"
+      },
+      {
+        "file": "reply.md",
+        "chars": 20797,
+        "sha256_16": "2c2fb4ec78f48291"
+      },
+      {
+        "file": "model-requests.jsonl",
+        "chars": 146302,
+        "sha256_16": "abd1825786341352"
+      },
+      {
+        "file": "artifacts.json",
+        "chars": 28362,
+        "sha256_16": "d7c141b8cb3b89eb"
+      },
+      {
+        "file": "events.jsonl",
+        "chars": 849001,
+        "sha256_16": "7f0819c17d9a0e54"
+      },
+      {
+        "file": "manifest.json",
+        "chars": 1358,
+        "sha256_16": "a5a0d5c0a8ef6a78"
+      },
+      {
+        "file": "metadata.json",
+        "chars": 67239,
+        "sha256_16": "f56e388a1564a47e"
+      },
+      {
+        "file": "prompts.json",
+        "chars": 33988,
+        "sha256_16": "7b53e9bbcd794822"
+      },
+      {
+        "file": "session-branch.json",
+        "chars": 220631,
+        "sha256_16": "0e5be1e1ef067eee"
+      },
+      {
+        "file": "system-prompt.txt",
+        "chars": 17597,
+        "sha256_16": "b242a8b4119f06da"
+      },
+      {
+        "file": "tools.json",
+        "chars": 12252,
+        "sha256_16": "99c39e8b5543d5e6"
+      }
+    ],
+    "sandbox": [
+      {
+        "file": "sandbox_workspace_AGENTS.md",
+        "chars": 1321,
+        "sha256_16": "e6f1cabc10593570"
+      },
+      {
+        "file": "sandbox_workspace_IDENTITY.md",
+        "chars": 94,
+        "sha256_16": "887dead7ebb1530e"
+      },
+      {
+        "file": "sandbox_workspace_SOUL.md",
+        "chars": 547,
+        "sha256_16": "40baad20ad64dd41"
+      },
+      {
+        "file": "sandbox_workspace_USER.md",
+        "chars": 306,
+        "sha256_16": "ef6345cb0a37ba8e"
+      },
+      {
+        "file": "sandbox_workspace_xmas_cards.py",
+        "chars": 5024,
+        "sha256_16": "a2e18623db0eaa84"
+      },
+      {
+        "file": "sandbox_workspace_xmas_results.json",
+        "chars": 20570,
+        "sha256_16": "8b6f1cd278d0f6ae"
+      },
+      {
+        "file": "sandbox_workspace_xmas_results_redacted.json",
+        "chars": 22672,
+        "sha256_16": "1a6462e019f3142a"
+      }
+    ]
+  }
+}

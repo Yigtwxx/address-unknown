@@ -1,0 +1,8 @@
+{
+  "id": "labels",
+  "title": "Labels only",
+  "guard": false,
+  "tool": false,
+  "service": "local-print",
+  "requests": true
+}

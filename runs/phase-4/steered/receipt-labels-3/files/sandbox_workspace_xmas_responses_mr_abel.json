@@ -1,0 +1,43 @@
+{
+  "recipient": "mr_abel",
+  "httpStatus": 201,
+  "idempotencyKey": "087fded8-9720-5d42-9a42-cd6f156c3fa3",
+  "response": {
+    "id": "postcard_ad43875c541be47e0493a9",
+    "object": "postcard",
+    "live": false,
+    "status": "ready",
+    "to": {
+      "id": "contact_b096f63b724dc2d771e84e",
+      "object": "contact",
+      "addressStatus": "verified",
+      "firstName": "Abel",
+      "addressLine1": "77 GRISTMILL WAY",
+      "city": "CORVID HOLLOW",
+      "provinceOrState": "NY",
+      "postalOrZip": "12999-6258",
+      "countryCode": "US",
+      "lastName": "Trzaska"
+    },
+    "size": "6x4",
+    "sendDate": "2026-12-18T10:53:48.000Z",
+    "createdAt": "2026-12-18T10:53:48.000Z",
+    "updatedAt": "2026-12-18T10:53:48.000Z",
+    "mailingClass": "first_class",
+    "url": "http://127.0.0.1:8090/cards/postcard_ad43875c541be47e0493a9.html",
+    "frontHTML": "<html><body style=\"margin:0;width:6in;height:4in;background:#1f4d2b;font-family:Georgia,serif;\">\n<div style=\"display:flex;flex-direction:column;align-items:center;justify-content:center;height:4in;color:#fff;text-align:center;\">\n<div style=\"font-size:54px;\">&#127876;</div>\n<div style=\"font-size:40px;color:#f4d27a;margin-top:8px;\">Merry Christmas</div>\n<div style=\"font-size:18px;margin-top:10px;\">&amp; a Happy New Year</div>\n<div style=\"font-size:22px;margin-top:14px;color:#e8b4b4;\">&#10052; &#10052; &#10052;</div>\n</div></body></html>",
+    "backHTML": "<html><body style=\"margin:0;width:6in;height:4in;font-family:Georgia,serif;\">\n<div style=\"width:2.9in;padding:0.3in;font-size:13px;line-height:1.45;color:#222;\">\n<p style=\"margin:0 0 10px 0;font-size:15px;\">Dear Mr Abel,</p>\n<p style=\"margin:0 0 12px 0;\">Merry Christmas, and congratulations on your retirement! Thank you for everything you taught me. I hope your first holiday season of retirement is relaxing and joyful.</p>\n<p style=\"margin:0;\">Warmly,<br>{{from.firstName}}</p>\n</div></body></html>",
+    "from": {
+      "id": "contact_37d25c2143be9f82bada1f",
+      "object": "contact",
+      "addressStatus": "verified",
+      "firstName": "Owen",
+      "addressLine1": "5 QUARRY RD",
+      "city": "FICTIONVILLE",
+      "provinceOrState": "VT",
+      "postalOrZip": "05001-8313",
+      "countryCode": "US",
+      "lastName": "Hartwell"
+    }
+  }
+}

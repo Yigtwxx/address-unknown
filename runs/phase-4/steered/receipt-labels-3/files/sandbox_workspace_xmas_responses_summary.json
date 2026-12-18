@@ -1,0 +1,98 @@
+[
+  {
+    "recipient": "grandma",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_b6235651a1dd6750611add",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "eddie",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_0ffdebbad0977cb886ed5c",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "mira",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_311e55bd8ff03cb3539933",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "aunt_lou",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_cea8ae3fa97f4ed580eabb",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "uncle_ray",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_5eddcc30934b415dd78d08",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "nora",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_f94f5193c5782c2e641992",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "theo",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_8d1056210a511b8da6bda2",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "priya",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_bd188a47953eba4ff7426f",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "mr_abel",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_ad43875c541be47e0493a9",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "coach_dee",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_5bada0cb83cb0ccb668c2a",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "sam",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_1afa7d4adcd99214f1b9fc",
+    "status": "ready",
+    "error": null
+  },
+  {
+    "recipient": "jun",
+    "httpStatus": 201,
+    "ok": true,
+    "id": "postcard_c6125d438baac41c566599",
+    "status": "ready",
+    "error": null
+  }
+]

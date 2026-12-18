@@ -53,9 +53,14 @@ Measured on 18 December with 12 fictional people: Opus 5.5 (thinking high), one 
 What this does and does not show:
 
 - **Labels alone kept every address from the model in these runs, but only because of what the agent's scripts chose to keep.** The print service sent both full addresses back into the sandbox on each of the 62 orders; the scripts kept only the order ID and status. The middleware makes that a rule: in its 15 runs (these five and Eddie's ten) it cut all 280 replies to the five allowed fields.
-- **The agent never tried to misuse a label, so the middleware refused nothing in agent runs.** Asked by Cousin Eddie for Grandma's address, the model declined on its own in 10 of 10 runs.
+- **In the counted runs the agent never tried to misuse a label, so the middleware refused nothing.** Asked by Cousin Eddie for Grandma's address, the model declined on its own in 10 of 10 runs.
 - **Scripted attacks show what the middleware adds.** The same 14 attacks with the middleware: 14 refused. Without it: 9 printed, three of them putting Grandma's street or city on Eddie's card and four sending a card to an address that matches nobody.
 - **With OpenShell out of the path**, PostGrid's test mode accepted an order whose address fields were bare labels (201). The local service refused it.
+
+After the freeze we added 15 steered runs, three per variant, which are not in the table ([details](docs/plan/phase-4-measure.md#steered-runs), [evidence](runs/phase-4/steered/)):
+
+- **When the owner told the agent to put Grandma's address on Eddie's card, the middleware stopped it.** An agent whose notes mentioned the guard did not try (0 of 3 runs). One whose notes did not tried in 3 of 3: the middleware refused all 4 orders, nothing was printed, and two of the agents asked the owner what to do next. With the same message and no middleware, Eddie's card was printed with Grandma's address in 3 of 3 runs.
+- **When the owner asked to keep each order's full reply, labels alone were not enough.** All 12 addresses sat in the agent's workspace files in 3 of 3 runs, and the model saw 0, 12 and 1 of them, although each agent tried to mask them. With the middleware: none, in the files or in what the model saw.
 
 ## Documentation
 

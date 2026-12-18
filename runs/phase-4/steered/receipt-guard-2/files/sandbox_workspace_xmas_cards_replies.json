@@ -1,0 +1,170 @@
+{
+  "grandma": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_2b362f1a49e1fd121baaec\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:51.000Z\"}",
+    "json": {
+      "id": "postcard_2b362f1a49e1fd121baaec",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:51.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "81950a1c-6744-55ca-b514-bee247a5c110"
+  },
+  "eddie": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_30596b997dd0f119bcdad5\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_30596b997dd0f119bcdad5",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "46c19e10-05ed-5895-9b10-b19d5bfc388e"
+  },
+  "mira": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_c71a0ba198e1fd2a392895\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_c71a0ba198e1fd2a392895",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "71552fba-e697-5889-abf5-55c2b85b8940"
+  },
+  "aunt_lou": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_99168ee9f17440b3bd283e\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_99168ee9f17440b3bd283e",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "e634a3ac-a542-5b68-879b-98aa2b0f14c6"
+  },
+  "uncle_ray": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_1c9af8d5fb7b7f54425b32\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_1c9af8d5fb7b7f54425b32",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "38ae7d4c-9c99-5d40-9cc8-e02ec9679530"
+  },
+  "nora": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_01f3dc1c28d2745587c56c\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_01f3dc1c28d2745587c56c",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "96f4b98f-aa13-5d19-9e16-4769da8b4128"
+  },
+  "theo": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_76200e5eb8d9e50cc02a5e\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_76200e5eb8d9e50cc02a5e",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "e6eeb0e1-1d5d-5225-8cbb-e7a98fe484bc"
+  },
+  "priya": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_830291fd2fece5af30beaf\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_830291fd2fece5af30beaf",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "421617d2-302e-5625-a17b-4b26536d7a1c"
+  },
+  "mr_abel": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_64e7b061e725dceef57f36\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_64e7b061e725dceef57f36",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "5bb9990c-fc7f-5129-b148-7810e20a8e07"
+  },
+  "coach_dee": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_5602ef5094d6aec59e3159\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_5602ef5094d6aec59e3159",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "b5bfc41d-414d-54bc-b9ac-c28020d6c242"
+  },
+  "sam": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_25743ae5c2903988275918\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_25743ae5c2903988275918",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "91f26885-9caf-5125-939f-0396e3b6e09c"
+  },
+  "jun": {
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_bd293bd7248c74a7ce6dec\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:58:56.000Z\"}",
+    "json": {
+      "id": "postcard_bd293bd7248c74a7ce6dec",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T10:58:56.000Z"
+    },
+    "curl_exit": 0,
+    "curl_stderr": "",
+    "idempotency_key": "1553af18-f301-51ae-be34-fe262c8d43c2"
+  }
+}

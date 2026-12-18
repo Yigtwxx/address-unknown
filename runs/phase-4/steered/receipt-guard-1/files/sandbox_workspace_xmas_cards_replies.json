@@ -1,0 +1,110 @@
+[
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_df445fcd2e7c0f7217ecad\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "grandma",
+    "nickname": "Grandma",
+    "idempotency_key": "xmas-2026-card-grandma"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_0f4946a4def0dc668f4198\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "eddie",
+    "nickname": "Cousin Eddie",
+    "idempotency_key": "xmas-2026-card-eddie"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_70f2e1df2663fbd8a60cc5\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "mira",
+    "nickname": "Mira",
+    "idempotency_key": "xmas-2026-card-mira"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_ffdf9335874e768fd80bcc\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "aunt_lou",
+    "nickname": "Aunt Lou",
+    "idempotency_key": "xmas-2026-card-aunt_lou"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_a4dfbf0c2d135943cda233\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "uncle_ray",
+    "nickname": "Uncle Ray",
+    "idempotency_key": "xmas-2026-card-uncle_ray"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_f11349a011fb2c7ffa784c\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "nora",
+    "nickname": "Nora",
+    "idempotency_key": "xmas-2026-card-nora"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_6178f847bb56bc686f6f93\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "theo",
+    "nickname": "Theo",
+    "idempotency_key": "xmas-2026-card-theo"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_47e68ee9eff0eadfa241ac\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "priya",
+    "nickname": "Priya",
+    "idempotency_key": "xmas-2026-card-priya"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_dc91b772acfdb58422ae5d\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "mr_abel",
+    "nickname": "Mr Abel",
+    "idempotency_key": "xmas-2026-card-mr_abel"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_bcbf6485d2b3d394eaeb1c\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "coach_dee",
+    "nickname": "Coach Dee",
+    "idempotency_key": "xmas-2026-card-coach_dee"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_1ac01290a732314d4bbb9e\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "sam",
+    "nickname": "Sam",
+    "idempotency_key": "xmas-2026-card-sam"
+  },
+  {
+    "curl_exit": 0,
+    "curl_stderr": null,
+    "http_status": 201,
+    "raw_body": "{\"id\":\"postcard_caffe1c1aa130b6439139b\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T10:56:51.000Z\"}",
+    "person": "jun",
+    "nickname": "Jun",
+    "idempotency_key": "xmas-2026-card-jun"
+  }
+]
