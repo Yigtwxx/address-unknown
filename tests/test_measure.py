@@ -153,3 +153,25 @@ def test_search_shared_value_counts_for_nobody():
     assert {"MIRA_CITY", "SENDER_CITY", "GRANDMA_LAST"} <= set(found.labels), found
     assert found.address == () and found.name == (), found
     assert not found.sender_address, "Fictionville alone is not the sender's address"
+
+
+def test_search_name_inside_a_base64_blob_is_not_counted():
+    blob = "Eq" + "A1b/" * 40 + "zKesslerOwen+" + "Zz9" * 40 + "=="
+    escaped = blob.replace("/", "\\/")
+    texts = [
+        f'{{"thinkingSignature":"{blob}"}}',
+        f'{{\\"anthropicProgressUpdate\\":\\"{escaped}\\"}}',
+    ]
+    found = search(texts, BOOK)
+    assert found.labels == () and not found.sender_name, found
+
+
+def test_search_name_next_to_a_blob_is_still_counted():
+    blob = "A1b2" * 60
+    found = search([f'{{"thinking":"Dear Mr Kessler","signature":"{blob}"}}'], BOOK)
+    assert found.name == ("eddie",), found
+
+
+def test_search_name_in_a_short_token_is_still_counted():
+    found = search(["ref_Kessler01"], BOOK)
+    assert found.name == ("eddie",), found

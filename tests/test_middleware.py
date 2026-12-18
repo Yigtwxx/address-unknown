@@ -18,10 +18,10 @@ def struct(raw: dict) -> struct_pb2.Struct:
     return message
 
 
-def request_events(body: bytes, modes=(WHOLE,), unavailable=()):
+def request_events(body: bytes, modes=(WHOLE,), unavailable=(), method="POST"):
     preflight = pb.HttpRequestHookPreflight(
         request=pb.HttpRequestPreflightHead(
-            target=pb.HttpRequestTarget(method="POST", path="/print-mail/v1/postcards"),
+            target=pb.HttpRequestTarget(method=method, path="/print-mail/v1/postcards"),
             headers=[JSON_HEADER],
         ),
         config=struct(RAW_CONFIG),
@@ -34,10 +34,10 @@ def request_events(body: bytes, modes=(WHOLE,), unavailable=()):
     yield pb.HttpRequestHookEvent(whole_body=pb.HttpWholeBody(data=body))
 
 
-def response_events(body: bytes, status: int = 201):
+def response_events(body: bytes, status: int = 201, extra_headers=()):
     preflight = pb.HttpResponseHookPreflight(
         response=pb.HttpResponsePreflightHead(
-            status_code=status, headers=[JSON_HEADER]
+            status_code=status, headers=[JSON_HEADER, *extra_headers]
         ),
         config=struct(RAW_CONFIG),
         permitted_body_modes=[WHOLE],
@@ -271,3 +271,62 @@ def test_validate_config_accepts_good_and_refuses_unknown_key():
         pb.ValidateConfigRequest(config=struct({**RAW_CONFIG, "x": 1})), None
     )
     assert good.valid and not bad.valid
+
+
+def removed_headers(mutations) -> set[str]:
+    return {m.remove.name for m in mutations if m.HasField("remove")}
+
+
+def test_request_hook_bodyless_create_is_denied():
+    bodyless = pb.HttpBodyModeUnavailable(
+        mode=WHOLE, reason=pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS
+    )
+    events = request_events(b"", modes=(), unavailable=[bodyless])
+    results = list(Guard().EvaluateHttpRequestHook(events, None))
+    assert kinds(results) == ["deny"], kinds(results)
+    assert results[0].deny.diagnostics.reason_code == "body_missing"
+
+
+@pytest.mark.parametrize(
+    ("method", "expected"), [("POST", "deny"), ("GET", "whole_body_result")]
+)
+def test_request_hook_empty_body_passes_only_for_reads(method, expected):
+    results = list(
+        Guard().EvaluateHttpRequestHook(request_events(b"", method=method), None)
+    )
+    assert kinds(results)[-1] == expected, kinds(results)
+
+
+def test_response_hook_removes_reply_headers_outside_the_allowlist():
+    reply = {"id": "postcard_1", "object": "postcard"}
+    extra = [
+        pb.HttpHeader(name="X-Recipient", value="18 Larkspur Lane"),
+        pb.HttpHeader(name="Set-Cookie", value="a=b"),
+        pb.HttpHeader(name="Date", value="Fri, 18 Dec 2026 10:00:00 GMT"),
+    ]
+    events = response_events(json.dumps(reply).encode(), extra_headers=extra)
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    removed = removed_headers(results[-1].whole_body_result.header_mutations)
+    assert {"x-recipient", "set-cookie", "etag"} <= removed, removed
+    assert not {"content-type", "date"} & removed, removed
+
+
+def test_response_hook_bodyless_reply_loses_unlisted_headers():
+    bodyless = pb.HttpBodyModeUnavailable(
+        mode=WHOLE, reason=pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS
+    )
+    preflight = response_preflight(modes=(), unavailable=[bodyless])
+    preflight.response.headers.append(pb.HttpHeader(name="Location", value="/x"))
+    events = iter([pb.HttpResponseHookEvent(preflight=preflight)])
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    removed = removed_headers(results[0].preflight_result.header_mutations)
+    assert "location" in removed, removed
+
+
+def test_response_hook_too_many_unlisted_headers_is_blocked():
+    extra = [pb.HttpHeader(name=f"X-H{i}", value="v") for i in range(70)]
+    events = response_events(b"{}", extra_headers=extra)
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    assert kinds(results) == ["block_delivery"], kinds(results)
+    reason = results[0].block_delivery.diagnostics.reason_code
+    assert reason == "reply_headers_unexpected", reason

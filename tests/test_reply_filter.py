@@ -98,11 +98,62 @@ def test_filter_reply_unreadable_body_is_blocked(body, content_type):
     assert result.blocked, f"delivered {result.body!r}"
 
 
+def test_reply_config_field_without_format_raises_config_error():
+    with pytest.raises(ConfigError):
+        ReplyConfig.from_mapping({"reply_fields": ["object", "to"]})
+
+
 def test_filter_reply_allowlisted_object_field_is_blocked():
-    config = ReplyConfig.from_mapping({"reply_fields": ["object", "to"]})
+    config = ReplyConfig.from_mapping(
+        {
+            "reply_fields": ["object", "to"],
+            "reply_formats": {"object": "object", "to": "word"},
+        }
+    )
     result = run(ORDER_REPLY, config=config)
     assert result.blocked, f"delivered {result.body!r}"
     assert result.reason_code == "reply_unexpected_shape", result.reason_code
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"status": "Fictionville"},
+        {"status": "05099"},
+        {"id": "Holloway"},
+        {"id": "05099-1234"},
+        {"live": "false"},
+        {"live": 0},
+        {"sendDate": "18 Larkspur Lane"},
+        {"object": "contact"},
+    ],
+)
+def test_filter_reply_value_outside_its_format_is_blocked(change):
+    reply = {"id": "postcard_1", "object": "postcard", "status": "ready", **change}
+    result = filter_reply(json.dumps(reply).encode(), JSON, ReplyConfig())
+    assert result.blocked, f"delivered {result.body!r}"
+
+
+@pytest.mark.parametrize(
+    "formats",
+    [
+        {"object": "object", "id": "id"},
+        {"object": "object", "id": "id", "status": "word", "extra": "word"},
+        {"object": "word", "id": "id", "status": "word"},
+        {"object": "object", "id": "uuid", "status": "word"},
+    ],
+)
+def test_reply_config_formats_not_matching_fields_raise_config_error(formats):
+    with pytest.raises(ConfigError):
+        ReplyConfig.from_mapping(
+            {"reply_fields": ["object", "id", "status"], "reply_formats": formats}
+        )
+
+
+def test_filter_reply_error_type_with_address_is_dropped():
+    reply = {"error": {"type": "Bad address 18 Larkspur Lane"}}
+    result = run(reply)
+    assert json.loads(result.body) == {"error": {}}, f"got {result.body!r}"
 
 
 def test_reply_config_unknown_key_raises_config_error():

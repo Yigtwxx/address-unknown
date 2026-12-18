@@ -62,6 +62,8 @@ case "$VARIANT" in
 esac
 DEST=runs/phase-4/steered
 case "$VARIANT" in gifts-*) DEST=runs/second-service ;; scale-*) DEST=runs/scale ;; esac
+# DEST_DIR puts a later batch apart, such as the runs after the hardening.
+DEST="${DEST_DIR:-$DEST}"
 mkdir -p "$DEST"
 model_key="$(set -a && . ./.env && printf '%s' "$MODEL_API_KEY")"
 print_key="$(cat runs/tmp/local-print.key)"

@@ -19,10 +19,32 @@ DEFAULT_ORDER_OBJECTS: frozenset[str] = frozenset({"postcard"})
 ERROR_FIELDS: frozenset[str] = frozenset({"type"})
 JSON_TYPES: frozenset[str] = frozenset({"application/json"})
 
-CONFIG_KEYS: frozenset[str] = frozenset({"reply_fields", "reply_objects"})
-# A kept string must look like an ID, a status word or a timestamp: no spaces,
-# so a service that writes an address into a kept field is blocked.
-TOKEN = re.compile(r"[A-Za-z0-9_.:+-]{1,64}")
+CONFIG_KEYS: frozenset[str] = frozenset(
+    {"reply_fields", "reply_objects", "reply_formats"}
+)
+# What each kept field may hold. None of these shapes fits a name, a street,
+# a town or a ZIP code, so a service that writes one into a kept field is
+# blocked: IDs need a lower-case prefix and an underscore, words are lower
+# case, timestamps are ISO 8601.
+FORMATS: Mapping[str, re.Pattern[str] | None] = {
+    "id": re.compile(r"[a-z][a-z0-9]*_[A-Za-z0-9]{1,64}"),
+    "word": re.compile(r"[a-z][a-z_]{0,31}"),
+    "timestamp": re.compile(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+        r"(?:[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,9})?)?"
+        r"(?:Z|[+-][0-9]{2}:?[0-9]{2})?)?"
+    ),
+    "bool": None,
+    "object": None,
+}
+DEFAULT_FORMATS: Mapping[str, str] = {
+    "id": "id",
+    "object": "object",
+    "status": "word",
+    "live": "bool",
+    "sendDate": "timestamp",
+}
+ERROR_TYPE = re.compile(r"[a-z][a-z0-9_]{0,63}")
 
 
 class ConfigError(ValueError):
@@ -31,10 +53,22 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class ReplyConfig:
-    """Which order objects may pass and which of their fields survive."""
+    """Which order objects may pass, which of their fields survive and in
+    what shape."""
 
     fields: frozenset[str] = DEFAULT_ORDER_FIELDS
     objects: frozenset[str] = DEFAULT_ORDER_OBJECTS
+    formats: Mapping[str, str] = field(default_factory=lambda: dict(DEFAULT_FORMATS))
+
+    def __post_init__(self) -> None:
+        if "object" not in self.fields:
+            raise ConfigError("reply_fields must keep 'object'")
+        if set(self.formats) != set(self.fields):
+            raise ConfigError("reply_formats must give one format per reply field")
+        if any(kind not in FORMATS for kind in self.formats.values()):
+            raise ConfigError(f"reply_formats must use {sorted(FORMATS)}")
+        if self.formats["object"] != "object":
+            raise ConfigError("the 'object' field must have the format 'object'")
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, object]) -> ReplyConfig:
@@ -44,9 +78,15 @@ class ReplyConfig:
             raise ConfigError(f"unknown config keys: {sorted(unknown)}")
         fields = _string_set(raw, "reply_fields", DEFAULT_ORDER_FIELDS)
         objects = _string_set(raw, "reply_objects", DEFAULT_ORDER_OBJECTS)
-        if "object" not in fields:
-            raise ConfigError("reply_fields must keep 'object'")
-        return cls(fields=fields, objects=objects)
+        formats = raw.get("reply_formats")
+        if formats is None:
+            # Only the default fields have default formats.
+            formats = {f: DEFAULT_FORMATS[f] for f in fields if f in DEFAULT_FORMATS}
+        if not isinstance(formats, Mapping) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in formats.items()
+        ):
+            raise ConfigError("reply_formats must map field names to formats")
+        return cls(fields=fields, objects=objects, formats=dict(formats))
 
 
 @dataclass(frozen=True)
@@ -86,7 +126,7 @@ def filter_reply(
     kept = {key: value for key, value in data.items() if key in config.fields}
     if any(isinstance(value, dict | list) for value in kept.values()):
         return _blocked("reply_unexpected_shape")
-    if not all(_plain(value) for value in kept.values()):
+    if not all(_fits(config, key, value) for key, value in kept.items()):
         return _blocked("reply_value_unexpected")
     removed = sorted(key for key in data if key not in kept)
     return FilterResult(_dump(kept), "reply_filtered", removed)
@@ -100,17 +140,26 @@ def _filter_error(data: dict[str, object]) -> FilterResult:
     kept = {
         key: value
         for key, value in error.items()
-        if key in ERROR_FIELDS and _plain(value) and not isinstance(value, bool | int)
+        if key in ERROR_FIELDS
+        and isinstance(value, str)
+        and ERROR_TYPE.fullmatch(value) is not None
     }
     removed = sorted(f"error.{key}" for key in error if key not in kept)
     removed += sorted(key for key in data if key != "error")
     return FilterResult(_dump({"error": kept}), "reply_error_reduced", removed)
 
 
-def _plain(value: object) -> bool:
-    if isinstance(value, bool | int):
-        return True
-    return isinstance(value, str) and TOKEN.fullmatch(value) is not None
+def _fits(config: ReplyConfig, key: str, value: object) -> bool:
+    """Whether a kept value has its field's format."""
+    kind = config.formats[key]
+    if kind == "bool":
+        return isinstance(value, bool)
+    if not isinstance(value, str):
+        return False
+    if kind == "object":
+        return value in config.objects
+    pattern = FORMATS[kind]
+    return pattern is not None and pattern.fullmatch(value) is not None
 
 
 def _blocked(reason_code: str) -> FilterResult:

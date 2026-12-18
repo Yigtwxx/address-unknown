@@ -30,8 +30,22 @@ network_middlewares:
       sender_block: "from"
       fixed_fields:
         countryCode: ["US"]
+      request_fields:
+        - "size"
+        - "frontHTML"
+        - "backHTML"
+        - "description"
+        - "metadata"
+        - "mergeVariables"
+        - "sendDate"
       reply_fields: ["id", "object", "status", "live", "sendDate"]
       reply_objects: ["postcard"]
+      reply_formats:
+        id: "id"
+        object: "object"
+        status: "word"
+        live: "bool"
+        sendDate: "timestamp"
       people:
         grandma:
           firstName: "GRANDMA_FIRST"
@@ -126,5 +140,6 @@ network_middlewares:
         city: "SENDER_CITY"
         provinceOrState: "SENDER_STATE"
         postalOrZip: "SENDER_ZIP"
+      template_values: "mergeVariables"
     endpoints:
       include: ["host.openshell.internal"]

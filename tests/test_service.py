@@ -122,6 +122,25 @@ def test_labels_document_names_labels_without_values():
         {"recipient_fields": {}},
         {"reply": {"fields": ["id"], "objects": ["postcard"], "extra": 1}},
         {"sender_block": "to"},
+        {"request": {}},
+        {"request": {"fields": []}},
+        {"request": {"fields": ["to", "size"]}},
+        {"request": {"fields": ["size"], "template_values": "mergeVariables"}},
+        {"request": {"fields": ["size"], "extra": 1}},
+        {
+            "reply": {
+                "fields": ["id", "object"],
+                "objects": ["postcard"],
+                "formats": {"id": "id"},
+            }
+        },
+        {
+            "reply": {
+                "fields": ["id", "object"],
+                "objects": ["postcard"],
+                "formats": {"id": "uuid", "object": "object"},
+            }
+        },
     ],
 )
 def test_service_config_bad_value_raises_service_error(changes):
@@ -154,3 +173,11 @@ def test_gift_guard_config_is_accepted_by_the_middleware():
     assert guard.request.people["theo"]["street_2"] == "THEO_LINE2"
     assert guard.reply.fields == {"id", "object", "state", "test", "deliver_on"}
     assert guard.reply.objects == {"gift"}
+
+
+@pytest.mark.parametrize("name", EVERY_SERVICE)
+def test_guard_config_lists_the_order_fields_and_reply_formats(name):
+    service = load(name)
+    guard = GuardConfig.from_mapping(service.guard_config(BOOK))
+    assert guard.request.fields == set(service.request_fields), guard.request.fields
+    assert dict(guard.reply.formats) == dict(service.reply_formats)

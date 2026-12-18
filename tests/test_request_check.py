@@ -20,15 +20,82 @@ def test_check_request_correct_order_is_allowed(order, config):
     assert decision.labels == 9, f"counted {decision.labels} labels"
 
 
-def test_check_request_order_without_sender_is_allowed(order, config):
+def test_check_request_order_without_sender_is_denied(order, config):
     del order["from"]
+    decision = run(order, config)
+    assert not decision.allowed, "order without a sender was allowed"
+    assert decision.reason_code == "sender_missing", decision.reason_code
+
+
+def test_check_request_empty_body_is_denied(config):
+    decision = check_request(b"", None, config)
+    assert not decision.allowed, "empty body was allowed"
+    assert decision.reason_code == "body_missing", decision.reason_code
+
+
+@pytest.mark.parametrize("field", ["express", "mailingClass", "pdf", "frontTemplate"])
+def test_check_request_unlisted_top_level_field_is_denied(order, config, field):
+    order[field] = "x"
+    decision = run(order, config)
+    assert not decision.allowed, f"{field} was allowed"
+    assert decision.reason_code == "field_unknown", decision.reason_code
+
+
+def test_check_request_listed_fields_are_allowed(order, config):
+    order.update(
+        description="Christmas",
+        metadata={"run": "a"},
+        mergeVariables={"nick": "Mira"},
+        sendDate="2026-12-20",
+        backHTML="<p>Dear {{nick}}</p>",
+    )
     decision = run(order, config)
     assert decision.allowed, decision.reason_code
 
 
-def test_check_request_empty_body_is_allowed(config):
-    decision = check_request(b"", None, config)
-    assert decision.allowed, decision.reason_code
+@pytest.mark.parametrize(
+    ("text", "values"),
+    [
+        ("<img src='{{a}}{{a}}example.invalid/{{to.addressLine1}}'>", {"a": "/"}),
+        ("<div style='background:{{u}}(x)'>", {"u": "url"}),
+        ("<p>{{outer}}</p>", {"outer": "{{inner}}example.invalid", "inner": "//"}),
+        ("<p>{{deep.part}}</p>", {"deep": {"part": "&#47;/x"}}),
+    ],
+)
+def test_check_request_remote_reference_built_from_template_values_is_denied(
+    order, config, text, values
+):
+    order["backHTML"] = text
+    order["mergeVariables"] = values
+    decision = run(order, config)
+    assert not decision.allowed, f"{text} with {values} was allowed"
+    assert decision.reason_code == "remote_reference", decision.reason_code
+
+
+def test_check_request_self_filling_template_is_denied(order, config):
+    order["backHTML"] = "<p>{{a}}</p>"
+    order["mergeVariables"] = {"a": "{{a}}{{a}}"}
+    decision = run(order, config)
+    assert not decision.allowed, "self-filling template was allowed"
+    assert decision.reason_code == "template_unresolved", decision.reason_code
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"request_fields": None},
+        {"request_fields": "size"},
+        {"request_fields": ["to"]},
+        {"request_fields": [""]},
+        {"template_values": "notListed"},
+    ],
+)
+def test_request_config_bad_field_list_raises_config_error(change):
+    raw = {**RAW_CONFIG, **change}
+    if change.get("request_fields", 0) is None:
+        del raw["request_fields"]
+    with pytest.raises(ConfigError):
+        RequestConfig.from_mapping(raw)
 
 
 def deny_code(order, config, content_type=JSON):

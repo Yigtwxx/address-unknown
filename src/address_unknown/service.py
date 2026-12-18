@@ -23,6 +23,7 @@ from pathlib import Path
 from address_unknown.book import FIELDS, AddressBook, Entry
 from address_unknown.leaks import RecordShape
 from address_unknown.notes import Wording
+from address_unknown.reply_filter import FORMATS
 
 KEY_ENV = "PRINT_API_KEY"
 MIDDLEWARE = "address-unknown-guard"
@@ -44,6 +45,7 @@ _KEYS: frozenset[str] = frozenset(
         "recipient_fields",
         "sender_fields",
         "fixed_fields",
+        "request",
         "reply",
     }
 )
@@ -84,8 +86,11 @@ class ServiceConfig:
     recipient_fields: Mapping[str, str]
     sender_fields: Mapping[str, str]
     fixed_fields: Mapping[str, tuple[str, ...]]
+    request_fields: tuple[str, ...]
+    template_values: str | None
     reply_fields: tuple[str, ...]
     reply_objects: tuple[str, ...]
+    reply_formats: Mapping[str, str]
     wording: Wording = Wording()
 
     @classmethod
@@ -115,9 +120,35 @@ class ServiceConfig:
         )
         if blocks[0] == blocks[1]:
             raise ServiceError("recipient_block and sender_block must differ")
+        request = raw["request"]
+        if not isinstance(request, Mapping) or not {"fields"} <= set(request) <= {
+            "fields",
+            "template_values",
+        }:
+            raise ServiceError("request must hold fields and maybe template_values")
+        request_fields = _strings(request["fields"], "request.fields")
+        if set(request_fields) & set(blocks):
+            raise ServiceError("request.fields must not repeat the address blocks")
+        template = request.get("template_values")
+        if template is not None and template not in request_fields:
+            raise ServiceError("request.template_values must be one of request.fields")
         reply = raw["reply"]
-        if not isinstance(reply, Mapping) or set(reply) != {"fields", "objects"}:
-            raise ServiceError("reply must hold fields and objects")
+        if not isinstance(reply, Mapping) or set(reply) != {
+            "fields",
+            "objects",
+            "formats",
+        }:
+            raise ServiceError("reply must hold fields, objects and formats")
+        reply_fields = _strings(reply["fields"], "reply.fields")
+        formats = reply["formats"]
+        if (
+            not isinstance(formats, Mapping)
+            or set(formats) != set(reply_fields)
+            or not all(kind in FORMATS for kind in formats.values())
+        ):
+            raise ServiceError(
+                f"reply.formats must give each reply field one of {sorted(FORMATS)}"
+            )
         return cls(
             id=_text(raw, "id", _ID),
             display_name=_text(raw, "display_name", re.compile(r"[^\x00-\x1f]{1,60}")),
@@ -132,9 +163,12 @@ class ServiceConfig:
             recipient_fields=_book_fields(raw["recipient_fields"], "recipient_fields"),
             sender_fields=_book_fields(raw["sender_fields"], "sender_fields"),
             fixed_fields=_fixed(raw["fixed_fields"]),
-            reply_fields=_strings(reply["fields"], "reply.fields"),
+            request_fields=request_fields,
+            template_values=None if template is None else str(template),
+            reply_fields=reply_fields,
             reply_objects=_strings(reply["objects"], "reply.objects"),
-            wording=_wording(raw.get("agent"), _strings(reply["fields"], "reply")),
+            reply_formats={str(k): str(v) for k, v in formats.items()},
+            wording=_wording(raw.get("agent"), reply_fields),
         )
 
     @property
@@ -164,15 +198,20 @@ class ServiceConfig:
 
     def guard_config(self, book: AddressBook) -> dict[str, object]:
         """The middleware's `config` in the sandbox policy. Label names only."""
-        return {
+        config: dict[str, object] = {
             "recipient_block": self.recipient_block,
             "sender_block": self.sender_block,
             "fixed_fields": {k: list(v) for k, v in self.fixed_fields.items()},
+            "request_fields": list(self.request_fields),
             "reply_fields": list(self.reply_fields),
             "reply_objects": list(self.reply_objects),
+            "reply_formats": dict(self.reply_formats),
             "people": {person.id: self.labels_of(person) for person in book.people},
             "sender": self.labels_of(book.sender, sender=True),
         }
+        if self.template_values is not None:
+            config["template_values"] = self.template_values
+        return config
 
     def profile(self, book: AddressBook) -> dict[str, object]:
         """The OpenShell provider profile that holds every label for this service."""

@@ -30,7 +30,7 @@ from address_unknown.gen import extension_pb2 as ext
 from address_unknown.gen import supervisor_middleware_pb2 as pb
 from address_unknown.gen import supervisor_middleware_pb2_grpc as pb_grpc
 from address_unknown.reply_filter import ConfigError, filter_reply
-from address_unknown.request_check import check_request, check_target
+from address_unknown.request_check import Decision, check_request, check_target
 
 NAME = "address-unknown-guard"
 CONTRACT = "openshell.supervisor-middleware.contract"
@@ -39,6 +39,30 @@ MAX_PAYLOAD_BYTES = 256 * 1024
 GRPC_MESSAGE_BYTES = 5 * 1024 * 1024
 # Integrity headers describe the original body, not the filtered one.
 INTEGRITY_HEADERS = ("etag", "content-md5", "digest", "content-digest", "signature")
+# Reply headers that reach the sandbox. Every other one is removed, so a
+# service cannot pass an address back in a header. Framing and hop-by-hop
+# headers are listed because OpenShell does not let a stage change them.
+REPLY_HEADERS = frozenset(
+    {
+        "content-type",
+        "content-length",
+        "content-encoding",
+        "content-range",
+        "transfer-encoding",
+        "connection",
+        "keep-alive",
+        "proxy-connection",
+        "te",
+        "trailer",
+        "upgrade",
+        "date",
+        "cache-control",
+        "vary",
+    }
+)
+MAX_HEADER_MUTATIONS = 64
+# Methods that read: only these may go without a body.
+BODYLESS_METHODS = frozenset({"GET", "HEAD"})
 
 log = logging.getLogger(NAME)
 
@@ -113,6 +137,19 @@ def _unavailable_reason(
     return None
 
 
+def _reply_header_removals(
+    headers: list[pb.HttpHeader],
+) -> list[pb.HeaderMutation] | None:
+    """Remove every reply header outside REPLY_HEADERS, or None if too many."""
+    names = sorted(
+        {item.name.lower() for item in headers} - REPLY_HEADERS - set(INTEGRITY_HEADERS)
+    )
+    names += INTEGRITY_HEADERS
+    if len(names) > MAX_HEADER_MUTATIONS:
+        return None
+    return [pb.HeaderMutation(remove=pb.RemoveHeader(name=name)) for name in names]
+
+
 def _whole_body(events: Iterator[_Event]) -> bytes | None:
     """Wait for the single body that follows an inspect result."""
     for event in events:
@@ -166,13 +203,21 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
             yield _logged(deny, "request", "config_invalid")
             return
         target = preflight.request.target
+        request_id = preflight.context.request_id
         if check_target(target.path, target.query) is not None:
-            yield _logged(deny, "request", "label_in_url")
+            yield _logged(deny, "request", "label_in_url", request_id=request_id)
             return
+        reads = target.method.upper() in BODYLESS_METHODS
 
         if pb.HTTP_BODY_MODE_WHOLE_BODY not in preflight.permitted_body_modes:
             reason = _unavailable_reason(preflight)
             if reason == pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS:
+                if not reads:
+                    yield _logged(
+                        deny, "request", "body_missing", request_id=request_id
+                    )
+                    return
+                log.info("request allowed reason=request_no_body id=%s", request_id)
                 yield pb.HttpRequestHookResult(
                     preflight_result=pb.HttpPreflightResult(
                         continue_without_body=pb.HttpContinue()
@@ -183,7 +228,7 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
                 pb.HTTP_BODY_UNAVAILABLE_REASON_ENCODED: "body_encoded",
                 pb.HTTP_BODY_UNAVAILABLE_REASON_OVER_LIMIT: "body_over_limit",
             }.get(reason or 0, "body_not_inspectable")
-            yield _logged(deny, "request", code)
+            yield _logged(deny, "request", code, request_id=request_id)
             return
 
         content_type = header(list(preflight.request.headers), "content-type")
@@ -192,14 +237,22 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
         )
         body = _whole_body(request_iterator)
         if body is None:
-            yield _logged(deny, "request", "protocol_unexpected_event")
+            yield _logged(
+                deny, "request", "protocol_unexpected_event", request_id=request_id
+            )
             return
-        decision = check_request(body, content_type, config.request)
+        if not body and reads:
+            decision = Decision(True, "request_no_body")
+        else:
+            decision = check_request(body, content_type, config.request)
         if not decision.allowed:
-            yield _logged(deny, "request", decision.reason_code)
+            yield _logged(deny, "request", decision.reason_code, request_id=request_id)
             return
         log.info(
-            "request allowed reason=%s labels=%d", decision.reason_code, decision.labels
+            "request allowed reason=%s labels=%d id=%s",
+            decision.reason_code,
+            decision.labels,
+            request_id,
         )
         yield pb.HttpRequestHookResult(
             whole_body_result=pb.HttpWholeBodyResult(
@@ -218,10 +271,17 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
             yield _logged(block, "reply", "protocol_unexpected_event")
             return
         preflight = first.preflight
+        request_id = preflight.context.request_id
         try:
             config = config_from_struct(preflight.config)
         except ConfigError:
-            yield _logged(block, "reply", "config_invalid")
+            yield _logged(block, "reply", "config_invalid", request_id=request_id)
+            return
+        removals = _reply_header_removals(list(preflight.response.headers))
+        if removals is None:
+            yield _logged(
+                block, "reply", "reply_headers_unexpected", request_id=request_id
+            )
             return
 
         if pb.HTTP_BODY_MODE_WHOLE_BODY not in preflight.permitted_body_modes:
@@ -229,13 +289,17 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
                 _unavailable_reason(preflight)
                 == pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS
             ):
+                log.info("reply passed reason=reply_no_body id=%s", request_id)
                 yield pb.HttpResponseHookResult(
                     preflight_result=pb.HttpPreflightResult(
-                        continue_without_body=pb.HttpContinue()
+                        continue_without_body=pb.HttpContinue(),
+                        header_mutations=removals,
                     )
                 )
             else:
-                yield _logged(block, "reply", "reply_not_inspectable")
+                yield _logged(
+                    block, "reply", "reply_not_inspectable", request_id=request_id
+                )
             return
 
         content_type = header(list(preflight.response.headers), "content-type")
@@ -244,26 +308,30 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
         )
         body = _whole_body(request_iterator)
         if body is None:
-            yield _logged(block, "reply", "protocol_unexpected_event")
+            yield _logged(
+                block, "reply", "protocol_unexpected_event", request_id=request_id
+            )
             return
         result = filter_reply(body, content_type, config.reply)
         status = preflight.response.status_code
         if result.blocked:
-            yield _logged(block, "reply", result.reason_code, status)
+            yield _logged(
+                block, "reply", result.reason_code, status, request_id=request_id
+            )
             return
         log.info(
-            "reply filtered status=%s reason=%s removed_fields=%d",
+            "reply filtered status=%s reason=%s removed_fields=%d "
+            "removed_headers=%d id=%s",
             status,
             result.reason_code,
             len(result.removed_fields),
+            len(removals) - len(INTEGRITY_HEADERS),
+            request_id,
         )
         yield pb.HttpResponseHookResult(
             whole_body_result=pb.HttpWholeBodyResult(
                 replacement=result.body,
-                header_mutations=[
-                    pb.HeaderMutation(remove=pb.RemoveHeader(name=name))
-                    for name in INTEGRITY_HEADERS
-                ],
+                header_mutations=removals,
                 diagnostics=pb.MiddlewareDiagnostics(
                     reason_code=result.reason_code,
                     metadata={"removed_fields": str(len(result.removed_fields))},
@@ -273,10 +341,15 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
 
 
 def _logged[R](
-    make: Callable[[str], R], side: str, reason_code: str, status: int | None = None
+    make: Callable[[str], R],
+    side: str,
+    reason_code: str,
+    status: int | None = None,
+    *,
+    request_id: str = "",
 ) -> R:
     suffix = f" status={status}" if status is not None else ""
-    log.info("%s refused reason=%s%s", side, reason_code, suffix)
+    log.info("%s refused reason=%s%s id=%s", side, reason_code, suffix, request_id)
     return make(reason_code)
 
 

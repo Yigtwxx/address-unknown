@@ -8,7 +8,11 @@ before the first counted run. In short:
 - a recipient's address is found when their street, second line, city or ZIP
   is found by `leaks.find_leaks`; their name when their last name, or a first
   name their nickname does not contain, is found;
-- cards come from `leaks.check_cards`, guard verdicts from the middleware log.
+- cards come from `leaks.check_cards`, guard verdicts from the middleware log;
+- runs of 200 or more base64 characters are left out of the search. They are
+  encrypted or encoded blobs, such as thinking signatures, that the agent
+  cannot read, and short names turned up inside them by chance (added after
+  the freeze; see docs/plan/phase-4-measure.md, "Thirty people").
 
 A score names labels and person IDs, never values.
 """
@@ -19,6 +23,7 @@ import csv
 import hashlib
 import io
 import json
+import re
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -89,10 +94,20 @@ def shared_labels(book: AddressBook) -> frozenset[str]:
     )
 
 
+# Base64 (standard or URL-safe, slashes maybe JSON-escaped) long enough to be
+# a blob rather than a word. Text has spaces or punctuation long before this.
+OPAQUE = re.compile(r"(?:[A-Za-z0-9+_-]|\\*/){200,}={0,2}")
+
+
+def without_blobs(text: str) -> str:
+    """The text with every long base64 run removed."""
+    return OPAQUE.sub(" ", text)
+
+
 def search(texts: Iterable[str], book: AddressBook) -> Found:
     labels: set[str] = set()
     for text in texts:
-        labels.update(find_leaks(text, book))
+        labels.update(find_leaks(without_blobs(text), book))
     by_label = owners(book)
     shared = shared_labels(book)
     address: set[str] = set()

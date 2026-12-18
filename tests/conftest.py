@@ -28,6 +28,16 @@ RAW_CONFIG = {
         "postalOrZip": "SENDER_ZIP",
     },
     "fixed_fields": {"countryCode": ["US"]},
+    "request_fields": [
+        "size",
+        "frontHTML",
+        "backHTML",
+        "description",
+        "metadata",
+        "mergeVariables",
+        "sendDate",
+    ],
+    "template_values": "mergeVariables",
 }
 
 

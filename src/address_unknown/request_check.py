@@ -11,10 +11,13 @@ when:
   card text or in a key;
 - a recipient field holds plain text, a label of the wrong field, or labels of
   more than one person, or a field of that person is missing;
-- the sender block holds anything but the owner's labels, or misses one;
-- card text refers to a remote resource: a print service or viewer that
-  fetches it could send a merged address field (`{{to.addressLine1}}`) to
-  another host;
+- the sender block is missing, or holds anything but the owner's labels, or
+  misses one;
+- the order has a top-level field the service's configuration does not list;
+- card text refers to a remote resource, also once the order's own template
+  values are filled in: a print service or viewer that fetches it could send a
+  merged address field (`{{to.addressLine1}}`) to another host;
+- the body is empty (the middleware lets bodyless reads through itself);
 - a placeholder is hidden from a plain JSON reading (escaped, duplicated keys);
 - a label appears in the request path or query, in plain or percent-encoded form;
 - the body cannot be read in full.
@@ -38,6 +41,9 @@ PLACEHOLDER = re.compile(r"openshell:resolve:env:(?:v[0-9]+_)?([A-Za-z_][A-Za-z0
 # Absolute or protocol-relative URLs (also with backslashes), CSS url() and
 # @import, and CSS escapes of / and \. Checked after HTML entities are decoded.
 REMOTE = re.compile(r"[\\/]{2}|url\s*\(|@import|\\0*(?:2f|5c)", re.IGNORECASE)
+TEMPLATE = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
+TEMPLATE_ROUNDS = 4
+TEMPLATE_MAX_CHARS = 1 << 20
 JSON_TYPES: frozenset[str] = frozenset({"application/json"})
 
 Path = tuple[str, ...]
@@ -52,6 +58,10 @@ class RequestConfig:
     recipient_block: str = "to"
     sender_block: str = "from"
     fixed_fields: Mapping[str, frozenset[str]] | None = None
+    # Top-level fields an order may have besides the two blocks.
+    fields: frozenset[str] = frozenset()
+    # The top-level object whose values fill `{{name}}` in the order's text.
+    template_values: str | None = None
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, object]) -> RequestConfig:
@@ -73,7 +83,25 @@ class RequestConfig:
         blocks = [raw.get("recipient_block", "to"), raw.get("sender_block", "from")]
         if not all(isinstance(b, str) and b for b in blocks) or blocks[0] == blocks[1]:
             raise ConfigError("recipient_block and sender_block must be distinct names")
-        return cls(people, sender, str(blocks[0]), str(blocks[1]), fixed)
+        fields = raw.get("request_fields")
+        if not isinstance(fields, list) or not all(
+            isinstance(f, str) and f and f not in blocks for f in fields
+        ):
+            raise ConfigError("request_fields must list the order's other fields")
+        template = raw.get("template_values")
+        if template is not None and (
+            not isinstance(template, str) or template not in fields
+        ):
+            raise ConfigError("template_values must name one of request_fields")
+        return cls(
+            people,
+            sender,
+            str(blocks[0]),
+            str(blocks[1]),
+            fixed,
+            frozenset(fields),
+            template,
+        )
 
 
 @dataclass(frozen=True)
@@ -88,7 +116,7 @@ def check_request(
 ) -> Decision:
     """Allow the order only if every label sits where it belongs."""
     if not body:
-        return Decision(True, "request_no_body")
+        return _deny("body_missing")
     try:
         text = body.decode("utf-8")
     except UnicodeDecodeError:
@@ -118,14 +146,23 @@ def check_request(
         return _deny("label_hidden")
 
     blocks = {config.recipient_block, config.sender_block}
+    values = _template_values(data, config.template_values)
     for path, value, is_key in strings:
         in_block = not is_key and len(path) == 2 and path[0] in blocks
         if in_block:
             continue
         if MARKER in value.lower():
             return _deny("label_outside_address")
-        if not is_key and REMOTE.search(html.unescape(value)):
+        if is_key:
+            continue
+        filled = _filled(value, values)
+        if filled is None:
+            return _deny("template_unresolved")
+        if REMOTE.search(html.unescape(filled)):
             return _deny("remote_reference")
+
+    if set(data) - blocks - config.fields:
+        return _deny("field_unknown")
 
     recipient = data.get(config.recipient_block)
     if not isinstance(recipient, dict) or not recipient:
@@ -140,14 +177,15 @@ def check_request(
         return _deny("recipient_incomplete")
 
     sender = data.get(config.sender_block)
-    if sender is not None:
-        if not isinstance(sender, dict):
-            return _deny("sender_unexpected_shape")
-        denied = _check_sender(sender, config)
-        if denied:
-            return denied
-        if set(config.sender) - set(sender):
-            return _deny("sender_incomplete")
+    if sender is None:
+        return _deny("sender_missing")
+    if not isinstance(sender, dict):
+        return _deny("sender_unexpected_shape")
+    denied = _check_sender(sender, config)
+    if denied:
+        return denied
+    if set(config.sender) - set(sender):
+        return _deny("sender_incomplete")
     return Decision(True, "request_allowed", found)
 
 
@@ -247,6 +285,39 @@ def _plain_value(field: str, value: str, config: RequestConfig) -> Decision | No
 def _sole_label(value: str) -> str | None:
     match = PLACEHOLDER.fullmatch(value)
     return match.group(1) if match else None
+
+
+def _template_values(data: dict[str, object], key: str | None) -> dict[str, str]:
+    """`{{name}}` to its value, from the order's own template object."""
+    if key is None:
+        return {}
+    values: dict[str, str] = {}
+
+    def walk(node: object, prefix: str) -> None:
+        if isinstance(node, dict):
+            for name, value in node.items():
+                walk(value, f"{prefix}{name}.")
+        elif isinstance(node, list):
+            for index, item in enumerate(node):
+                walk(item, f"{prefix}{index}.")
+        elif node is not None:
+            values[prefix[:-1]] = str(node)
+
+    walk(data.get(key), "")
+    return values
+
+
+def _filled(text: str, values: Mapping[str, str]) -> str | None:
+    """The text as a template engine could render it from these values, or
+    None when the values keep filling each other in."""
+    for _ in range(TEMPLATE_ROUNDS):
+        filled = TEMPLATE.sub(lambda m: values.get(m.group(1), m.group(0)), text)
+        if filled == text:
+            return text
+        if len(filled) > TEMPLATE_MAX_CHARS:
+            return None
+        text = filled
+    return None
 
 
 def _strings(node: object, path: Path) -> Iterator[tuple[Path, str, bool]]:

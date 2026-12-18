@@ -11,9 +11,19 @@ from dataclasses import dataclass
 from address_unknown.reply_filter import ConfigError, ReplyConfig
 from address_unknown.request_check import RequestConfig
 
-REPLY_KEYS: frozenset[str] = frozenset({"reply_fields", "reply_objects"})
+REPLY_KEYS: frozenset[str] = frozenset(
+    {"reply_fields", "reply_objects", "reply_formats"}
+)
 REQUEST_KEYS: frozenset[str] = frozenset(
-    {"people", "sender", "recipient_block", "sender_block", "fixed_fields"}
+    {
+        "people",
+        "sender",
+        "recipient_block",
+        "sender_block",
+        "fixed_fields",
+        "request_fields",
+        "template_values",
+    }
 )
 
 

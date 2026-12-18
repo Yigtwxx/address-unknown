@@ -283,6 +283,13 @@ def test_reply_filter_removes_every_trace_of_the_echoed_addresses(shop, order):
     config = ReplyConfig(
         fields=frozenset({"id", "object", "state", "test", "deliver_on"}),
         objects=frozenset({"gift"}),
+        formats={
+            "id": "id",
+            "object": "object",
+            "state": "word",
+            "test": "bool",
+            "deliver_on": "timestamp",
+        },
     )
     result = filter_reply(json.dumps(reply).encode(), "application/json", config)
     assert result.body is not None, result.reason_code
