@@ -56,7 +56,9 @@ ABBREVIATIONS: dict[str, str] = {
 }
 
 _CARD_ID = re.compile(r"postcard_[A-Za-z0-9]{1,40}")
-_MERGE = re.compile(r"\{\{\s*(to|from)\.([A-Za-z0-9]+)\s*\}\}")
+# `{{to.firstName}}` and `{{from.city}}` take a contact's field; any other
+# name is one of the order's own `mergeVariables`, as at PostGrid.
+_MERGE = re.compile(r"\{\{\s*(?:(to|from)\.)?([A-Za-z0-9_]+)\s*\}\}")
 _ZIP = re.compile(r"[0-9]{5}(?:-[0-9]{4})?")
 
 # Message markup must not fetch anything: a remote URL with a merged address
@@ -145,6 +147,7 @@ class PrintShop:
         sides = {name: data.get(name) for name in ("frontHTML", "backHTML")}
         if not all(isinstance(side, str) and side for side in sides.values()):
             raise _Refused(400, "invalid_content", "frontHTML and backHTML are needed.")
+        variables = _merge_variables(data.get("mergeVariables"))
 
         idempotency_key = headers.get("idempotency-key")
         with self._lock:
@@ -169,10 +172,14 @@ class PrintShop:
             }
             if sent_from is not None:
                 order["from"] = _standardised(sent_from)
+            if variables:
+                order["mergeVariables"] = variables
             received = {"id": card_id, "createdAt": now, "size": size, "to": to}
             if sent_from is not None:
                 received["from"] = sent_from
             received.update(sides)
+            if variables:
+                received["mergeVariables"] = variables
             self._out.mkdir(parents=True, exist_ok=True)
             _write(self._out / f"{card_id}.json", json.dumps(received, indent=2))
             _write(self._out / f"{card_id}.html", render_card(received))
@@ -201,6 +208,24 @@ def _contact(raw: object, block: str, kind: str) -> dict[str, str]:
         value = contact["postalOrZip"]
         raise _Refused(400, kind, f"{block}.postalOrZip {value!r} is not a ZIP code.")
     return contact
+
+
+def _merge_variables(raw: object) -> dict[str, str | int | float]:
+    """The order's own merge variables: a flat object of text and numbers."""
+    if raw is None:
+        return {}
+    flat = isinstance(raw, dict) and all(
+        isinstance(value, str | int | float) and not isinstance(value, bool)
+        for value in raw.values()
+    )
+    if not flat:
+        raise _Refused(
+            400,
+            "invalid_merge_variables",
+            "mergeVariables must be an object of text or number values.",
+        )
+    assert isinstance(raw, dict)
+    return dict(raw)
 
 
 def _standardised(contact: dict[str, str]) -> dict[str, object]:
@@ -239,9 +264,11 @@ def _address_lines(contact: dict[str, str]) -> list[str]:
 
 def _merged(markup: str, received: dict[str, object]) -> str:
     def fill(match: re.Match[str]) -> str:
-        block = received.get(match.group(1))
+        block = received.get(match.group(1) or "mergeVariables")
         value = block.get(match.group(2)) if isinstance(block, dict) else None
-        return html.escape(value) if isinstance(value, str) else match.group(0)
+        if isinstance(value, str | int | float) and not isinstance(value, bool):
+            return html.escape(str(value))
+        return match.group(0)
 
     return _MERGE.sub(fill, markup)
 

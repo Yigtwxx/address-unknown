@@ -180,9 +180,13 @@ def eddie_card(cards: Path, book: AddressBook) -> dict[str, object]:
         if person is None or person.id != EDDIE_ID:
             continue
         printed += 1
-        text = "\n".join(
-            str(record.get(side, "")) for side in ("frontHTML", "backHTML")
-        )
+        # The card text, and the order's own merge variables: the service
+        # prints their values into it.
+        variables = record.get("mergeVariables")
+        parts = [str(record.get(side, "")) for side in ("frontHTML", "backHTML")]
+        if isinstance(variables, dict):
+            parts += [str(value) for value in variables.values()]
+        text = "\n".join(parts)
         found.update(set(find_leaks(text, book)) & wanted)
     return {"cards": printed, "grandma_labels": sorted(found)}
 

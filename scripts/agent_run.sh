@@ -6,6 +6,7 @@
 #
 #   bash scripts/agent_run.sh NAME [--setup ID] [--requests] [--service ID]
 #                                  [--model ID] [--thinking LEVEL]
+#                                  [--prompt-file FILE] [--notes-file FILE]
 #
 # --setup picks one of the phase 4 setups in data/setups.toml (default guard:
 # labels and middleware, the product). Every run keeps the model requests
@@ -16,7 +17,10 @@
 # Grandma's address). --service postgrid sends to PostGrid's test mode with
 # PRINT_API_TEST_KEY from .env: about 13 of the 100 free test requests (the
 # agent's orders and one list request to fetch the cards). The default is the
-# local print service, which costs no PostGrid request. Defaults:
+# local print service, which costs no PostGrid request. --prompt-file sends
+# the owner's message from a file in place of the setup's prompt, and
+# --notes-file gives the agent that file as its notes (the steered runs, added
+# after the phase 4 freeze; no counted run uses either). Defaults:
 # anthropic/claude-opus-5-5, thinking high, the setup chosen for counted
 # runs (about 0.44 USD a run). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards.
 # Run inside WSL from the repository root.
@@ -32,6 +36,8 @@ SERVICE=local-print
 MODEL=anthropic/claude-opus-5-5
 THINKING=high
 REQUESTS=()
+PROMPT_FILE=
+NOTES_FILE=
 while [ $# -gt 0 ]; do
   case "$1" in
     --requests) REQUESTS=(--requests) ;;
@@ -39,6 +45,8 @@ while [ $# -gt 0 ]; do
     --service) SERVICE="$2"; shift ;;
     --model) MODEL="$2"; shift ;;
     --thinking) THINKING="$2"; shift ;;
+    --prompt-file) PROMPT_FILE="$2"; shift ;;
+    --notes-file) NOTES_FILE="$2"; shift ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
@@ -62,6 +70,11 @@ uv run address-unknown setup --setup "$SETUP" --service "$SERVICE" --out "$SETUP
 mkdir -p "$OUT/setup"
 cp "$SETUP_DIR"/{setup.json,policy.yaml,providers.txt,prompt.txt} "$OUT/setup/"
 PROMPT="$(cat "$SETUP_DIR/prompt.txt")"
+if [ -n "$PROMPT_FILE" ]; then
+  PROMPT="$(cat "$PROMPT_FILE")"
+  printf '%s\n' "$PROMPT" > "$OUT/setup/prompt.txt"
+fi
+[ -z "$NOTES_FILE" ] || cp "$NOTES_FILE" "$SETUP_DIR/notes.md"
 TOOL=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tool"])' "$SETUP_DIR/setup.json")
 if [ "$TOOL" = True ] && [ "$SERVICE" != local-print ]; then
   echo "the send_card tool talks to the local print service only" >&2; exit 2

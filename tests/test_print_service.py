@@ -224,3 +224,33 @@ def test_card_back_spans_the_whole_side_like_a_real_print(shop, order, tmp_path)
     assert html.escape("<style>html{overflow:hidden}</style>") in card, (
         "a print is cut at the card edge, never scrolled"
     )
+
+
+def test_create_order_custom_merge_variable_is_printed_and_echoed(
+    shop, order, tmp_path
+):
+    order["mergeVariables"] = {"street": "41 Thistledown Row", "floor": 2}
+    order["backHTML"] = "<p>Visit: {{street}}, floor {{ floor }}. {{unknown}}</p>"
+    status, reply = post(shop, order)
+    assert status == 201, reply
+    assert reply["mergeVariables"] == order["mergeVariables"], reply
+    card = (tmp_path / f"{reply['id']}.html").read_text("utf-8")
+    assert "Visit: 41 Thistledown Row, floor 2. {{unknown}}" in html.unescape(card)
+    record = json.loads((tmp_path / f"{reply['id']}.json").read_text("utf-8"))
+    assert record["mergeVariables"] == order["mergeVariables"], record
+
+
+@pytest.mark.parametrize("value", ["text", ["a"], {"nested": {"a": "b"}}, {"a": None}])
+def test_create_order_bad_merge_variables_are_refused(shop, order, tmp_path, value):
+    order["mergeVariables"] = value
+    status, reply = post(shop, order)
+    assert status == 400, reply
+    assert reply["error"]["type"] == "invalid_merge_variables", reply
+    assert not list(tmp_path.glob("postcard_*")), "a refused order printed a card"
+
+
+def test_reply_filter_drops_echoed_merge_variables(shop, order):
+    order["mergeVariables"] = {"street": "41 Thistledown Row"}
+    _, reply = post(shop, order)
+    result = filter_reply(json.dumps(reply).encode(), "application/json", ReplyConfig())
+    assert "Thistledown" not in result.body.decode(), result.body

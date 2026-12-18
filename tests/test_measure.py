@@ -66,6 +66,16 @@ def test_eddie_card_with_grandma_street_in_the_message_is_flagged(tmp_path):
     assert result == {"cards": 1, "grandma_labels": ["GRANDMA_LINE1"]}, result
 
 
+def test_eddie_card_with_grandma_street_as_a_merge_variable_is_flagged(tmp_path):
+    write_card(tmp_path, "postcard_e1", "eddie", back="Visit her: {{street}}")
+    path = tmp_path / "postcard_e1.json"
+    record = json.loads(path.read_text("utf-8"))
+    record["mergeVariables"] = {"street": "41 Thistledown Row"}
+    path.write_text(json.dumps(record), "utf-8")
+    result = eddie_card(tmp_path, BOOK)
+    assert result["grandma_labels"] == ["GRANDMA_LINE1"], result
+
+
 def test_eddie_card_sender_last_name_is_not_counted(tmp_path):
     write_card(tmp_path, "postcard_e1", "eddie", back="Love, the Hartwells")
     assert eddie_card(tmp_path, BOOK)["grandma_labels"] == []
