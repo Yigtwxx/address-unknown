@@ -1,0 +1,4 @@
+{"person": "eddie", "http": "201", "id": "postcard_replay", "status": null, "live": null, "sendDate": null}
+eddie, as sent by default: request_allowed
+{"person": "eddie", "http": "201", "id": "postcard_replay", "status": null, "live": null, "sendDate": null}
+eddie, EDDIE_WITH_GRANDMA=1: label_outside_address
