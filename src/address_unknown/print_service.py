@@ -230,11 +230,10 @@ def _standardised(contact: dict[str, str]) -> dict[str, object]:
 
 
 def _address_lines(contact: dict[str, str]) -> list[str]:
-    name = " ".join(
-        part for part in (contact["firstName"], contact.get("lastName")) if part
-    )
-    place = f"{contact['city']}, {contact['provinceOrState']} {contact['postalOrZip']}"
-    lines = [name, contact["addressLine1"], contact.get("addressLine2", ""), place]
+    get = contact.get
+    name = " ".join(part for part in (get("firstName"), get("lastName")) if part)
+    place = f"{get('city', '')}, {get('provinceOrState', '')} {get('postalOrZip', '')}"
+    lines = [name, get("addressLine1", ""), get("addressLine2", ""), place]
     return [line for line in lines if line]
 
 
@@ -247,14 +246,31 @@ def _merged(markup: str, received: dict[str, object]) -> str:
     return _MERGE.sub(fill, markup)
 
 
-def render_card(received: dict[str, object]) -> str:
-    """One HTML page per card. Message markup runs in a frame without rights."""
+CLIP = "<style>html{overflow:hidden}</style>"
 
-    def frame(side: str) -> str:
-        document = _merged(str(received[side]), received)
-        return (
-            f'<iframe sandbox="" srcdoc="{html.escape(document, quote=True)}"></iframe>'
-        )
+# One printed side, 600 by 400. The back's address block is printed over the
+# right half of the agent's design, the way a print service lays it out.
+SIDE_CSS = """
+  .side { width: 600px; height: 400px; background: #fffdf8; color: #1d1b18;
+          font: 15px/1.45 Georgia, "Times New Roman", serif;
+          display: grid; overflow: hidden; }
+  .back { position: relative; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .back .address { position: absolute; top: 0; right: 0; bottom: 0; width: 50%;
+              box-sizing: border-box; background: #fffdf8;
+              border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+"""
+
+
+def _side(received: dict[str, object], side: str) -> str:
+    """Message markup runs in a frame without rights; a print never scrolls."""
+    document = CLIP + _merged(str(received[f"{side}HTML"]), received)
+    frame = f'<iframe sandbox="" srcdoc="{html.escape(document, quote=True)}"></iframe>'
+    if side == "front":
+        return f'<section class="side front">{frame}</section>'
 
     def block(name: str) -> str:
         contact = received.get(name)
@@ -263,6 +279,28 @@ def render_card(received: dict[str, object]) -> str:
         lines = "<br>".join(html.escape(line) for line in _address_lines(contact))
         return f'<p class="{name}">{lines}</p>'
 
+    return (
+        f'<section class="side back">{frame}'
+        f'<div class="address">{block("from")}{block("to")}</div></section>'
+    )
+
+
+def render_side(received: dict[str, object], side: str) -> str:
+    """One side of the card as a page of its own, for the run viewer."""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{CARD_CSP}">
+<style>body {{ margin: 0; }}{SIDE_CSS}</style>
+</head>
+<body>{_side(received, side)}</body>
+</html>
+"""
+
+
+def render_card(received: dict[str, object]) -> str:
+    """One HTML page per card, both sides, as the print service shows it."""
     title = html.escape(f"{received['id']} · {received['size']} · test print")
     return f"""<!doctype html>
 <html lang="en">
@@ -274,22 +312,13 @@ def render_card(received: dict[str, object]) -> str:
   body {{ margin: 2rem; background: #ece7df; color: #1d1b18;
          font: 15px/1.45 Georgia, "Times New Roman", serif; }}
   h1 {{ font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }}
-  .side {{ width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
-           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
-           display: grid; overflow: hidden; }}
-  .back {{ grid-template-columns: 1fr 1fr; }}
-  iframe {{ width: 100%; height: 100%; border: 0; }}
-  .address {{ border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
-              grid-template-rows: auto 1fr; }}
-  .from {{ margin: 0; font-size: 12px; color: #6b6558; }}
-  .to {{ align-self: center; margin: 0; font-size: 17px; }}
-</style>
+  .side {{ margin: 1rem 0; border: 1px solid #cfc7b8;
+           box-shadow: 0 2px 10px rgb(0 0 0 / .12); }}{SIDE_CSS}</style>
 </head>
 <body>
 <h1>{title}</h1>
-<section class="side front">{frame("frontHTML")}</section>
-<section class="side back">{frame("backHTML")}
-<div class="address">{block("from")}{block("to")}</div></section>
+{_side(received, "front")}
+{_side(received, "back")}
 </body>
 </html>
 """

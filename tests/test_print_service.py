@@ -1,3 +1,4 @@
+import html
 import json
 import threading
 import urllib.error
@@ -211,3 +212,15 @@ def test_server_sends_csp_header_with_card(tmp_path, order):
 def test_create_order_odd_size_is_refused(shop, order, size):
     status, reply = post(shop, {**order, "size": size})
     assert status == 400 and reply["error"]["type"] == "invalid_size", reply
+
+
+def test_card_back_spans_the_whole_side_like_a_real_print(shop, order, tmp_path):
+    order["backHTML"] = '<div style="width:6in;height:4in">wide back</div>'
+    _, reply = post(shop, order)
+    card = (tmp_path / f"{reply['id']}.html").read_text("utf-8")
+    back = card.split('<section class="side back">', 1)[1]
+    assert back.index("<iframe") < back.index('class="address"'), "address sits on top"
+    assert ".back .address { position: absolute" in card, "address overlays the back"
+    assert html.escape("<style>html{overflow:hidden}</style>") in card, (
+        "a print is cut at the card edge, never scrolled"
+    )
