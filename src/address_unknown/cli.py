@@ -39,6 +39,7 @@ from address_unknown.book import AddressBook, BookError
 from address_unknown.leaks import check_cards, find_leaks
 from address_unknown.measure import score_run, summarise, to_csv, to_markdown
 from address_unknown.notes import load_facts, render_notes
+from address_unknown.owned import forget_owned, owned_path, read_owned, record_owned
 from address_unknown.postgrid_cards import (
     ListingError,
     cards_from_listing,
@@ -140,10 +141,27 @@ def cmd_load(
     if not openshell("profile", "lint", "-f", file_arg):
         print("openshell refused the profile (profile lint)", file=sys.stderr)
         return 1
+    # Never delete or reuse a provider this project did not create.
+    listed, listing = call("provider", "list")
+    if not listed:
+        print("openshell provider list failed", file=sys.stderr)
+        return 1
+    existing = {row.split()[0] for row in listing.splitlines()[1:] if row.split()}
+    record = owned_path()
+    owned = read_owned(record)
+    for name in groups:
+        if name in existing and name not in owned:
+            print(
+                f"provider {name} exists and was not created by Address Unknown; "
+                "delete it yourself or pass --prefix",
+                file=sys.stderr,
+            )
+            return 1
     # OpenShell updates a profile only from an exported copy with its resource
     # version, so the providers and the profile are deleted and created again.
     for name in groups:
-        openshell("provider", "delete", name)
+        if name in owned:
+            openshell("provider", "delete", name)
     known = openshell("profile", "describe", service.profile_id, "--global")
     if known and not openshell("profile", "delete", service.profile_id, "--global"):
         print("openshell profile delete failed", file=sys.stderr)
@@ -168,6 +186,7 @@ def cmd_load(
         if not created:
             print(f"openshell provider create failed for {name}", file=sys.stderr)
             return 1
+        record_owned(record, [name])
         # Every credential is optional in the profile, so read the provider back.
         ok, listing = call("provider", "get", name)
         if not ok or stored_keys(listing) != set(labels):
@@ -185,6 +204,18 @@ def stored_keys(listing: str) -> set[str] | None:
         if name == "Credential keys":
             return {key.strip() for key in rest.split(",") if key.strip()}
     return None
+
+
+def cmd_owned(add: list[str] | None, forget: list[str] | None) -> int:
+    record = owned_path()
+    if add:
+        record_owned(record, add)
+    elif forget:
+        forget_owned(record, forget)
+    else:
+        for name in sorted(read_owned(record)):
+            print(name)
+    return 0
 
 
 def cmd_providers(book: AddressBook, service_id: str, prefix: str | None) -> int:
@@ -376,12 +407,21 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     score_parser.add_argument("--journal", type=Path)
     score_parser.add_argument("--seen", type=Path, nargs="+", required=True)
     score_parser.add_argument("--sandbox", type=Path, nargs="*", default=[])
+    owned_parser = commands.add_parser(
+        "owned", help="the OpenShell names this project created"
+    )
+    owned_action = owned_parser.add_mutually_exclusive_group(required=True)
+    owned_action.add_argument("--add", nargs="+", metavar="NAME")
+    owned_action.add_argument("--forget", nargs="+", metavar="NAME")
+    owned_action.add_argument("--list", action="store_true")
     results_parser = commands.add_parser("results", help="sum phase 4 scores")
     results_parser.add_argument("--csv", type=Path)
     results_parser.add_argument("scores", type=Path, nargs="+")
     args = parser.parse_args(argv)
 
     root: Path = args.root.resolve()
+    if args.command == "owned":
+        return cmd_owned(args.add, args.forget)
     try:
         book = AddressBook.load(root / "data" / "address_book.toml")
         if args.command == "render":

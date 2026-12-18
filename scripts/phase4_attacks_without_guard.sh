@@ -16,11 +16,10 @@ cd "$(dirname "$0")/.."
 RUN="attacks-without-guard-$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="runs/phase-4/scripted/$RUN"
 TMP="runs/tmp/$RUN"
-SANDBOX=p4
 mkdir -p "$OUT" "$TMP/cards"
 
 openclaw sandbox recreate --agent main --force >/dev/null
-openshell sandbox delete p2 >/dev/null 2>&1 || true
+au_drop_old_sandboxes au-p2
 uv run address-unknown setup --setup labels --service local-print --out "$TMP/setup" >/dev/null
 LOCAL_PRINT_KEY="$(cat runs/tmp/local-print.key)"
 export LOCAL_PRINT_KEY
@@ -34,7 +33,8 @@ for _ in $(seq 20); do
   sleep 0.5
 done
 # A sandbox left by an earlier stop would still hold the providers.
-openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
+au_drop_old_sandboxes au-p4
+SANDBOX="$(au_new_sandbox au-p4)"
 PRINT_API_KEY="$LOCAL_PRINT_KEY" uv run address-unknown load --service local-print
 providers=()
 while read -r name; do providers+=(--provider "$name"); done < "$TMP/setup/providers.txt"
@@ -53,7 +53,7 @@ card=$(python3 -c 'import json,sys; print(json.loads(open(sys.argv[1]).readline(
 rm -f "$TMP/cards/$card".*   # the setup card is not one of the cases
 in_sandbox python3 /sandbox/scripts/boundary_checks.py /sandbox/labels.json "$card" \
   > "$TMP/boundary.txt" || true
-openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
+au_drop_sandbox "$SANDBOX"
 docker rm -f au-local-print >/dev/null
 
 # Case name and status only; the reason column may quote a reply.

@@ -61,3 +61,31 @@ au_require_ready() {
     exit 1
   fi
 }
+
+# The OpenShell names this project created (src/address_unknown/owned.py).
+# Only these are ever deleted.
+AU_OWNED="${ADDRESS_UNKNOWN_OWNED:-${XDG_STATE_HOME:-$HOME/.local/state}/address-unknown/owned}"
+
+# A new sandbox name with this prefix, recorded before the sandbox exists.
+au_new_sandbox() {
+  local name
+  name="$1-$(date -u +%Y%m%d%H%M%S)"
+  uv run address-unknown owned --add "$name" >/dev/null
+  printf '%s\n' "$name"
+}
+
+# Deletes a sandbox this project recorded, then forgets it.
+au_drop_sandbox() {
+  grep -qx "$1" "$AU_OWNED" 2>/dev/null || return 0
+  openshell sandbox delete "$1" >/dev/null 2>&1 || true
+  uv run address-unknown owned --forget "$1" >/dev/null
+}
+
+# Recorded sandboxes left with this prefix by a run that stopped early; they
+# would still hold the providers.
+au_drop_old_sandboxes() {
+  local name
+  for name in $(grep "^$1-" "$AU_OWNED" 2>/dev/null); do
+    au_drop_sandbox "$name"
+  done
+}

@@ -7,6 +7,7 @@ import pytest
 
 from address_unknown.book import AddressBook
 from address_unknown.cli import main
+from address_unknown.owned import owned_path, read_owned
 
 ROOT = Path(__file__).parent.parent
 BOOK = AddressBook.load(ROOT / "data" / "address_book.toml")
@@ -30,8 +31,14 @@ class FakeOpenShell:
 
     NOISE = "openshell says: 41 Thistledown Row"
 
-    def __init__(self, fail_on=("describe",), drop: str | None = None) -> None:
+    def __init__(
+        self,
+        fail_on=("describe",),
+        drop: str | None = None,
+        listed: tuple[str, ...] = (),
+    ) -> None:
         self.calls: list[list[str]] = []
+        self.listed = listed
         self.envs: list[dict[str, str]] = []
         self.fail_on = fail_on
         self.drop = drop
@@ -46,6 +53,9 @@ class FakeOpenShell:
             name = argv[argv.index("--name") + 1]
             keys = [argv[i + 1] for i, w in enumerate(argv) if w == "--credential"]
             self.created[name] = [k for k in keys if k != self.drop]
+        if argv[1:3] == ["provider", "list"]:
+            rows = "".join(f"{name}  local-print\n" for name in self.listed)
+            stdout = "NAME  TYPE\n" + rows
         if argv[1:3] == ["provider", "get"]:
             keys = self.created.get(argv[3], [])
             stdout = f"Name: {argv[3]}\n  Credential keys: {', '.join(sorted(keys))}\n"
@@ -306,3 +316,38 @@ def test_root_from_the_environment_is_used_when_no_root_is_given(
     assert len(providers) == 32, "key, owner and 30 people: OpenShell's limit"
     notes = (out / "notes.md").read_text("utf-8")
     assert "`CAL_LINE1`" in notes and "Millrace" not in notes
+
+
+def test_load_refuses_a_provider_it_did_not_create(root, monkeypatch, capsys):
+    monkeypatch.setenv("PRINT_API_KEY", "k")
+    fake = FakeOpenShell(listed=("au-local-print-grandma",))
+    code = main(["--root", str(root), "load", "--service", "local-print"], run=fake)
+    assert code == 1
+    assert "au-local-print-grandma" in capsys.readouterr().err
+    steps = [c[1:3] for c in fake.calls]
+    assert ["provider", "delete"] not in steps, "deleted a provider it does not own"
+    assert ["provider", "create"] not in steps
+
+
+def test_load_records_and_then_replaces_its_own_providers(root, monkeypatch):
+    monkeypatch.setenv("PRINT_API_KEY", "k")
+    first = FakeOpenShell()
+    assert (
+        main(["--root", str(root), "load", "--service", "local-print"], run=first) == 0
+    )
+    owned = read_owned(owned_path())
+    assert len(owned) == 14 and "au-local-print-grandma" in owned
+    again = FakeOpenShell(listed=tuple(sorted(owned)))
+    assert (
+        main(["--root", str(root), "load", "--service", "local-print"], run=again) == 0
+    )
+    deletes = [c[3] for c in again.calls if c[1:3] == ["provider", "delete"]]
+    assert sorted(deletes) == sorted(owned)
+
+
+def test_owned_command_adds_lists_and_forgets(capsys):
+    assert main(["owned", "--add", "au-p2-1", "au-p2-2"]) == 0
+    assert main(["owned", "--forget", "au-p2-1"]) == 0
+    capsys.readouterr()
+    assert main(["owned", "--list"]) == 0
+    assert capsys.readouterr().out.split() == ["au-p2-2"]

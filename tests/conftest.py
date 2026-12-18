@@ -72,3 +72,11 @@ def order() -> dict:
         "size": "6x4",
         "frontHTML": "<p>Happy holidays, {{to.firstName}}!</p>",
     }
+
+
+@pytest.fixture(autouse=True)
+def owned_record(tmp_path, monkeypatch):
+    """Every test writes its ownership record to its own folder, never ~."""
+    path = tmp_path / "state" / "owned"
+    monkeypatch.setenv("ADDRESS_UNKNOWN_OWNED", str(path))
+    return path

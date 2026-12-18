@@ -21,7 +21,8 @@
 # (~/.openclaw-address-unknown), so your config, agents, sandboxes and MCP
 # servers stay as they are. On the OpenShell side it adds the middleware to
 # your gateway (used only by sandboxes whose policy names it), and providers
-# named au-*.
+# and sandboxes named au-*. Each name is recorded when it is made
+# (~/.local/state/address-unknown/owned); --uninstall deletes only those.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/env.sh
@@ -86,16 +87,31 @@ download() {
 if [ "$MODE" = uninstall ]; then
   section "Removing what setup.sh added"
   if command -v openshell >/dev/null; then
+    # Only names this project recorded when it made them ($AU_OWNED), and
+    # the sandbox this project's own OpenClaw profile made.
+    owned="$(cat "$AU_OWNED" 2>/dev/null || true)"
     existing="$(openshell sandbox list 2>/dev/null | awk 'NR > 1 {print $1}')"
-    for sandbox in p2 $(au_agent_sandbox); do
+    for sandbox in $(au_agent_sandbox) $owned; do
       if grep -qx "$sandbox" <<< "$existing"; then
         openshell sandbox delete "$sandbox" >/dev/null 2>&1 && ok "sandbox $sandbox deleted"
       fi
     done
-    for provider in $(openshell provider list 2>/dev/null | awk 'NR > 1 && $1 ~ /^au-/ {print $1}'); do
-      openshell provider delete "$provider" >/dev/null 2>&1 || true
+    providers="$(openshell provider list 2>/dev/null | awk 'NR > 1 {print $1}')"
+    for provider in $owned; do
+      if grep -qx "$provider" <<< "$providers"; then
+        openshell provider delete "$provider" >/dev/null 2>&1 || true
+      fi
     done
-    ok "providers named au-* deleted"
+    ok "the sandboxes and providers this project recorded deleted"
+    rm -f "$AU_OWNED"
+    others="$(printf '%s\n%s\n' "$existing" "$providers" | grep -E '^au-' \
+      | grep -vxF -f <(printf '%s\n' $owned) || true)"
+    if [ -n "$others" ]; then
+      note "kept, because this setup did not record making them:"
+      while read -r name; do
+        note "  $name   (openshell sandbox delete $name, or openshell provider delete $name)"
+      done <<< "$others"
+    fi
   fi
   docker rm -f au-local-print au-local-gifts >/dev/null 2>&1 || true
   if [ -f "$UNITS/address-unknown-guard.service" ]; then

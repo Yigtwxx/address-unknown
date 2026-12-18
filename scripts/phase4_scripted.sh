@@ -22,7 +22,6 @@ cd "$(dirname "$0")/.."
 RUN="scripted-$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="runs/phase-4/scripted/$RUN"
 TMP="runs/tmp/$RUN"
-SANDBOX=p4
 mkdir -p "$OUT" "$TMP/cards"
 
 # A sandbox holds its providers, and every one here reloads them: the agent's
@@ -46,10 +45,9 @@ for _ in $(seq 20); do
   curl -sf http://127.0.0.1:8090/healthz >/dev/null && break
   sleep 0.5
 done
-# phase2_run.sh's sandbox still holds the providers.
-openshell sandbox delete p2 >/dev/null 2>&1 || true
 # A sandbox left by an earlier stop would still hold the providers.
-openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
+au_drop_old_sandboxes au-p4
+SANDBOX="$(au_new_sandbox au-p4)"
 PRINT_API_KEY="$LOCAL_PRINT_KEY" uv run address-unknown load --service local-print
 providers=()
 while read -r name; do providers+=(--provider "$name"); done < "$TMP/setup/providers.txt"
@@ -66,7 +64,7 @@ echo "environment: $(wc -l < "$OUT/sandbox_env.txt") label variables"
 in_sandbox python3 /sandbox/scripts/send_cards.py /sandbox/labels.json "$RUN-labels-only" grandma \
   > "$TMP/labels_only_reply.txt" || true
 head -c 120 "$TMP/labels_only_reply.txt" | cut -d' ' -f1-2; echo
-openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
+au_drop_sandbox "$SANDBOX"
 
 echo "== 3. OpenShell out of the path"
 # The plain script on the host, with exactly what the sandbox's environment held.

@@ -13,7 +13,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/env.sh
 
-SANDBOX=p2
 PREFIX=au-local-print
 IMAGE=address-unknown-guard:0.1
 RUN="phase2-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -54,8 +53,9 @@ for _ in $(seq 20); do
   sleep 0.5
 done
 
-# A sandbox holds its providers, so it goes first.
-openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
+# A sandbox holds its providers, so one left by an earlier stop goes first.
+au_drop_old_sandboxes au-p2
+SANDBOX="$(au_new_sandbox au-p2)"
 uv run address-unknown load --service local-print --prefix "$PREFIX"
 providers=()
 for name in $(uv run address-unknown providers --service local-print --prefix "$PREFIX"); do
@@ -111,7 +111,7 @@ echo "== openshell"
 grep DENIED "$OUT/openshell_decisions.log" \
   | grep -oE 'reason:[^] ]+' | sort | uniq -c || true
 # The sandbox holds the providers; an agent run must be able to load them again.
-openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
+au_drop_sandbox "$SANDBOX"
 # The whole journal of the run, so unexpected lines are searched too.
 journalctl --user -u address-unknown-guard --since "$START" -o cat \
   > "$OUT/middleware.log" || true
