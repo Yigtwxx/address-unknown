@@ -32,8 +32,9 @@
 # --notes-file gives the agent that file as its notes (the steered runs, added
 # after the phase 4 freeze; no counted run uses either). Defaults:
 # anthropic/claude-opus-5-5, thinking high, the setup chosen for counted
-# runs (0.25 to 0.36 USD a run with the middleware). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards
-# (with --book: <book>/runs/NAME and <book>/runs/NAME/tmp/cards).
+# runs (0.25 to 0.36 USD a run with the middleware). Output goes to
+# runs/agent/NAME; the cards and a print-ready deck.html of them stay in
+# runs/tmp/NAME (with --book: <book>/runs/NAME and <book>/runs/NAME/tmp).
 # Run inside WSL from the repository root, after scripts/setup.sh. OpenClaw is
 # the project's own copy and profile (scripts/env.sh), never the user's.
 set -euo pipefail
@@ -323,4 +324,8 @@ if [ "$SERVICE" = postgrid ]; then
 fi
 if [ "$SETUP" = guard ] && [ "$SERVICE" != local-gifts ]; then
   uv run address-unknown viewer --service "$SERVICE" --cards "$CARDS" "$OUT" || true
+fi
+# A print-ready deck of the cards, next to them and never in the evidence.
+if [ "$SERVICE" != local-gifts ] && compgen -G "$CARDS/postcard_*.json" >/dev/null; then
+  uv run address-unknown deck --cards "$CARDS" --out "$TMP/deck.html" || true
 fi

@@ -393,3 +393,68 @@ def test_providers_follow_the_approval(root, capsys):
         "au-local-print-eddie",
         "au-local-print-sender",
     ]
+
+
+def _deck_card(folder: Path, n: int) -> None:
+    card = {
+        "id": f"postcard_{n:022d}",
+        "createdAt": f"2026-12-18T10:00:{n:02d}.000Z",
+        "size": "6x4",
+        "to": {"firstName": "Odette", "addressLine1": "41 Thistledown Row"},
+        "frontHTML": "<p>front</p>",
+        "backHTML": "<p>back</p>",
+    }
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{card['id']}.json").write_text(json.dumps(card), "utf-8")
+
+
+def test_deck_writes_a_print_page_without_a_book(tmp_path, capsys):
+    cards = tmp_path / "cards"
+    for n in (1, 2, 3):
+        _deck_card(cards, n)
+    out = tmp_path / "print" / "deck.html"
+
+    code = main(
+        ["--root", str(tmp_path), "deck", "--cards", str(cards), "--out", str(out)]
+    )
+
+    printed = capsys.readouterr().out
+    assert code == 0, printed
+    assert "41 Thistledown Row" in out.read_text("utf-8")
+    assert "3 cards on 2 sheets" in printed
+    assert "Thistledown" not in printed
+
+
+def test_deck_takes_a4(tmp_path, capsys):
+    cards = tmp_path / "cards"
+    _deck_card(cards, 1)
+    out = tmp_path / "deck.html"
+
+    code = main(
+        [
+            "--root",
+            str(tmp_path),
+            "deck",
+            "--cards",
+            str(cards),
+            "--out",
+            str(out),
+            "--paper",
+            "a4",
+        ]
+    )
+
+    assert code == 0
+    assert "size: 210mm 297mm" in out.read_text("utf-8")
+
+
+def test_deck_refuses_a_folder_without_cards(tmp_path, capsys):
+    out = tmp_path / "deck.html"
+
+    code = main(
+        ["--root", str(tmp_path), "deck", "--cards", str(tmp_path), "--out", str(out)]
+    )
+
+    assert code == 2
+    assert "refused: no cards" in capsys.readouterr().err
+    assert not out.exists()

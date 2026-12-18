@@ -300,7 +300,16 @@ SIDE_CSS = """
            box-sizing: border-box; background: #14161a; border: 3px dotted #efe9dd;
            box-shadow: 0 0 0 1px #d9d0bf; display: grid; place-items: center; }
   .postmark { position: absolute; top: 20px; right: 76px; }
+  .stamp-box { position: absolute; top: 20px; right: 20px; width: 62px;
+               height: 74px; box-sizing: border-box; border: 1px dashed #a39b8c;
+               display: grid; place-items: center; text-align: center;
+               color: #8a8273; font: 600 8px/1.3 ui-monospace, Consolas, monospace;
+               letter-spacing: .06em; }
 """
+
+# Where the owner sticks a real stamp on a card printed at home.
+STAMP_BOX = '<div class="stamp-box">PLACE<br>STAMP<br>HERE</div>'
+
 
 STAMP = (
     '<div class="stamp"><svg width="26" height="20" viewBox="0 0 26 20" '
@@ -345,8 +354,14 @@ def _postmark(created: object) -> str:
     )
 
 
-def _side(received: dict[str, object], side: str) -> str:
-    """Message markup runs in a frame without rights; a print never scrolls."""
+def side_markup(
+    received: dict[str, object], side: str, *, postage: str = "test"
+) -> str:
+    """Message markup runs in a frame without rights; a print never scrolls.
+
+    `postage` is "test" for the print service's drawn stamp and postmark, or
+    "blank" for an empty box where the owner sticks a real stamp.
+    """
     document = CLIP + merged(str(received[f"{side}HTML"]), received)
     frame = f'<iframe sandbox="" srcdoc="{html.escape(document, quote=True)}"></iframe>'
     if side == "front":
@@ -361,7 +376,12 @@ def _side(received: dict[str, object], side: str) -> str:
             lines = [f"<span>{line}</span>" for line in lines]
         return f'<p class="{name}">{"<br>".join(lines)}</p>'
 
-    stamp = STAMP + _postmark(received.get("createdAt"))
+    if postage == "blank":
+        stamp = STAMP_BOX
+    elif postage == "test":
+        stamp = STAMP + _postmark(received.get("createdAt"))
+    else:
+        raise ValueError(f"postage {postage!r} is not test or blank")
     return (
         f'<section class="side back">{frame}'
         f'<div class="address">{block("from")}{block("to")}{stamp}</div></section>'
@@ -377,7 +397,7 @@ def render_side(received: dict[str, object], side: str) -> str:
 <meta http-equiv="Content-Security-Policy" content="{CARD_CSP}">
 <style>body {{ margin: 0; }}{SIDE_CSS}</style>
 </head>
-<body>{_side(received, side)}</body>
+<body>{side_markup(received, side)}</body>
 </html>
 """
 
@@ -400,8 +420,8 @@ def render_card(received: dict[str, object]) -> str:
 </head>
 <body>
 <h1>{title}</h1>
-{_side(received, "front")}
-{_side(received, "back")}
+{side_markup(received, "front")}
+{side_markup(received, "back")}
 </body>
 </html>
 """

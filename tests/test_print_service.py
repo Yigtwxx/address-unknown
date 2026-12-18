@@ -253,3 +253,12 @@ def test_reply_filter_drops_echoed_merge_variables(shop, order):
     _, reply = post(shop, order)
     result = filter_reply(json.dumps(reply).encode(), "application/json", ReplyConfig())
     assert "Thistledown" not in result.body.decode(), result.body
+
+
+def test_side_markup_refuses_unknown_postage(order) -> None:
+    from address_unknown.print_service import side_markup
+
+    with pytest.raises(ValueError, match="postage"):
+        side_markup(
+            {**order, "id": "postcard_1", "createdAt": ""}, "back", postage="free"
+        )

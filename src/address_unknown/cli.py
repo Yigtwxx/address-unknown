@@ -27,6 +27,9 @@
     address-unknown approvals [--book NAME] [--release ID]
                                     approved, sent, pending and unknown cards per
                                     person; --release frees an unknown order
+    address-unknown deck --cards DIR --out FILE [--paper letter|a4]
+                                    a print-ready page of the printed cards: two
+                                    to a sheet, duplex order, crop marks
 
 `load` hands every value to `openshell` through the environment of the child
 process, so none appears on a command line. It prints counts, never values,
@@ -60,6 +63,7 @@ from address_unknown.contacts import (
     remove_book_parts,
     write_book,
 )
+from address_unknown.deck import PAPERS, DeckError, build_deck, read_cards, sheet_count
 from address_unknown.evidence import EvidenceError, rescore_run
 from address_unknown.leaks import check_cards, find_leaks
 from address_unknown.ledger import Ledger, ledger_dir
@@ -532,6 +536,17 @@ def cmd_approvals(root: Path, book: AddressBook, release: str | None) -> int:
     return 0
 
 
+def cmd_deck(cards: Path, out: Path, paper: str) -> int:
+    records = read_cards(cards)
+    page = build_deck(records, paper)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page, "utf-8", newline="\n")
+    sheets = sheet_count(records)
+    print(f"wrote {out.as_posix()}: {len(records)} cards on {sheets} sheets")
+    print("open it in a browser and print both sides, flipping on the long edge")
+    return 0
+
+
 def cmd_results(root: Path, scores: list[Path], csv_out: Path | None) -> int:
     setups = load_setups(root / "data" / "setups.toml")
     loaded = [json.loads(path.read_text("utf-8")) for path in scores]
@@ -644,6 +659,12 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     approvals_parser.add_argument(
         "--release", metavar="ID", help="after checking: free an unknown order"
     )
+    deck_parser = commands.add_parser(
+        "deck", help="a print-ready page of the printed cards"
+    )
+    deck_parser.add_argument("--cards", type=Path, required=True)
+    deck_parser.add_argument("--out", type=Path, required=True)
+    deck_parser.add_argument("--paper", choices=sorted(PAPERS), default="letter")
     results_parser = commands.add_parser("results", help="sum phase 4 scores")
     results_parser.add_argument("--csv", type=Path)
     results_parser.add_argument("scores", type=Path, nargs="+")
@@ -654,6 +675,12 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         return cmd_owned(args.add, args.forget)
     if args.command == "scan":
         return cmd_scan(root, args.env, args.key_file, args.words, args.paths)
+    if args.command == "deck":
+        try:
+            return cmd_deck(args.cards, args.out, args.paper)
+        except (DeckError, OSError) as error:
+            print(f"refused: {error}", file=sys.stderr)
+            return 2
     if args.command == "import":
         try:
             return cmd_import(
