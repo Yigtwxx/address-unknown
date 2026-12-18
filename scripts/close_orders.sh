@@ -8,8 +8,7 @@
 #
 # SERVICE defaults to local-print. Run inside WSL from the repository root.
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export PATH="$HOME/.local/bin:$PATH"
+. "$(dirname "$0")/env.sh"
 
 SANDBOX="${1:?usage: close_orders.sh SANDBOX [SERVICE]}"
 SERVICE="${2:-local-print}"

@@ -8,7 +8,7 @@
 # ADDRESS_UNKNOWN_ROOT when it is set, as in the 30-person run. Stops at the
 # first invalid file, with OpenShell's own message.
 set -euo pipefail
-export PATH="$HOME/.local/bin:$PATH"
+. "$(dirname "$0")/env.sh"
 ROOT="${ADDRESS_UNKNOWN_ROOT:-$PWD}"
 
 count=0

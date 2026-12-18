@@ -4,7 +4,7 @@
 # The /etc/hosts line needs root once:
 #   echo "127.0.0.1 host.openshell.internal" | sudo tee -a /etc/hosts
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+. "$(dirname "$0")/env.sh"
 
 if ! getent hosts host.openshell.internal | grep -q '^127\.0\.0\.1'; then
   echo "missing: 127.0.0.1 host.openshell.internal in /etc/hosts" >&2

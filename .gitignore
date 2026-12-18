@@ -21,6 +21,8 @@ dist/
 gen/
 build/
 runs/tmp/
+# scripts/demo.sh output
+runs/demo/
 *.log
 # Saved run evidence: reason codes and request IDs, never a body.
 !runs/**/*.log

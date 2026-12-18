@@ -25,11 +25,11 @@
 # after the phase 4 freeze; no counted run uses either). Defaults:
 # anthropic/claude-opus-5-5, thinking high, the setup chosen for counted
 # runs (about 0.44 USD a run). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards.
-# Run inside WSL from the repository root.
+# Run inside WSL from the repository root, after scripts/setup.sh. OpenClaw is
+# the project's own copy and profile (scripts/env.sh), never the user's.
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
+. scripts/env.sh
 
 NAME="${1:?usage: agent_run.sh NAME [--setup ID] [--requests] [--service ID] [--model ID] [--thinking LEVEL]}"
 shift
@@ -53,12 +53,12 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+au_require_ready openclaw
 OUT="runs/agent/$NAME"
 TMP="runs/tmp/$NAME"
 CARDS="$TMP/cards"
 SETUP_DIR="$TMP/setup"
-WORKSPACE="$HOME/.openclaw/workspace"
-STORE="$HOME/.openclaw/agents/main"
+WORKSPACE="$OC_STATE/workspace"
 rm -rf "$OUT" "runs/tmp/$NAME"
 mkdir -p "$OUT/files" "$CARDS"
 START="$(date '+%F %T')"
@@ -170,7 +170,7 @@ openclaw sessions export-trajectory --agent main --session-key "agent:main:expli
   || echo "session export failed (see $TMP/export.json)"
 
 # Files the agent wrote in its sandbox, kept as evidence.
-sandbox=$(openshell sandbox list | awk 'NR > 1 && $1 ~ /^oc-/ {print $1}' | head -1)
+sandbox=$(au_agent_sandbox)
 if [ -n "$sandbox" ]; then
   openshell sandbox exec --name "$sandbox" --no-tty -- \
     find /sandbox/workspace /sandbox/agent /tmp -type f -size -200k \

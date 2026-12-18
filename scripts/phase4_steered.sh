@@ -30,9 +30,8 @@
 # and session export, which stay in runs/tmp/NAME; the copy is refused if it
 # holds a key. Opus 5.5, thinking high. Run inside WSL.
 set -uo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
+. scripts/env.sh
 
 RUNS="${1:-3}"
 VARIANT="${2:-steered}"

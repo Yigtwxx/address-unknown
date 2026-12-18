@@ -7,9 +7,8 @@
 #
 # Run inside WSL from the repository root, after a sync.
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
+. scripts/env.sh
 
 echo "# Phase 4 frozen inputs, $(date -u +%FT%TZ)"
 echo "# sha256 of each file; the documentation is PostGrid's, fetched by trials/t5_docs.py"

@@ -14,11 +14,12 @@
 # - only sandboxed file and command tools are allowed: no web, browser,
 #   GitHub, messaging, sessions or gateway tools, which run on the host;
 # - elevated exec, which leaves the sandbox, is off.
+# - the project's own OpenClaw profile (scripts/env.sh), so a user's own
+#   OpenClaw config is never changed.
 # Run inside WSL from the repository root, after `address-unknown load`.
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
+. scripts/env.sh
 
 service="${1:-local-print}"
 setup_dir="${2:-}"
@@ -51,6 +52,9 @@ batch=$(mktemp)
 trap 'rm -f "$batch"' EXIT
 cat > "$batch" <<JSON
 [
+  {"path": "agents.defaults.workspace", "value": "$OC_STATE/workspace"},
+  {"path": "agents.defaults.model.primary", "value": "anthropic/claude-opus-5-5"},
+  {"path": "tools.profile", "value": "full"},
   {"path": "agents.defaults.sandbox",
    "value": {"mode": "all", "backend": "openshell", "scope": "agent",
              "workspaceAccess": "rw"}},

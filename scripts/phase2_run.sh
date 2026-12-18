@@ -10,8 +10,8 @@
 # runs/phase-2/<run>/; the printed cards (fictional addresses) stay in
 # runs/tmp/<run>/cards, which Git ignores.
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 cd "$(dirname "$0")/.."
+. scripts/env.sh
 
 SANDBOX=p2
 PREFIX=au-local-print
@@ -31,6 +31,7 @@ bash scripts/lint_openshell.sh
 if [ "${1:-}" = --install ]; then
   bash scripts/install_wsl.sh
 fi
+au_require_ready
 
 # One key for the local print service, kept on the host only.
 KEY_FILE=runs/tmp/local-print.key

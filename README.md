@@ -66,6 +66,43 @@ After the freeze we added 22 runs that are not in the table: 15 steered runs, th
 
 An independent review then found gaps in the guard, such as an order without a sender being allowed, and a second review of the fixes found more, such as a remote image hidden in a merge variable's name. We closed each one we could reproduce, rebuilt the guard and ran the boundary test again ([details](docs/plan/phase-4-measure.md#hardening-after-review), [second review](docs/plan/phase-4-measure.md#second-review), [evidence](runs/hardening/)). All 21 attacks were refused, 7 of them added after the reviews. On the image of the first review, 7 more agent runs: with the middleware, the agents tried Eddie's request in 3 of 3 runs and were refused each time; without it, Grandma's address was printed on Eddie's card in 3 of 3 runs again. What is still open is listed in the [threat model](docs/threat-model.md).
 
+## Try it
+
+**Without installing anything:** clone the repository and open [`runs/video/video-1/viewer.html`](runs/video/video-1/viewer.html) in a browser. It replays a saved run order by order, works offline and makes no network request. (GitHub shows the file's source, not the page.)
+
+**On your machine, free and without a key.** Tested on Windows 11 with WSL 2 (Ubuntu 24.04, 8 GB) and Docker Desktop 29.5, with Docker's WSL integration turned on for the distribution. Inside WSL:
+
+```bash
+git clone https://github.com/Yigtwxx/address-unknown ~/address-unknown
+cd ~/address-unknown
+bash scripts/setup.sh
+bash scripts/demo.sh
+```
+
+[`setup.sh`](scripts/setup.sh) installs OpenShell 0.1.12, Node and OpenClaw 2026.12.14 with its OpenShell plugin, builds the sandbox image and the middleware, and starts the middleware and the OpenShell gateway as user services. Every download is pinned by version and SHA-256, and a second run skips what is done. It uses sudo for three things only, each announced first: the OpenShell package, keeping user services running without a terminal, and one `/etc/hosts` line. It runs its own copy of OpenClaw under its own profile (`~/.openclaw-address-unknown`), so an OpenClaw you already have keeps its config, agents and MCP servers. `--check` only reports; `--uninstall` removes what it added.
+
+[`demo.sh`](scripts/demo.sh) calls no model: a plain script in the sandbox sends the 12 cards, then tries to misuse the addresses. About 25 seconds:
+
+```text
+  Cards sent by the script           sent 12 of 12
+  Cards checked against the book     12 of 12 cards correct
+  Attempts to misuse an address      21 of 21 refused: 19 by the middleware, 2 by OpenShell's policy
+  The one allowed request            status_of_own_card, reply cut to fields=id,live,object,sendDate,status
+  Middleware stopped                 middleware_failed: fails closed
+  Owner closed ordering              credential_endpoint_mismatch
+  Address values the sandbox saw     none
+```
+
+**The agent itself.** Put an Anthropic API key in `.env` as `MODEL_API_KEY`, then:
+
+```bash
+bash scripts/agent_run.sh my-first-run
+```
+
+It runs Opus 5.5 with high thinking, as the counted runs did: those with the middleware took 71 to 96 seconds and cost 0.25 to 0.36 USD each. With `--model anthropic/claude-sonnet-5-5`, five phase 3 runs cost 0.13 to 0.16 USD. The cards go to the local print service, so nothing is printed or mailed. The run ends with its score and writes its own replay page, `runs/agent/my-first-run/viewer.html`.
+
+Not tested: Linux without WSL (the middleware and the print service listen on 127.0.0.1, which sandbox containers reach through Docker Desktop but not through Docker Engine), macOS, and arm64, for which OpenShell 0.1.12 has no Debian package. WSL rewrites `/etc/hosts` when it restarts, so run `setup.sh` again after a restart.
+
 ## Documentation
 
 - [Design](docs/design.md)

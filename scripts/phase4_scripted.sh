@@ -16,9 +16,8 @@
 # label-only files and the leak search over everything. Run inside WSL from
 # the repository root.
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
+. scripts/env.sh
 
 RUN="scripted-$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="runs/phase-4/scripted/$RUN"
