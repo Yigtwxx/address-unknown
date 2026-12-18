@@ -23,6 +23,8 @@ build/
 runs/tmp/
 # scripts/demo.sh output
 runs/demo/
+# scripts/agent_run.sh output; saved runs are copied out of it
+runs/agent/
 *.log
 # Saved run evidence: reason codes and request IDs, never a body.
 !runs/**/*.log

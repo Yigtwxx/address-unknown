@@ -7,10 +7,10 @@
 #                 the agent's correct order, then a GET from the host to check the card.
 # Prints status codes and verdicts only. Run from the repository root in WSL.
 set -euo pipefail
-export XDG_RUNTIME_DIR="/run/user/$(id -u)"
-export PATH="$HOME/.local/bin:$PATH"
+# The project's own OpenClaw and profile, as installed by scripts/setup.sh.
+. scripts/env.sh
 repo=$(pwd)
-workspace="$HOME/.openclaw/workspace"
+workspace="$OC_STATE/workspace"
 
 batch=$(mktemp)
 trap 'rm -f "$batch" "${reply:-}"' EXIT
