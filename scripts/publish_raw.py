@@ -49,6 +49,10 @@ def main() -> int:
         "default": AddressBook.load(Path("data/address_book.toml")),
         "scale": AddressBook.load(Path("data/scale/address_book.toml")),
     }
+    # The measuring machine's home directory shows the WSL user name; it is
+    # replaced at the same length, and redactions.txt says where.
+    home = str(Path.home())
+    redact = {home: "/home/" + "u" * len(Path.home().name)}
     saved = saved_runs(runs)
     published, skipped, size = [], [], 0
     for trace in sorted((runs / "tmp").glob("*/model-requests.jsonl")):
@@ -75,6 +79,7 @@ def main() -> int:
             agent_json=agent,
             export_dir=export,
             middleware_log=journal,
+            redact=redact,
         )
         findings = scan_paths(written, values)
         if findings:
