@@ -74,6 +74,7 @@ uv sync -q
 uv run address-unknown render --check
 uv run address-unknown setup --setup "$SETUP" --service "$SERVICE" --out "$SETUP_DIR" \
   "${REQUESTS[@]}"
+bash scripts/lint_openshell.sh "$SETUP_DIR/policy.yaml"
 mkdir -p "$OUT/setup"
 cp "$SETUP_DIR"/{setup.json,policy.yaml,providers.txt,prompt.txt} "$OUT/setup/"
 PROMPT="$(cat "$SETUP_DIR/prompt.txt")"
@@ -176,6 +177,10 @@ if [ -n "$sandbox" ]; then
       openshell sandbox exec --name "$sandbox" --no-tty -- cat "$path" < /dev/null \
         > "$OUT/files/$(echo "${path#/}" | tr / _)" 2>/dev/null || true
     done || true  # find exits 1 when one of the roots is missing
+  # OpenShell's own record of each connection and HTTP decision. The gateway
+  # keeps the last 2000 lines per sandbox; the CLI returns 200 unless asked.
+  openshell logs "$sandbox" -n 2000 --source sandbox < /dev/null 2>/dev/null \
+    | grep -E '\] (NET|HTTP):[A-Z]+ ' > "$OUT/openshell_decisions.log" || true
 fi
 
 if [ "$SERVICE" = postgrid ]; then
@@ -217,6 +222,10 @@ PY
 echo "== guard"
 grep -oE '(request|reply) (allowed|refused|filtered)[^ ]*( reason=[a-z_]+)?' "$OUT/middleware.log" \
   | sort | uniq -c || true
+echo "== openshell"
+# One line per refusal, by OpenShell's reason: its own policy (L7_REQUEST) or the guard.
+grep DENIED "$OUT/openshell_decisions.log" 2>/dev/null \
+  | grep -oE 'reason:[^] ]+' | sort | uniq -c || true
 echo "== check"
 shopt -s nullglob
 uv run address-unknown check --cards "$CARDS" --service "$SERVICE" \

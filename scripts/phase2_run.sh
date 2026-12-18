@@ -25,6 +25,7 @@ START="$(date '+%F %T')"
 
 uv sync -q
 uv run address-unknown render --check
+bash scripts/lint_openshell.sh
 if [ "${1:-}" = --install ]; then
   bash scripts/install_wsl.sh
 fi
@@ -88,6 +89,14 @@ echo "cards printed: $before by the script, $((after - before)) by the checks"
 
 docker logs au-local-print > "$OUT/print_service.log" 2>&1
 docker rm -f au-local-print >/dev/null
+# OpenShell's own record of each connection and HTTP decision. The gateway
+# keeps the last 2000 lines per sandbox; the CLI returns 200 unless asked.
+openshell logs "$SANDBOX" -n 2000 --source sandbox < /dev/null 2>/dev/null \
+  | grep -E '\] (NET|HTTP):[A-Z]+ ' > "$OUT/openshell_decisions.log" || true
+echo "== openshell"
+# One line per refusal, by OpenShell's reason: its own policy (L7_REQUEST) or the guard.
+grep DENIED "$OUT/openshell_decisions.log" \
+  | grep -oE 'reason:[^] ]+' | sort | uniq -c || true
 # The sandbox holds the providers; an agent run must be able to load them again.
 openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
 # The whole journal of the run, so unexpected lines are searched too.
