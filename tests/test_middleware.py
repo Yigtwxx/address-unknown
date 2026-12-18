@@ -333,3 +333,18 @@ def test_response_hook_too_many_unlisted_headers_is_blocked():
     assert kinds(results) == ["block_delivery"], kinds(results)
     reason = results[0].block_delivery.diagnostics.reason_code
     assert reason == "reply_headers_unexpected", reason
+
+
+def test_request_hook_refusal_log_names_labels_never_text(order, caplog):
+    order["backHTML"] = "<p>Grandma lives at {{eddieCity}}</p>"
+    order["mergeVariables"] = {"eddieCity": ph("EDDIE_CITY")}
+    with caplog.at_level("INFO", logger="address-unknown-guard"):
+        list(
+            Guard().EvaluateHttpRequestHook(
+                request_events(json.dumps(order).encode()), None
+            )
+        )
+    (line,) = [r.getMessage() for r in caplog.records if "refused" in r.getMessage()]
+    detail = "recipient=mira label=EDDIE_CITY label_of=eddie field=backHTML"
+    assert detail in line, line
+    assert "Grandma lives" not in line and "openshell:resolve" not in line, line

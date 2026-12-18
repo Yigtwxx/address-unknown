@@ -38,6 +38,7 @@ MARKER = "openshell:resolve:"
 # OpenShell's provider alias marker, compared on lower-cased text.
 ALIAS_MARKER = "openshell-resolve-env-"
 PLACEHOLDER = re.compile(r"openshell:resolve:env:(?:v[0-9]+_)?([A-Za-z_][A-Za-z0-9_]*)")
+PLACEHOLDER_ANY_CASE = re.compile(PLACEHOLDER.pattern, re.IGNORECASE)
 # Absolute or protocol-relative URLs (also with backslashes), CSS url() and
 # @import, and CSS escapes of / and \. Checked after HTML entities are decoded.
 REMOTE = re.compile(r"[\\/]{2}|url\s*\(|@import|\\0*(?:2f|5c)", re.IGNORECASE)
@@ -115,6 +116,13 @@ class Decision:
     allowed: bool
     reason_code: str
     labels: int = 0
+    # For a label outside the address blocks: who the order was for, which
+    # label, whose it is and the top-level field it sat in. These are names from
+    # the configuration, never text from the body, so the journal may keep them.
+    recipient: str = ""
+    label: str = ""
+    label_of: str = ""
+    field: str = ""
 
 
 def check_request(
@@ -158,7 +166,7 @@ def check_request(
         if in_block:
             continue
         if MARKER in value.lower():
-            return _deny("label_outside_address")
+            return _outside(data, value, path, config)
         if is_key:
             continue
         if config.template_values is None and TEMPLATE.search(value):
@@ -171,7 +179,7 @@ def check_request(
         for stage in stages:
             lower = stage.lower()
             if MARKER in lower:
-                return _deny("label_outside_address")
+                return _outside(data, stage, path, config)
             if _has_alias(lower):
                 return _deny("label_alias")
             if REMOTE.search(html.unescape(stage)):
@@ -388,6 +396,50 @@ def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 def _deny(reason_code: str) -> Decision:
     return Decision(False, reason_code)
+
+
+def _outside(
+    data: dict[str, object], text: str, path: Path, config: RequestConfig
+) -> Decision:
+    """Refuse a label outside the address blocks, named from the configuration."""
+    found = PLACEHOLDER_ANY_CASE.search(text)
+    owner = _label_owner(found.group(1) if found else "", config)
+    known = {config.recipient_block, config.sender_block} | config.fields
+    return Decision(
+        False,
+        "label_outside_address",
+        recipient=_recipient_person(data, config),
+        label=found.group(1) if found and owner != "unknown" else "unknown",
+        label_of=owner,
+        field=path[0] if path and path[0] in known else "other",
+    )
+
+
+def _label_owner(label: str, config: RequestConfig) -> str:
+    if not label:
+        return "unknown"
+    if label in config.sender.values():
+        return "owner"
+    return next(
+        (p for p, fields in config.people.items() if label in fields.values()),
+        "unknown",
+    )
+
+
+def _recipient_person(data: dict[str, object], config: RequestConfig) -> str:
+    """The one person whose labels fill the recipient block, if there is one."""
+    block = data.get(config.recipient_block)
+    if not isinstance(block, dict):
+        return "unknown"
+    people: set[str] = set()
+    for field, value in block.items():
+        label = _sole_label(value) if isinstance(value, str) else None
+        if label is None:
+            continue
+        people.update(
+            p for p, fields in config.people.items() if fields.get(field) == label
+        )
+    return people.pop() if len(people) == 1 else "unknown"
 
 
 def _media_type(content_type: str | None) -> str:

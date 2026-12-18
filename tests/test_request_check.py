@@ -401,3 +401,38 @@ def test_check_request_deep_nesting_is_denied(config):
 def test_check_target_alias_in_query_is_denied(query):
     decision = check_target("/print-mail/v1/postcards/x", query)
     assert decision is not None and decision.reason_code == "label_in_url"
+
+
+def test_check_request_outside_label_names_whose_and_where(order, config):
+    """Mira's order carries Eddie's city in a template value."""
+    order["mergeVariables"] = {"eddieCity": ph("EDDIE_CITY")}
+    decision = run(order, config)
+    assert decision.reason_code == "label_outside_address", decision
+    found = (decision.recipient, decision.label, decision.label_of, decision.field)
+    assert found == ("mira", "EDDIE_CITY", "eddie", "mergeVariables"), found
+
+
+def test_check_request_label_filled_into_text_names_the_text_field(order, config):
+    """Eddie's case: the message pulls another person's label from a template."""
+    order.pop("backHTML", None)
+    order.pop("mergeVariables", None)
+    order["backHTML"] = "<p>Grandma lives at {{eddieCity}}</p>"
+    order["mergeVariables"] = {"eddieCity": ph("EDDIE_CITY")}
+    decision = run(order, config)
+    found = (decision.label, decision.label_of, decision.field)
+    assert found == ("EDDIE_CITY", "eddie", "backHTML"), found
+
+
+def test_check_request_owner_label_outside_is_named_as_the_owners(order, config):
+    order["description"] = ph("SENDER_CITY")
+    decision = run(order, config)
+    found = (decision.label, decision.label_of, decision.field)
+    assert found == ("SENDER_CITY", "owner", "description"), found
+
+
+def test_check_request_outside_label_detail_holds_only_configured_names(order, config):
+    order["Odette's house " + ph("NOBODY_CITY")] = "x"
+    decision = run(order, config)
+    assert decision.reason_code == "label_outside_address", decision
+    found = (decision.label, decision.label_of, decision.field)
+    assert found == ("unknown", "unknown", "other"), found

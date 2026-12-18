@@ -249,7 +249,13 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
         else:
             decision = check_request(body, content_type, config.request)
         if not decision.allowed:
-            yield _logged(deny, "request", decision.reason_code, request_id=request_id)
+            yield _logged(
+                deny,
+                "request",
+                decision.reason_code,
+                request_id=request_id,
+                detail=_detail(decision),
+            )
             return
         log.info(
             "request allowed reason=%s labels=%d id=%s",
@@ -350,10 +356,23 @@ def _logged[R](
     status: int | None = None,
     *,
     request_id: str = "",
+    detail: str = "",
 ) -> R:
     suffix = f" status={status}" if status is not None else ""
-    log.info("%s refused reason=%s%s id=%s", side, reason_code, suffix, request_id)
+    log.info(
+        "%s refused reason=%s%s%s id=%s", side, reason_code, suffix, detail, request_id
+    )
     return make(reason_code)
+
+
+def _detail(decision: Decision) -> str:
+    """Names of the misplaced label, for the journal; empty for other refusals."""
+    if not decision.label_of:
+        return ""
+    return (
+        f" recipient={decision.recipient} label={decision.label}"
+        f" label_of={decision.label_of} field={decision.field}"
+    )
 
 
 def serve(listen: str) -> None:
