@@ -1,0 +1,14 @@
+2026-12-18 18:10:56,669 local-print INFO listening on 0.0.0.0:8090, cards go to /cards
+2026-12-18 18:10:57,012 local-print INFO GET /healthz -> 200
+2026-12-18 18:12:14,803 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:14,842 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:14,875 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:14,909 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:14,942 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:14,976 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:15,010 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:15,043 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:15,078 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:15,110 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:15,144 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 18:12:15,178 local-print INFO POST /print-mail/v1/postcards -> 201

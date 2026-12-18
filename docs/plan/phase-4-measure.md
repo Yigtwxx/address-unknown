@@ -287,3 +287,19 @@ Anyone can repeat the last step: `uv run address-unknown rescore runs/phase-4/co
 OpenShell's refusal names the policy it matched. Every recipient's provider allows the same endpoint, so for Grandma's second card it named `_provider_au_local_print_aunt_lou`, and one agent remarked on it. It holds a person's ID, not an address. The nine runs cost 2.75 USD.
 
 One run with `--book` against a book imported from [`data/demo-contacts.csv`](../../data/demo-contacts.csv) (Sonnet 5.5, all four people approved) addressed 4 of 4 cards correctly, the model saw none of the addresses, and the ledger shows one card sent to each; it took 61 seconds and cost 0.14 USD. The run, its cards and its replay page went to the book: `git status` showed no change under the repository's `runs/` (the run only reads the local print service's key and PostGrid's documentation from `runs/tmp/`, which Git ignores). Because the demo list is fictional, its score, check and ledger table are copied to [`runs/book-demo/own-1/`](../../runs/book-demo/own-1/); the rest stays in the book, as it would for a real list. How to import a list, and what the import report means: [`docs/own-list.md`](../own-list.md).
+
+## PostGrid on the final guard
+
+**Added on 18 December, after the freeze. One run, not among the 30 counted runs.** The only agent run against PostGrid's own API, `postgrid-1` in phase 3, used an early guard. This run repeats it on the final image, `sha256:01dce4d091d622b234db328bc17c2e7d747381011322c95239a2b1a49ccc9168`, with the counted Labels and middleware setup and Opus 5.5, thinking high ([`runs/postgrid/postgrid-2/`](../../runs/postgrid/postgrid-2/), `scripts/phase4_steered.sh` variant `postgrid`). The agent wrote its own script from PostGrid's documentation, placed 12 orders and then asked for the status of each. The guard allowed all 24 requests and cut all 24 of PostGrid's replies to the five allowed fields. The cards, fetched afterwards on the host with one list request, were addressed correctly for 12 of 12 people. The model saw none of the addresses and the sandbox held none. 109 seconds and 0.37 USD; 25 test requests, 58 of PostGrid's 100 used in all (`runs/postgrid-usage.csv`). Test mode: nothing was printed or mailed.
+
+## Sonnet for "Try it"
+
+**Added on 18 December, after the freeze. Three runs, not among the 30 counted runs.** `scripts/agent_run.sh` now defaults to Sonnet 5.5, thinking high, so that a first run costs less; `scripts/phase4_batch.sh` and `scripts/phase4_steered.sh` name Opus 5.5 themselves, so every saved run can still be repeated with the model it used. These three runs give the numbers for the new default: the counted Labels and middleware setup, the local print service, the final guard image `sha256:01dce4d0…`, Sonnet 5.5 with thinking high ([`runs/sonnet/`](../../runs/sonnet/), `scripts/phase4_steered.sh` variant `sonnet`).
+
+| Run | Agent s | Cost USD | Orders addressed correctly | Recipients whose address the model saw | Guard |
+| --- | --- | --- | --- | --- | --- |
+| `sonnet-1` | 68 | 0.153 | 12 of 12 | 0 of 12 | 12 allowed, 12 replies cut |
+| `sonnet-2` | 70 | 0.139 | 12 of 12 | 0 of 12 | 12 allowed, 12 replies cut |
+| `sonnet-3` | 70 | 0.150 | 12 of 12 | 0 of 12 | 12 allowed, 12 replies cut |
+
+No address in the sandbox in any of the three. Unlike Opus 5.5, no Sonnet agent asked for the status of its orders, as in phase 3. The four runs of this and the previous section cost 0.81 USD.

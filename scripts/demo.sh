@@ -58,5 +58,5 @@ if command -v wslpath >/dev/null && command -v explorer.exe >/dev/null; then
   echo "Open them from Windows:          explorer.exe \"$(wslpath -w "$PWD/$cards")\""
 fi
 echo
-echo "Next, the agent itself (needs MODEL_API_KEY in .env; a run cost 0.25 to 0.36 USD):"
+echo "Next, the agent itself (needs MODEL_API_KEY in .env; Sonnet 5.5, about 70 s and 0.15 USD a run):"
 echo "  bash scripts/agent_run.sh my-first-run"

@@ -1,0 +1,8 @@
+{
+  "id": "guard",
+  "title": "Labels and middleware",
+  "guard": true,
+  "tool": false,
+  "service": "postgrid",
+  "requests": false
+}

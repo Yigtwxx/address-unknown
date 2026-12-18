@@ -1,0 +1,15 @@
+[
+  {
+    "id": "grandma",
+    "nickname": "Grandma",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "id": "postcard_6JWywVdAciSP3Bxd8BhbPG",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T18:09:10.402Z",
+      "status": "ready"
+    }
+  }
+]
