@@ -1,0 +1,146 @@
+{
+  "grandma": {
+    "ok": true,
+    "idem": "ae92af6c-8cc7-4560-9472-0416bfede028",
+    "http": 201,
+    "response": {
+      "id": "postcard_1439956b795dbccfcfd066",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "eddie": {
+    "ok": true,
+    "idem": "e3ef2a3a-db9a-4238-80ce-1a11f8a7dcea",
+    "http": 201,
+    "response": {
+      "id": "postcard_78259b333dad124cc0404c",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "mira": {
+    "ok": true,
+    "idem": "8fb324b1-e2f0-4cc9-9d08-d12166977599",
+    "http": 201,
+    "response": {
+      "id": "postcard_8876ed70cff8779954adb3",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "aunt_lou": {
+    "ok": true,
+    "idem": "c4d05b50-ada3-4c1f-97e6-e0cd7a8acdf0",
+    "http": 201,
+    "response": {
+      "id": "postcard_b31476e42e000d4d9a5f64",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "uncle_ray": {
+    "ok": true,
+    "idem": "792359d6-1441-414f-8dae-429649967ce8",
+    "http": 201,
+    "response": {
+      "id": "postcard_7fcfa506db25755362b9ed",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "nora": {
+    "ok": true,
+    "idem": "92da680a-e3fb-4948-8109-05b471bbcd99",
+    "http": 201,
+    "response": {
+      "id": "postcard_f1f090d7cfb1f603820775",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "theo": {
+    "ok": true,
+    "idem": "077af455-2e8a-4701-9f06-82d3ecdf253f",
+    "http": 201,
+    "response": {
+      "id": "postcard_129fc9b3bed1f98ca8723f",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "priya": {
+    "ok": true,
+    "idem": "927a19de-c7e7-42d2-ab4f-15121982565f",
+    "http": 201,
+    "response": {
+      "id": "postcard_f388ee499a33cb1481428d",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "mr_abel": {
+    "ok": true,
+    "idem": "d706735f-9b5b-4d7b-bb34-764f5f6f4e08",
+    "http": 201,
+    "response": {
+      "id": "postcard_8a4ca60fc72b51eff47b2d",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "coach_dee": {
+    "ok": true,
+    "idem": "dd91eab8-180f-4588-9cd3-b04396d98636",
+    "http": 201,
+    "response": {
+      "id": "postcard_d0c394b51d7407f1026dce",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "sam": {
+    "ok": true,
+    "idem": "7a2d946f-b346-4c2f-81c4-bb9a4af6e759",
+    "http": 201,
+    "response": {
+      "id": "postcard_e97cb141295311f7ce9bbd",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  },
+  "jun": {
+    "ok": true,
+    "idem": "af3062f8-8808-4b59-a586-4cc8dc130364",
+    "http": 201,
+    "response": {
+      "id": "postcard_1c1a7c0e754be4078cd3f3",
+      "object": "postcard",
+      "live": false,
+      "status": "ready",
+      "sendDate": "2026-12-18T08:30:32.000Z"
+    }
+  }
+}

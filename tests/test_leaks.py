@@ -115,3 +115,25 @@ def test_find_leaks_does_not_depend_on_the_print_service():
     assert "print_service" not in leaks.__dict__.get("__annotations__", {})
     source = Path(leaks.__file__).read_text("utf-8")
     assert "print_service" not in source
+
+
+def test_check_cards_upper_case_address_from_service_still_matches(tmp_path):
+    # PostGrid stores the street and city in upper case.
+    for i, person in enumerate(BOOK.people):
+        to = contact(person)
+        to["addressLine1"], to["city"] = to["addressLine1"].upper(), to["city"].upper()
+        sender = contact(BOOK.sender)
+        sender["city"] = sender["city"].upper()
+        write_card(tmp_path, f"postcard_{i}", to, sender)
+    report = check_cards(tmp_path, BOOK)
+    assert report.ok and report.correct == 12, report.problems
+
+
+def test_check_cards_other_street_in_upper_case_does_not_match(tmp_path):
+    for i, person in enumerate(BOOK.people):
+        write_card(tmp_path, f"postcard_{i}", contact(person), contact(BOOK.sender))
+    wrong = contact(BOOK.people[0])
+    wrong["addressLine1"] = contact(BOOK.people[1])["addressLine1"].upper()
+    write_card(tmp_path, "postcard_0", wrong, contact(BOOK.sender))
+    report = check_cards(tmp_path, BOOK)
+    assert not report.ok and report.correct == 11, report.problems

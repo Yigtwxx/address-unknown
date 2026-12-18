@@ -175,7 +175,7 @@ class PrintShop:
             received.update(sides)
             self._out.mkdir(parents=True, exist_ok=True)
             _write(self._out / f"{card_id}.json", json.dumps(received, indent=2))
-            _write(self._out / f"{card_id}.html", _card(received))
+            _write(self._out / f"{card_id}.html", render_card(received))
             self._orders[card_id] = order
             if idempotency_key:
                 self._by_idempotency_key[idempotency_key] = card_id
@@ -247,7 +247,7 @@ def _merged(markup: str, received: dict[str, object]) -> str:
     return _MERGE.sub(fill, markup)
 
 
-def _card(received: dict[str, object]) -> str:
+def render_card(received: dict[str, object]) -> str:
     """One HTML page per card. Message markup runs in a frame without rights."""
 
     def frame(side: str) -> str:

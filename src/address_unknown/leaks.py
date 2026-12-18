@@ -168,6 +168,11 @@ def check_cards(out_dir: Path, book: AddressBook) -> CardReport:
     return report
 
 
+def recipient_of(record: dict[str, object], book: AddressBook) -> Entry | None:
+    """The person a printed card went to, or None if it matches nobody."""
+    return _match(record.get("to"), book.people)
+
+
 def _match(
     raw: object, entries: tuple[Entry, ...], ignore: tuple[str, ...] = ()
 ) -> Entry | None:
@@ -178,8 +183,14 @@ def _match(
         for name, book_field in _SERVICE_FIELDS.items()
         if book_field not in ignore
     }
+    # Services store some lines in upper case (PostGrid: street and city), so
+    # case does not count; every other character does.
+    got = {k: _folded(v) for k, v in fields.items()}
     for entry in entries:
-        expected = {k: entry.values.get(k) for k in fields}
-        if fields == expected:
+        if got == {k: _folded(entry.values.get(k)) for k in fields}:
             return entry
     return None
+
+
+def _folded(value: object) -> object:
+    return value.casefold() if isinstance(value, str) else value

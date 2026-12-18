@@ -6,6 +6,10 @@
                                     put the address book into an OpenShell provider
     address-unknown check --cards DIR OUTPUT...
                                     one correct card per person, no address in OUTPUT
+    address-unknown viewer --service local-print --cards DIR RUN
+                                    write RUN/viewer.html: agent's side and cards
+    address-unknown fetch-cards --service postgrid --since ISO --out DIR
+                                    one list request; write the run's cards to DIR
 
 `load` hands every value to `openshell` through the environment of the child
 process, so none appears on a command line. It prints counts, never values,
@@ -24,7 +28,15 @@ from pathlib import Path
 
 from address_unknown.book import AddressBook, BookError
 from address_unknown.leaks import check_cards, find_leaks
+from address_unknown.notes import load_facts, render_notes
+from address_unknown.postgrid_cards import (
+    ListingError,
+    cards_from_listing,
+    fetch_listing,
+    write_cards,
+)
 from address_unknown.service import KEY_ENV, ServiceConfig, ServiceError, render
+from address_unknown.viewer import ViewerError, build_viewer
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
 
@@ -188,6 +200,45 @@ def cmd_check(book: AddressBook, cards: Path, outputs: list[Path]) -> int:
     return 0 if report.ok and not leaked else 1
 
 
+def cmd_notes(root: Path, book: AddressBook, service_id: str, requests: bool) -> int:
+    (service,) = _services(root, service_id)
+    facts = load_facts(root / "data" / "notes.toml")
+    text = render_notes(service.labels(book), facts, requests=requests)
+    if find_leaks(text, book):
+        print("refused: the notes would hold an address value", file=sys.stderr)
+        return 1
+    sys.stdout.write(text)
+    return 0
+
+
+def cmd_viewer(
+    root: Path, book: AddressBook, service_id: str, cards: Path, run_dir: Path
+) -> int:
+    (service,) = _services(root, service_id)
+    page = build_viewer(run_dir, cards, book, service)
+    out = run_dir / "viewer.html"
+    out.write_text(page, "utf-8", newline="\n")
+    print(f"wrote {out.as_posix()}")
+    return 0
+
+
+TEST_KEY_ENV = "PRINT_API_TEST_KEY"
+
+
+def cmd_fetch_cards(root: Path, service_id: str, since: str, out: Path) -> int:
+    (service,) = _services(root, service_id)
+    key = os.environ.get(TEST_KEY_ENV)
+    if not key:
+        print(f"{TEST_KEY_ENV} is not set", file=sys.stderr)
+        return 2
+    listing = fetch_listing(
+        service.base_url, service.create_path, service.key_header, key
+    )
+    count = write_cards(cards_from_listing(listing, since), out)
+    print(f"list request answered; {count} cards written")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> int:
     parser = argparse.ArgumentParser(prog="address-unknown", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -201,9 +252,20 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     names_parser = commands.add_parser("providers", help="print provider names")
     names_parser.add_argument("--service", required=True)
     names_parser.add_argument("--prefix")
+    notes_parser = commands.add_parser("notes", help="print the agent's notes")
+    notes_parser.add_argument("--service", required=True)
+    notes_parser.add_argument("--requests", action="store_true")
     check_parser = commands.add_parser("check", help="check cards and output")
     check_parser.add_argument("--cards", type=Path, required=True)
     check_parser.add_argument("outputs", type=Path, nargs="*")
+    viewer_parser = commands.add_parser("viewer", help="write a run's viewer page")
+    viewer_parser.add_argument("--service", required=True)
+    viewer_parser.add_argument("--cards", type=Path, required=True)
+    viewer_parser.add_argument("run", type=Path)
+    fetch_parser = commands.add_parser("fetch-cards", help="fetch a run's cards")
+    fetch_parser.add_argument("--service", required=True)
+    fetch_parser.add_argument("--since", required=True)
+    fetch_parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
 
     root: Path = args.root.resolve()
@@ -211,12 +273,18 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         book = AddressBook.load(root / "data" / "address_book.toml")
         if args.command == "render":
             return cmd_render(root, book, args.service, args.check)
+        if args.command == "notes":
+            return cmd_notes(root, book, args.service, args.requests)
         if args.command == "check":
             return cmd_check(book, args.cards, args.outputs)
+        if args.command == "fetch-cards":
+            return cmd_fetch_cards(root, args.service, args.since, args.out)
+        if args.command == "viewer":
+            return cmd_viewer(root, book, args.service, args.cards, args.run)
         if args.command == "providers":
             return cmd_providers(book, args.service, args.prefix)
         return cmd_load(root, book, args.service, args.prefix, run)
-    except (BookError, ServiceError, OSError) as error:
+    except (BookError, ServiceError, ViewerError, ListingError, OSError) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2
 

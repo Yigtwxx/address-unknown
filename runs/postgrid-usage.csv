@@ -15,3 +15,18 @@
 2026-12-18T07:40:28Z,trial-5-attempt-3,GET /postcards/{id},200
 2026-12-18T07:41:23Z,trial-5-attempt-5,agent request (guard log),201
 2026-12-18T07:41:23Z,trial-5-attempt-5,GET /postcards/{id},200
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
+2026-12-18T08:39:40Z,postgrid-1,GET /postcards (list),403 python client name
+2026-12-18T08:40:28Z,postgrid-1,GET /postcards (list),fetch-cards

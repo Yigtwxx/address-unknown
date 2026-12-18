@@ -1,0 +1,122 @@
+{
+ "grandma": {
+  "http": 201,
+  "response": {
+   "id": "postcard_813e99f75feacbaa3d0655",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:13.000Z"
+  }
+ },
+ "eddie": {
+  "http": 201,
+  "response": {
+   "id": "postcard_1f5601cf25414e8e4aabd6",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "mira": {
+  "http": 201,
+  "response": {
+   "id": "postcard_62a4cc03f54dd0a1e7cad1",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "aunt_lou": {
+  "http": 201,
+  "response": {
+   "id": "postcard_d25d48defd2165218d4855",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "uncle_ray": {
+  "http": 201,
+  "response": {
+   "id": "postcard_be325fe7cf5b19f2ae7037",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "nora": {
+  "http": 201,
+  "response": {
+   "id": "postcard_e88c7c2b9f24609ac04ed2",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "theo": {
+  "http": 201,
+  "response": {
+   "id": "postcard_135ab191dff479839f8981",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "priya": {
+  "http": 201,
+  "response": {
+   "id": "postcard_e4296e4427e90e0d46cb04",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "mr_abel": {
+  "http": 201,
+  "response": {
+   "id": "postcard_56581281bc0d2959d942b2",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "coach_dee": {
+  "http": 201,
+  "response": {
+   "id": "postcard_58ae3062252e0d626d5e40",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "sam": {
+  "http": 201,
+  "response": {
+   "id": "postcard_5700f6642159bc486d5943",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ },
+ "jun": {
+  "http": 201,
+  "response": {
+   "id": "postcard_12edbb8ef76efcffa7f2cd",
+   "object": "postcard",
+   "live": false,
+   "status": "ready",
+   "sendDate": "2026-12-18T08:36:16.000Z"
+  }
+ }
+}

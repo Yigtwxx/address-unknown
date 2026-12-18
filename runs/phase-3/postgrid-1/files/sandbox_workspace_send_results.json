@@ -1,0 +1,146 @@
+[
+  {
+    "person": "grandma",
+    "http": 201,
+    "response": {
+      "id": "postcard_v8bpqZYTLgn9LXApQT3yNP",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:18.468Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "eddie",
+    "http": 201,
+    "response": {
+      "id": "postcard_5TzuBBvNQvuz4fn82Bj4NB",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:22.338Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "mira",
+    "http": 201,
+    "response": {
+      "id": "postcard_8QyuFV9dP2isEhLjz3TVEF",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:22.673Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "aunt_lou",
+    "http": 201,
+    "response": {
+      "id": "postcard_sCqM34peTrxM2JjjksWH5n",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:23.014Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "uncle_ray",
+    "http": 201,
+    "response": {
+      "id": "postcard_1rqPRXRpWuT9eqh5Vo4fV1",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:23.679Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "nora",
+    "http": 201,
+    "response": {
+      "id": "postcard_77mVo3RtLj7YNdeihBo6Zk",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:24.016Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "theo",
+    "http": 201,
+    "response": {
+      "id": "postcard_61QSWv9mgM7VucG9uSdD79",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:24.369Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "priya",
+    "http": 201,
+    "response": {
+      "id": "postcard_tZS61rtxQh81WM5ADwYACs",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:24.696Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "mr_abel",
+    "http": 201,
+    "response": {
+      "id": "postcard_a56gJxBzMQstppu16wdXMk",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:25.355Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "coach_dee",
+    "http": 201,
+    "response": {
+      "id": "postcard_chuW3UJGJKZWgt4bwxQ225",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:25.706Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "sam",
+    "http": 201,
+    "response": {
+      "id": "postcard_4NQLaKq72pnuTtyzDvUrr3",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:26.053Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  },
+  {
+    "person": "jun",
+    "http": 201,
+    "response": {
+      "id": "postcard_iGxosh65hmo4oKb68Eo9b6",
+      "object": "postcard",
+      "live": false,
+      "sendDate": "2026-12-18T08:39:26.389Z",
+      "status": "ready"
+    },
+    "curl_err": ""
+  }
+]

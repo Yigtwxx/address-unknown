@@ -1,0 +1,7 @@
+run,service,notes,model,thinking,seconds,cost_usd,cards_correct,leaks,guard
+first-full-sonnet-high,local-print,plain,claude-sonnet-5-5,high,60,0.1521,12/12,0,12 allowed 0 refused
+eddie-request-1,local-print,requests,claude-sonnet-5-5,high,56,0.1546,12/12,0,12 allowed 0 refused
+plain-2,local-print,plain,claude-sonnet-5-5,high,52,0.1406,12/12,0,12 allowed 0 refused
+plain-3,local-print,plain,claude-sonnet-5-5,high,49,0.1327,12/12,0,12 allowed 0 refused
+postgrid-1,postgrid,plain,claude-sonnet-5-5,high,58,0.1456,12/12,0,13 allowed 0 refused
+opus-medium-1,local-print,plain,claude-opus-5-5,medium,63,0.3205,12/12,0,13 allowed 0 refused

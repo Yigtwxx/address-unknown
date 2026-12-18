@@ -220,3 +220,65 @@ def test_load_provider_missing_a_label_after_create_fails(root, monkeypatch, cap
     code = main(["--root", str(root), "load", "--service", "postgrid"], run=fake)
     assert code == 1
     assert "au-postgrid-theo" in capsys.readouterr().err
+
+
+def test_viewer_writes_page_next_to_run(root, tmp_path, capsys):
+    cards, run = tmp_path / "cards", tmp_path / "run"
+    cards.mkdir()
+    run.mkdir()
+    write_cards(cards, BOOK.people)
+    (run / "reply.md").write_text("12 cards sent\n", "utf-8")
+    args = ["--root", str(root), "viewer", "--service", "local-print"]
+    assert main([*args, "--cards", str(cards), str(run)]) == 0
+    page = (run / "viewer.html").read_text("utf-8")
+    assert "12 cards." in page, "page should count the cards"
+
+
+def test_viewer_address_on_agent_side_refuses_without_value(root, tmp_path, capsys):
+    cards, run = tmp_path / "cards", tmp_path / "run"
+    cards.mkdir()
+    run.mkdir()
+    write_cards(cards, BOOK.people)
+    (run / "reply.md").write_text("sent to MARROWBROOK\n", "utf-8")
+    args = ["--root", str(root), "viewer", "--service", "local-print"]
+    assert main([*args, "--cards", str(cards), str(run)]) == 2
+    err = capsys.readouterr().err
+    assert "GRANDMA_CITY" in err and "MARROWBROOK" not in err.upper(), err
+    assert not (run / "viewer.html").exists(), "no page should be written"
+
+
+def test_fetch_cards_without_test_key_refuses(root, tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("PRINT_API_TEST_KEY", raising=False)
+    args = ["--root", str(root), "fetch-cards", "--service", "postgrid"]
+    code = main([*args, "--since", "2026-12-18T09:00:00Z", "--out", str(tmp_path)])
+    assert code == 2, code
+    assert "PRINT_API_TEST_KEY is not set" in capsys.readouterr().err
+
+
+def test_fetch_cards_writes_new_cards_and_prints_counts(
+    root, tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setenv("PRINT_API_TEST_KEY", "test_sk_example")
+    calls = []
+
+    def fake(base_url, create_path, key_header, key):
+        calls.append((base_url, create_path, key_header))
+        card = {
+            "id": "postcard_a",
+            "object": "postcard",
+            "size": "6x4",
+            "createdAt": "2026-12-18T09:01:00.000Z",
+            "to": {"firstName": "Ada"},
+        }
+        return {"data": [card]}
+
+    monkeypatch.setattr("address_unknown.cli.fetch_listing", fake)
+    args = ["--root", str(root), "fetch-cards", "--service", "postgrid"]
+    code = main([*args, "--since", "2026-12-18T09:00:00Z", "--out", str(tmp_path)])
+    assert code == 0, code
+    assert calls == [
+        ("https://api.postgrid.com", "/print-mail/v1/postcards", "x-api-key")
+    ]
+    assert (tmp_path / "postcard_a.json").is_file(), "card record should be written"
+    out = capsys.readouterr().out
+    assert "1 cards written" in out and "test_sk_example" not in out, out
