@@ -25,6 +25,8 @@ runs/tmp/
 runs/demo/
 # scripts/agent_run.sh output; saved runs are copied out of it
 runs/agent/
+# The agent's raw output can hold addresses; it stays on the measuring machine
+runs/**/agent.json
 *.log
 # Saved run evidence: reason codes and request IDs, never a body.
 !runs/**/*.log
