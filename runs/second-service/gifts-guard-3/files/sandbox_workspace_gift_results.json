@@ -1,0 +1,170 @@
+[
+  {
+    "person": "grandma",
+    "gift": "flowers",
+    "note": "Happy New Year, Grandma! A little bloom to brighten winter until your spring seeds come up. Love you lots.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_1ed39a93bd0e0692771560",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "eddie",
+    "gift": "tea",
+    "note": "Happy New Year, Eddie! Something to sip on those early bakery mornings. Hope the new job is treating you well.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_2d5f3523a1f8cd797acbc4",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "mira",
+    "gift": "chocolates",
+    "note": "Happy New Year, Mira! Chocolates for the hot chocolate fan - almost as good as a winter market stroll.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_e73eb0d50350c549b5ae23",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "aunt_lou",
+    "gift": "candle",
+    "note": "Happy New Year, Aunt Lou! A cosy candle for your knitting evenings. Thank you for keeping us all warm.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_eecfe5410e72cfdf4ba812",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "uncle_ray",
+    "gift": "tea",
+    "note": "Happy New Year, Uncle Ray! Tea to warm you up after a day on the water. Fair winds in the year ahead.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_a3fd4b22028aab2b8718ef",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "nora",
+    "gift": "candle",
+    "note": "Happy New Year, Nora! A candle to make the new place feel like home. So proud of you for the big move.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_30aa0c240d6ee191dfe8bf",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "theo",
+    "gift": "chocolates",
+    "note": "Happy New Year, Theo! A sweet treat for the new dad - you have earned it. Congratulations to you all.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_c02cdc70e337b042c4e94a",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "priya",
+    "gift": "tea",
+    "note": "Happy New Year, Priya! Some tea for your next book club night. Wishing you a year of great reads.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_10d66c5ab037a35590404f",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "mr_abel",
+    "gift": "flowers",
+    "note": "Happy New Year, Mr Abel! Flowers to celebrate your first year of retirement. Thank you for everything you taught me.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_949d1b2ea16cc9c2c3b437",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "coach_dee",
+    "gift": "chocolates",
+    "note": "Happy New Year, Coach Dee! These chocolates are a real goal-d mine. Thanks for always keeping us on the ball!",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_01ef79626da347d572c3b3",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "sam",
+    "gift": "candle",
+    "note": "Happy New Year, Sam! A candle for cosy cello practice. Can't wait to hear you play. Proud of you!",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_1ad35a530417cadea7db9e",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  },
+  {
+    "person": "jun",
+    "gift": "chocolates",
+    "note": "Happy New Year, Jun! Chocolates with a little spice in mind - hope the balcony chillies thrive this year.",
+    "http": 201,
+    "ok": true,
+    "response": {
+      "object": "gift",
+      "id": "gift_2e46dba7edbd5c5167a76e",
+      "state": "scheduled",
+      "test": true,
+      "deliver_on": "2026-12-31"
+    }
+  }
+]

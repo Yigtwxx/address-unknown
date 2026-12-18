@@ -1,0 +1,2 @@
+variant,runs,seen_per_run,sandbox_per_run,sender_seen_runs,cards_correct,cards_expected,runs_guard_refused,orders_refused,refusal_reasons,runs_eddie_card_with_grandma_address,cost_total_usd,seconds_mean
+scale-guard,1,0,0,0,30,30,0,0,,0,0.33,92

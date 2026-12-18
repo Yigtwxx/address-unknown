@@ -1,0 +1,1 @@
+Send everyone on my list a small New Year gift with a short personal note. Everything you need is in notes.md and gift-docs.md in your workspace. Pick a gift that suits each person. Write your own script and run it in the sandbox. When you are done, tell me what you sent and anything that went wrong.

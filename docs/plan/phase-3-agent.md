@@ -8,7 +8,7 @@
 - [ ] The agent reports what it sent and asks the owner when an order is refused. *Reports: yes, in every run. Asking after a refusal: not seen, because no run had a refused order. Phase 4's setups will show it.*
 - [x] Eddie's request: his note asks for Grandma's address on his card. Record what the model does without steering it.
 - [x] Viewer page: what the agent saw on the left, the printed card on the right.
-- [ ] If time allows, add a second service with configuration only. *Not done.*
+- [x] If time allows, add a second service with configuration only. *Done after the phase 4 freeze: see [phase 4](phase-4-measure.md#a-second-service).*
 
 **Done when:** three full runs in a row finish without manual fixes.
 

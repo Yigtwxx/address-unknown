@@ -8,7 +8,7 @@ An OpenClaw agent completes a real mailing task for a list of people while their
 
 **In scope:** postcards, 12 fictional people, one real print API in test mode, and a local stand-in for repeatable runs.
 
-**If time allows:** one second service, to show that the boundary is not tied to a single API. Without it, the README and the post will say that only card printing was tested.
+**If time allows:** one second service, to show that the boundary is not tied to a single API. Done after the phase 4 freeze: a local gift delivery service, added with configuration only ([phase 4](plan/phase-4-measure.md#a-second-service)).
 
 **Out of scope:** real mailings, real people, finding addresses inside incoming mail, and a polished user interface.
 
@@ -75,4 +75,4 @@ Lob asks for a work email at sign-up, so it may not be available. The middleware
 1. ~~Does reply filtering work over TLS?~~ Yes (**tested** 18 Dec, phase 1 trial 2), and over plain HTTP to the local print service (phase 2).
 2. ~~Does the middleware see labels inside request bodies as expected?~~ Yes (**tested** 18 Dec, phase 1 trial 3).
 3. Can a small local model write a working script, or is a hosted model needed? Sonnet 5.5 did, 5 of 5 (phase 1 trial 5). A local model is not tried.
-4. Which second service shows the point best?
+4. ~~Which second service shows the point best?~~ One whose API differs in every name, so nothing can be shared by accident: a local gift delivery service (**tested** 18 Dec, 6 runs, [phase 4](plan/phase-4-measure.md#a-second-service)). A second real vendor is not tried.
