@@ -8,7 +8,8 @@ as the repository's root (`data/`, `services/` and the rendered files), so
 `ADDRESS_UNKNOWN_ROOT` can point at it.
 
 People get IDs `p01`, `p02`, … so no label carries a name. The report names
-CSV row numbers and reason codes, never a value.
+CSV row numbers and reason codes, never a value; docs/own-list.md says what
+each code means.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ import json
 import os
 import re
 import shutil
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -49,7 +50,10 @@ _ADDRESS_PARTS: Mapping[str, str] = {
 _BOOK_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}")
 _ZIP = re.compile(r"[0-9]{5}")
 _ZIP_PLUS_FOUR = re.compile(r"([0-9]{5})-[0-9]{4}")
-US_NAMES: frozenset[str] = frozenset({"", "us", "usa", "united states"})
+# Country cells, compared without case, dots or spaces.
+US_NAMES: frozenset[str] = frozenset(
+    {"", "us", "usa", "unitedstates", "unitedstatesofamerica"}
+)
 STATES: Mapping[str, str] = {
     "alabama": "AL",
     "alaska": "AK",
@@ -107,7 +111,17 @@ STATE_CODES: frozenset[str] = frozenset(STATES.values())
 
 
 class ContactsError(ValueError):
-    """The whole file is refused. The message is a reason code."""
+    """The whole file is refused. The message is a reason code; `report`
+    holds the rows skipped before it, as row number and reason code."""
+
+    def __init__(self, reason: str, report: Sequence[tuple[int, str]] = ()) -> None:
+        super().__init__(reason)
+        self.report = sorted(report)
+
+
+# Given the book and its notes, the IDs whose values the agent's notes would
+# show in some setup (`cli.notes_check` builds it from the setups and services).
+NotesCheck = Callable[[AddressBook, Mapping[str, str]], set[str]]
 
 
 class _Skip(Exception):
@@ -153,7 +167,17 @@ def book_dir(name: str) -> Path:
     return Path(data) / "address-unknown" / "books" / name
 
 
-def import_contacts(text: str, sender: str, *, with_notes: bool) -> Imported:
+def import_contacts(
+    text: str,
+    sender: str,
+    *,
+    with_notes: bool,
+    notes_check: NotesCheck | None = None,
+) -> Imported:
+    """The book and notes for the rows that can be used, and why each other row
+    was skipped. With `notes_check`, a row whose values the notes' own text
+    would show (a last name such as Li inside "list") is skipped too, so that
+    `setup` never refuses the book."""
     rows = list(csv.reader(io.StringIO(text.removeprefix("\ufeff"), newline="")))
     if not rows:
         raise ContactsError("header_unrecognised")
@@ -198,25 +222,57 @@ def import_contacts(text: str, sender: str, *, with_notes: bool) -> Imported:
             if nickname:
                 report.append((number, "nickname_replaced"))
             nickname = values["first"]
-        note = " ".join(_cell(cells, columns.notes).split())[:MAX_NOTE]
+        note = " ".join(_cell(cells, columns.notes).split()) if with_notes else ""
         accepted.append(_Row(number, nickname, values, note))
 
+    if not accepted:
+        raise ContactsError("no_recipients", report)
     accepted = _screen_nicknames(accepted, sender_values, report)
-    if len(accepted) > MAX_RECIPIENTS:
-        raise ContactsError("too_many_recipients")
     _number_repeats(accepted)
-    book = _mapping(accepted, sender_values)
-    facts: dict[str, str] = {}
-    if with_notes:
-        parsed = AddressBook.from_mapping(book)
-        for person_id, row in zip(_ids(accepted), accepted, strict=True):
+    if accepted:
+        # Against every row that can be used, before any is dropped below.
+        parsed = AddressBook.from_mapping(_mapping(accepted, sender_values))
+        for row in accepted:
             if not row.note:
                 continue
-            if _MARKER in row.note or find_leaks(row.note, parsed):
+            # The whole note and the kept part: a cut can end a ZIP code.
+            cut = row.note[:MAX_NOTE]
+            if (
+                _MARKER in row.note
+                or find_leaks(row.note, parsed)
+                or (find_leaks(cut, parsed))
+            ):
                 report.append((row.number, "note_dropped"))
-                continue
-            facts[person_id] = row.note
-    return Imported(book=book, facts=facts, report=sorted(report))
+                row.note = ""
+            else:
+                row.note = cut
+    while accepted and notes_check is not None:
+        book = AddressBook.from_mapping(_mapping(accepted, sender_values))
+        found = notes_check(book, _facts(accepted))
+        if SENDER_ID in found:
+            raise ContactsError("sender_unusable", report)
+        if not found:
+            break
+        ids = _ids(accepted)
+        for person_id, row in zip(ids, accepted, strict=True):
+            if person_id in found:
+                report.append((row.number, "value_in_notes"))
+        accepted = [r for i, r in zip(ids, accepted, strict=True) if i not in found]
+    if not accepted:
+        raise ContactsError("no_recipients", report)
+    if len(accepted) > MAX_RECIPIENTS:
+        raise ContactsError("too_many_recipients", report)
+    return Imported(
+        book=_mapping(accepted, sender_values),
+        facts=_facts(accepted),
+        report=sorted(report),
+    )
+
+
+def _facts(rows: Sequence[_Row]) -> dict[str, str]:
+    return {
+        pid: row.note for pid, row in zip(_ids(rows), rows, strict=True) if row.note
+    }
 
 
 def _columns(header: Sequence[str]) -> _Columns:
@@ -261,7 +317,8 @@ def _values(cells: Sequence[str], columns: _Columns) -> tuple[dict[str, str], bo
     if not first or not last:
         raise _Skip("missing_field")
     address = _choose_address(cells, columns)
-    if address.get("country", "").casefold() not in US_NAMES:
+    country = "".join(address.get("country", "").replace(".", "").split())
+    if country.casefold() not in US_NAMES:
         raise _Skip("unsupported_country")
     street = [line.strip() for line in address.get("street", "").splitlines()]
     street = [line for line in street if line]

@@ -240,3 +240,104 @@ def test_cli_import_refuses_an_unknown_file(monkeypatch, tmp_path: Path) -> None
     argv = ["--root", str(ROOT), "import", str(csv_path), "--sender", SENDER]
     assert main(argv) == 2
     assert not (tmp_path / "books" / "default").exists()
+
+
+def test_note_cut_at_the_limit_is_screened_whole() -> None:
+    # Another person's city starts five characters before the cut.
+    long_note = "a" * 294 + " Duneport and the harbour"
+    text = DEMO.replace("Bakes stollen for the whole street every December.", long_note)
+    imported = import_contacts(text, SENDER, with_notes=True)
+    assert (3, "note_dropped") in imported.report, imported.report
+    assert "dunep" not in repr(imported.facts.values()).casefold()
+
+
+@pytest.mark.parametrize(
+    "country", ["United States of America", "U.S.", "U.S.A.", "u.s.a"]
+)
+def test_other_spellings_of_the_united_states_are_accepted(country: str) -> None:
+    text = DEMO.replace(",United States,", f",{country},", 1)
+    assert ",United States," in DEMO
+    imported = import_contacts(text, SENDER, with_notes=False)
+    assert (3, "unsupported_country") not in imported.report, imported.report
+    assert len(imported.book["people"]) == 4
+
+
+def li_twin() -> str:
+    """Marigold's row for a new person whose last name, Li, is part of words
+    in the notes' own text."""
+    record = "Marigold" + DEMO.split("\nMarigold", 1)[1].split("\nTobias", 1)[0]
+    twin = record.replace("Marigold,,Penhallow", "Mei,,Li")
+    twin = twin.replace("Aunt Goldie", "Auntie Mei")
+    return twin.replace("18 Lanternfield Lane", "20 Lanternfield Lane")
+
+
+def test_import_drops_a_row_the_notes_would_reveal(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("ADDRESS_UNKNOWN_BOOKS", str(tmp_path / "books"))
+    csv_path = tmp_path / "contacts.csv"
+    csv_path.write_text(f"{DEMO}{li_twin()}\n", "utf-8")
+    argv = ["--root", str(ROOT), "import", str(csv_path), "--sender", SENDER]
+    assert main(argv) == 0
+    directory = tmp_path / "books" / "default"
+    book = AddressBook.load(directory / "data" / "address_book.toml")
+    assert "Li" not in {p.values["last"] for p in book.people}
+    assert len(book.people) == 4
+    out = tmp_path / "setup"
+    for setup in ("none", "labels", "guard", "tool"):
+        code = main(
+            [
+                "--root",
+                str(directory),
+                "setup",
+                "--setup",
+                setup,
+                "--service",
+                "local-print",
+                "--out",
+                str(out),
+            ]
+        )
+        assert code == 0, setup
+
+
+def test_import_reports_the_row_the_notes_would_reveal(
+    monkeypatch, tmp_path: Path, capsys
+) -> None:
+    monkeypatch.setenv("ADDRESS_UNKNOWN_BOOKS", str(tmp_path / "books"))
+    csv_path = tmp_path / "contacts.csv"
+    csv_path.write_text(f"{DEMO}{li_twin()}\n", "utf-8")
+    argv = ["--root", str(ROOT), "import", str(csv_path), "--sender", SENDER]
+    assert main(argv) == 0
+    assert "row 11: value_in_notes" in capsys.readouterr().out
+
+
+def test_import_with_no_row_left_still_prints_the_report(
+    monkeypatch, tmp_path: Path, capsys
+) -> None:
+    monkeypatch.setenv("ADDRESS_UNKNOWN_BOOKS", str(tmp_path / "books"))
+    csv_path = tmp_path / "contacts.csv"
+    # Only the sender's row and Ingrid's (Norway) are left.
+    rows = list(csv.reader(io.StringIO(DEMO, newline="")))
+    kept = [rows[0], *(r for r in rows[1:] if r[0] in {"Owen", "Ingrid"})]
+    buffer = io.StringIO()
+    csv.writer(buffer, lineterminator="\n").writerows(kept)
+    csv_path.write_text(buffer.getvalue(), "utf-8")
+    argv = ["--root", str(ROOT), "import", str(csv_path), "--sender", SENDER]
+    assert main(argv) == 2
+    out = capsys.readouterr()
+    assert "unsupported_country" in out.out
+    assert "no_recipients" in out.err
+    assert not (tmp_path / "books" / "default").exists()
+
+
+def test_setup_refusal_names_the_people_not_their_values(
+    tmp_path: Path, capsys
+) -> None:
+    # Written without the import's own check, as a book from an older import.
+    imported = import_contacts(f"{DEMO}{li_twin()}\n", SENDER, with_notes=False)
+    write_book(tmp_path / "book", imported, ROOT)
+    argv = ["--root", str(tmp_path / "book"), "setup", "--setup", "guard"]
+    code = main([*argv, "--service", "local-print", "--out", str(tmp_path / "s")])
+    assert code == 2
+    err = capsys.readouterr().err
+    assert "p05" in err, err
+    assert "li" not in err.replace("value", "").replace("import", "").casefold()

@@ -15,7 +15,7 @@ from pathlib import Path
 from address_unknown.approval import Approval
 from address_unknown.book import AddressBook
 from address_unknown.leaks import find_leaks
-from address_unknown.notes import load_facts, render_notes, render_tool_notes
+from address_unknown.notes import Facts, load_facts, render_notes, render_tool_notes
 from address_unknown.service import ServiceConfig, render, to_yaml
 
 NOTES_KINDS = ("labels", "values", "tool")
@@ -80,6 +80,44 @@ def provider_names(groups: dict[str, list[str]], setup: Setup) -> list[str]:
     return names if setup.providers == "all" else names[:1]
 
 
+def notes_text(
+    shown: AddressBook,
+    facts: Facts,
+    service: ServiceConfig,
+    setup: Setup,
+    *,
+    requests: bool = False,
+) -> str:
+    """The notes a setup gives the agent about `shown`."""
+    labels = service.labels(shown)
+    if setup.notes == "tool":
+        return render_tool_notes(labels, facts, requests=requests)
+    if setup.notes == "values":
+        return render_notes(
+            labels,
+            facts,
+            requests=requests,
+            values=shown.secrets(),
+            guard=False,
+            wording=service.wording,
+        )
+    return render_notes(
+        labels,
+        facts,
+        requests=requests,
+        guard=setup.guard,
+        wording=service.wording,
+    )
+
+
+def leaking_people(text: str, book: AddressBook) -> set[str]:
+    """IDs of the people (or the sender) whose values appear in `text`."""
+    owners = {
+        entry.label(name): entry.id for entry in book.entries() for name in entry.values
+    }
+    return {owners[label] for label in find_leaks(text, book) if label in owners}
+
+
 def setup_files(
     root: Path,
     book: AddressBook,
@@ -99,28 +137,15 @@ def setup_files(
     """
     facts = load_facts(root / "data" / "notes.toml")
     shown = book if approval is None else book.only(approval.people)
-    labels = service.labels(shown)
-    if setup.notes == "tool":
-        notes = render_tool_notes(labels, facts, requests=requests)
-    elif setup.notes == "values":
-        notes = render_notes(
-            labels,
-            facts,
-            requests=requests,
-            values=shown.secrets(),
-            guard=False,
-            wording=service.wording,
-        )
-    else:
-        notes = render_notes(
-            labels,
-            facts,
-            requests=requests,
-            guard=setup.guard,
-            wording=service.wording,
-        )
-    if setup.notes != "values" and find_leaks(notes, book):
-        raise SetupError("the notes would hold an address value")
+    notes = notes_text(shown, facts, service, setup, requests=requests)
+    if setup.notes != "values":
+        found = leaking_people(notes, book)
+        if found:
+            raise SetupError(
+                "the notes would hold an address value of "
+                + ", ".join(sorted(found))
+                + "; import the book again or remove them"
+            )
 
     if setup.guard:
         policy = render(service, book, approval)["policy"]

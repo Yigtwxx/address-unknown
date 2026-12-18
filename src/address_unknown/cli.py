@@ -54,6 +54,7 @@ from address_unknown.approval import (
 from address_unknown.book import AddressBook, BookError
 from address_unknown.contacts import (
     ContactsError,
+    NotesCheck,
     book_dir,
     import_contacts,
     remove_book_parts,
@@ -63,7 +64,7 @@ from address_unknown.evidence import EvidenceError, rescore_run
 from address_unknown.leaks import check_cards, find_leaks
 from address_unknown.ledger import Ledger, ledger_dir
 from address_unknown.measure import score_run, summarise, to_csv, to_markdown
-from address_unknown.notes import load_facts, render_notes
+from address_unknown.notes import Facts, load_facts, render_notes
 from address_unknown.owned import forget_owned, owned_path, read_owned, record_owned
 from address_unknown.postgrid_cards import (
     ListingError,
@@ -73,7 +74,13 @@ from address_unknown.postgrid_cards import (
 )
 from address_unknown.scan import forbidden_values, scan_paths
 from address_unknown.service import KEY_ENV, ServiceConfig, ServiceError, render
-from address_unknown.setups import SetupError, load_setups, setup_files
+from address_unknown.setups import (
+    SetupError,
+    leaking_people,
+    load_setups,
+    notes_text,
+    setup_files,
+)
 from address_unknown.viewer import ViewerError, build_viewer
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
@@ -434,6 +441,27 @@ def cmd_score(root: Path, book: AddressBook, args: argparse.Namespace) -> int:
     return 0
 
 
+def notes_check(root: Path) -> NotesCheck:
+    """IDs whose values the notes of any setup and service would show, as
+    `setup` checks them, so that an imported book always sets up."""
+    setups = load_setups(root / "data" / "setups.toml")
+    services = _services(root, None)
+
+    def check(book: AddressBook, facts: Mapping[str, str]) -> set[str]:
+        found: set[str] = set()
+        notes = Facts(facts=dict(facts), requests={})
+        for service in services:
+            for setup in setups.values():
+                if setup.notes == "values":
+                    continue
+                for requests in (False, True):
+                    text = notes_text(book, notes, service, setup, requests=requests)
+                    found |= leaking_people(text, book)
+        return found
+
+    return check
+
+
 def cmd_import(
     root: Path, csv_path: Path, sender: str, name: str, notes: bool, force: bool
 ) -> int:
@@ -444,7 +472,14 @@ def cmd_import(
         )
         return 2
     text = csv_path.read_bytes().decode("utf-8-sig")
-    imported = import_contacts(text, sender, with_notes=notes)
+    try:
+        imported = import_contacts(
+            text, sender, with_notes=notes, notes_check=notes_check(root)
+        )
+    except ContactsError as error:
+        for number, reason in error.report:
+            print(f"row {number}: {reason}")
+        raise
     if force:
         # The old approval named people by ID; after a new import the IDs may
         # belong to someone else, so it goes too. Saved runs stay.
