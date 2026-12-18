@@ -7,15 +7,17 @@
 #   bash scripts/setup.sh --check      check only; change nothing
 #   bash scripts/setup.sh --uninstall  remove what this script added
 #
-# Safe to run again: a step that is already done is skipped, so after WSL
-# restarts (it rewrites /etc/hosts) one more run puts things back.
+# Safe to run again: a step that is already done is skipped. Nothing needs to
+# be run again after WSL restarts: WSL rewrites /etc/hosts then, and a small
+# boot unit puts this project's line back.
 #
 # Downloads: OpenShell 0.1.12, Node and, when the system has none, uv are
 # pinned by SHA-256; OpenClaw and its OpenShell plugin by exact npm version
 # (npm checks the registry's own hash).
-# sudo is used for three things only, each announced first: installing the
+# sudo is used for four things only, each announced first: installing the
 # OpenShell package, keeping your user services running without a terminal
-# (linger), and one /etc/hosts line.
+# (linger), one /etc/hosts line, and the boot unit that adds that line again
+# after WSL restarts (/etc/systemd/system/address-unknown-hosts.service).
 #
 # Your own OpenClaw is not touched. This project runs its own pinned copy from
 # ~/.local/share/address-unknown with the OpenClaw profile "address-unknown"
@@ -47,6 +49,8 @@ UV_SHA256=04f8b82f5d47f0512dcd32c67a4a6f16a0ea27c81537c338fd0ad6b23cebe829
 OPENSHELL_PLUGIN="@openclaw/openshell-sandbox@$AU_OPENCLAW_VERSION"
 GATEWAY_ENDPOINT=https://127.0.0.1:17670
 HOSTS_LINE="127.0.0.1 host.openshell.internal"
+HOSTS_UNIT_NAME=address-unknown-hosts.service
+HOSTS_UNIT="/etc/systemd/system/$HOSTS_UNIT_NAME"
 SANDBOX_IMAGE=address-unknown-sandbox:0.1
 GUARD_IMAGE=address-unknown-guard:0.1
 UNITS="$HOME/.config/systemd/user"
@@ -82,6 +86,25 @@ download() {
   curl -fsSL --retry 3 -o "$3" "$1" || fail "download failed: $1"
   echo "$2  $3" | sha256sum -c --quiet - >/dev/null 2>&1 \
     || fail "checksum mismatch for $1" "expected sha256 $2; the file was not used"
+}
+
+# The boot unit: WSL writes a new /etc/hosts each time it starts, so the line
+# goes back in before user services (the gateway among them) start.
+write_hosts_unit() {
+  cat > "$1" <<UNIT
+[Unit]
+Description=Address Unknown: add '$HOSTS_LINE' to /etc/hosts, which WSL rewrites at start
+After=local-fs.target
+Before=systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'grep -qxF "$HOSTS_LINE" /etc/hosts || echo "$HOSTS_LINE" >> /etc/hosts'
+
+[Install]
+WantedBy=multi-user.target
+UNIT
 }
 
 # ---------------------------------------------------------------- uninstall
@@ -137,6 +160,11 @@ if [ "$MODE" = uninstall ]; then
   ok "removed this project's Node, OpenClaw and its profile ($OC_STATE)"
   if [ -d "$AU_HOME/books" ]; then
     note "your imported books are kept in $AU_HOME/books; delete them yourself"
+  fi
+  if [ -f "$HOSTS_UNIT" ]; then
+    as_root "remove the boot unit that adds the hosts line ($HOSTS_UNIT)" \
+      sh -c "systemctl disable --now $HOSTS_UNIT_NAME >/dev/null 2>&1; rm -f '$HOSTS_UNIT'; systemctl daemon-reload"
+    ok "boot unit $HOSTS_UNIT_NAME removed"
   fi
   section "Kept, because other things may use them. To remove them too:"
   note "OpenShell:       sudo apt-get remove openshell"
@@ -219,15 +247,27 @@ else
   ok "linger on"
 fi
 
+write_hosts_unit "$TMP/hosts.service"
+if cmp -s "$TMP/hosts.service" "$HOSTS_UNIT" \
+  && [ "$(systemctl is-enabled "$HOSTS_UNIT_NAME" 2>/dev/null)" = enabled ]; then
+  ok "boot unit $HOSTS_UNIT_NAME: the hosts line comes back after WSL restarts"
+elif [ "$MODE" = check ]; then
+  todo "no boot unit $HOSTS_UNIT_NAME: WSL rewrites /etc/hosts when it restarts"
+else
+  chmod 644 "$TMP/hosts.service"
+  as_root "install a boot unit that adds '$HOSTS_LINE' to /etc/hosts whenever WSL starts" \
+    sh -c "install -m 644 '$TMP/hosts.service' '$HOSTS_UNIT' && systemctl daemon-reload \
+      && systemctl enable $HOSTS_UNIT_NAME >/dev/null 2>&1 && systemctl restart $HOSTS_UNIT_NAME"
+  ok "boot unit $HOSTS_UNIT_NAME installed and run"
+fi
 if getent hosts host.openshell.internal | grep -q '^127\.0\.0\.1'; then
   ok "/etc/hosts: $HOSTS_LINE"
 elif [ "$MODE" = check ]; then
-  todo "/etc/hosts has no '$HOSTS_LINE' (WSL rewrites the file when it restarts)"
+  todo "/etc/hosts has no '$HOSTS_LINE'"
 else
   as_root "add '$HOSTS_LINE' to /etc/hosts, so the gateway reaches the middleware by the name the sandboxes use" \
     sh -c "printf '%s\n' '$HOSTS_LINE' >> /etc/hosts"
   ok "/etc/hosts: $HOSTS_LINE"
-  note "WSL rewrites /etc/hosts when it restarts; run this script again after a restart"
 fi
 
 # ---------------------------------------------------------------- Python
