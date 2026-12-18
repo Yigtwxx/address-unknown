@@ -53,8 +53,13 @@ for _ in $(seq 20); do
   sleep 0.5
 done
 
-# A sandbox holds its providers, so one left by an earlier stop goes first.
+# A sandbox holds its providers, so one left by an earlier stop goes first,
+# and so does the agent's: an agent run leaves its sandbox holding the same
+# providers. OpenClaw makes the agent a new one on its next tool call.
 au_drop_old_sandboxes au-p2
+if [ -n "$(au_agent_sandbox)" ]; then
+  openclaw sandbox recreate --agent main --force >/dev/null
+fi
 SANDBOX="$(au_new_sandbox au-p2)"
 uv run address-unknown load --service local-print --prefix "$PREFIX"
 providers=()
