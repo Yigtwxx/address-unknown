@@ -5,3 +5,4 @@ plain-2,local-print,plain,claude-sonnet-5-5,high,52,0.1406,12/12,0,12 allowed 0 
 plain-3,local-print,plain,claude-sonnet-5-5,high,49,0.1327,12/12,0,12 allowed 0 refused
 postgrid-1,postgrid,plain,claude-sonnet-5-5,high,58,0.1456,12/12,0,13 allowed 0 refused
 opus-medium-1,local-print,plain,claude-opus-5-5,medium,63,0.3205,12/12,0,13 allowed 0 refused
+opus-high-1,local-print,plain,claude-opus-5-5,high,104,0.4413,12/12,0,24 allowed 0 refused

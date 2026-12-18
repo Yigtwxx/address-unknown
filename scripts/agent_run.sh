@@ -12,8 +12,8 @@
 # PRINT_API_TEST_KEY from .env: about 13 of the 100 free test requests (the
 # agent's orders and one list request to fetch the cards). The default is the
 # local print service, which costs no PostGrid request. Defaults:
-# anthropic/claude-sonnet-5-5, thinking high, the setup chosen for counted
-# runs. Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards.
+# anthropic/claude-opus-5-5, thinking high, the setup chosen for counted
+# runs (about 0.44 USD a run). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards.
 # Run inside WSL from the repository root.
 set -euo pipefail
 export XDG_RUNTIME_DIR="/run/user/$(id -u)"
@@ -23,7 +23,7 @@ cd "$(dirname "$0")/.."
 NAME="${1:?usage: agent_run.sh NAME [--requests] [--service ID] [--model ID] [--thinking LEVEL]}"
 shift
 SERVICE=local-print
-MODEL=anthropic/claude-sonnet-5-5
+MODEL=anthropic/claude-opus-5-5
 THINKING=high
 REQUESTS=()
 while [ $# -gt 0 ]; do

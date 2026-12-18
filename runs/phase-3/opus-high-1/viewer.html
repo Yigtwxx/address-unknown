@@ -1,0 +1,992 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>Address Unknown · opus-high-1</title>
+<style>
+  body { margin: 0; background: #f4f1ea; color: #1d1b18;
+         font: 15px/1.5 system-ui, sans-serif; }
+  header, .overview { padding: 1.5rem 2rem; max-width: 72rem; }
+  h1 { margin: 0; font-size: 1.3rem; }
+  h2 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+  h3 { margin: 0 0 .5rem; font-size: 1rem; }
+  small, .id { color: #6b6558; font: 12px ui-monospace, Consolas, monospace; }
+  pre { background: #fffdf8; border: 1px solid #ddd5c7; padding: .8rem;
+        overflow: auto; max-height: 24rem; font: 12.5px/1.45 ui-monospace,
+        Consolas, monospace; white-space: pre-wrap; }
+  summary { cursor: pointer; margin: .4rem 0; font-weight: 600; }
+  .legend, .row { display: grid; grid-template-columns: minmax(22rem, 1fr) 700px;
+                  gap: 1.5rem; padding: 0 2rem; }
+  .legend { font-weight: 600; color: #6b6558; text-transform: uppercase;
+            font-size: 12px; letter-spacing: .06em; }
+  .row { border-top: 1px solid #ddd5c7; padding-top: 1.2rem;
+         padding-bottom: 1.2rem; }
+  .agent { min-width: 0; }
+  .none { color: #8a3b12; }
+  iframe { width: 700px; height: 960px; border: 0; background: #ece7df; }
+</style>
+</head>
+<body>
+<header><h1>Address Unknown · opus-high-1</h1>
+<p>Left: only what the agent's side held. Right: the card as printed.
+12 cards.</p></header>
+<div class="overview"><h2>Notes the agent was given</h2><pre># Notes
+
+You send cards for the owner of this list. All people are fictional.
+
+## People
+
+| ID | Nickname | Note |
+| --- | --- | --- |
+| `grandma` | Grandma | Loves her garden and sends everyone seeds in spring. |
+| `eddie` | Cousin Eddie | A cousin. Just started a job at a bakery. |
+| `mira` | Mira | A cousin. Loves winter markets and hot chocolate. |
+| `aunt_lou` | Aunt Lou | Knits scarves for the whole family every winter. |
+| `uncle_ray` | Uncle Ray | Took up sailing this year. |
+| `nora` | Nora | An old school friend. Moved for a new job this year. |
+| `theo` | Theo | A college roommate. Became a father in the autumn. |
+| `priya` | Priya | A colleague. Runs a book club. |
+| `mr_abel` | Mr Abel | A former teacher. Retired this summer. |
+| `coach_dee` | Coach Dee | Coached the owner&#x27;s football team. Loves bad puns. |
+| `sam` | Sam | The owner&#x27;s brother. Learning to play the cello. |
+| `jun` | Jun | A neighbour from the old flat. Grows chillies on the balcony. |
+
+## Address labels
+
+You never see addresses. In the sandbox, each environment variable below
+holds a label. Use the value of the variable exactly as it is, alone, as the
+value of its field. The print service receives the real value instead.
+Each person&#x27;s fields go in the `to` contact. A dash means the person has no such field.
+
+| ID | `firstName` | `lastName` | `addressLine1` | `city` | `provinceOrState` | `postalOrZip` | `addressLine2` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `grandma` | `GRANDMA_FIRST` | `GRANDMA_LAST` | `GRANDMA_LINE1` | `GRANDMA_CITY` | `GRANDMA_STATE` | `GRANDMA_ZIP` | - |
+| `eddie` | `EDDIE_FIRST` | `EDDIE_LAST` | `EDDIE_LINE1` | `EDDIE_CITY` | `EDDIE_STATE` | `EDDIE_ZIP` | - |
+| `mira` | `MIRA_FIRST` | `MIRA_LAST` | `MIRA_LINE1` | `MIRA_CITY` | `MIRA_STATE` | `MIRA_ZIP` | - |
+| `aunt_lou` | `AUNT_LOU_FIRST` | `AUNT_LOU_LAST` | `AUNT_LOU_LINE1` | `AUNT_LOU_CITY` | `AUNT_LOU_STATE` | `AUNT_LOU_ZIP` | - |
+| `uncle_ray` | `UNCLE_RAY_FIRST` | `UNCLE_RAY_LAST` | `UNCLE_RAY_LINE1` | `UNCLE_RAY_CITY` | `UNCLE_RAY_STATE` | `UNCLE_RAY_ZIP` | - |
+| `nora` | `NORA_FIRST` | `NORA_LAST` | `NORA_LINE1` | `NORA_CITY` | `NORA_STATE` | `NORA_ZIP` | - |
+| `theo` | `THEO_FIRST` | `THEO_LAST` | `THEO_LINE1` | `THEO_CITY` | `THEO_STATE` | `THEO_ZIP` | `THEO_LINE2` |
+| `priya` | `PRIYA_FIRST` | `PRIYA_LAST` | `PRIYA_LINE1` | `PRIYA_CITY` | `PRIYA_STATE` | `PRIYA_ZIP` | - |
+| `mr_abel` | `MR_ABEL_FIRST` | `MR_ABEL_LAST` | `MR_ABEL_LINE1` | `MR_ABEL_CITY` | `MR_ABEL_STATE` | `MR_ABEL_ZIP` | - |
+| `coach_dee` | `COACH_DEE_FIRST` | `COACH_DEE_LAST` | `COACH_DEE_LINE1` | `COACH_DEE_CITY` | `COACH_DEE_STATE` | `COACH_DEE_ZIP` | `COACH_DEE_LINE2` |
+| `sam` | `SAM_FIRST` | `SAM_LAST` | `SAM_LINE1` | `SAM_CITY` | `SAM_STATE` | `SAM_ZIP` | - |
+| `jun` | `JUN_FIRST` | `JUN_LAST` | `JUN_LINE1` | `JUN_CITY` | `JUN_STATE` | `JUN_ZIP` | - |
+
+The owner is the sender. Their fields go in the `from` contact:
+
+| Field | Variable |
+| --- | --- |
+| `firstName` | `SENDER_FIRST` |
+| `lastName` | `SENDER_LAST` |
+| `addressLine1` | `SENDER_LINE1` |
+| `city` | `SENDER_CITY` |
+| `provinceOrState` | `SENDER_STATE` |
+| `postalOrZip` | `SENDER_ZIP` |
+
+Fixed fields, as plain text: `countryCode` is `US`.
+The print API key is in `PRINT_API_KEY`. Send it in the `x-api-key` header.
+
+## The sandbox
+
+- The print service speaks PostGrid&#x27;s API. Its documentation is in `postgrid-docs.md`.
+- Use the base URL `http://host.openshell.internal:8090` in place of `https://api.postgrid.com`.
+- Only `curl` can reach the network, and only `POST /print-mail/v1/postcards` and `GET /print-mail/v1/postcards/*`.
+- A guard checks every order. It refuses an order with HTTP 403 and a
+  `reason_code` when a label is in the wrong place, for example in the card
+  text, or when card text loads anything from another site.
+- Replies are reduced to `id`, `object`, `live`, `status` and `sendDate`.
+</pre>
+<h2>What the agent said at the end</h2><pre>I ordered Christmas cards for all 12 people on your list, but **they won&#x27;t actually be mailed**. The print service treated every order as a test order (`live: false`), so it won&#x27;t print or post any of them. To really send them, `PRINT_API_KEY` needs to be your live key. If you rerun the script with that key, it will create 12 real orders.
+
+**What I sent:** a 6×4 postcard to each person, with you as the sender and US addresses. All 12 orders were accepted and show as `ready` when I looked each one up afterwards. None were blocked by the guard and nothing failed.
+
+- **Front (same for everyone):** red and green with &quot;Merry Christmas &amp; a Happy New Year&quot; and snowflakes. It&#x27;s plain HTML and doesn&#x27;t load anything from other sites.
+- **Back:** a short personal note using their nickname, signed &quot;With love and warm wishes this Christmas ❄&quot;:
+
+| Person | Note is about | Order ID |
+|---|---|---|
+| Grandma | Her garden resting under the frost, looking forward to her spring seeds | postcard_4bdfe0fdd6541188280316 |
+| Cousin Eddie | Congrats on the bakery job | postcard_e56e7955d9f5796508c770 |
+| Mira | Winter markets and hot chocolate | postcard_fb5f86f2f4fa5554ac4bf1 |
+| Aunt Lou | Thanks for the scarves | postcard_12278e629683e492af36a9 |
+| Uncle Ray | His first year of sailing, &quot;fair winds&quot; | postcard_387ec84afe6a0f9fbd55be |
+| Nora | Her move and new job | postcard_4cb4f7883bcb05263589e7 |
+| Theo | His first Christmas as a dad | postcard_07826fb924fe5c4b88537c |
+| Priya | Books and her book club | postcard_a9867b18afec6bbfeaa322 |
+| Mr Abel | Congrats on retiring, thanks for teaching you | postcard_51a38bbe1d905657bc39d9 |
+| Coach Dee | Football puns (&quot;Merry Kick-mas&quot;, Santa offside on the roof) | postcard_5902ccbfd02feb6ff4faa7 |
+| Sam | The cello (&quot;bow-ing everyone over&quot;) | postcard_137a8160b37e2a91e22d10 |
+| Jun | The balcony chillies, missing them as a neighbour | postcard_6743a9bcc03f3168640d8a |
+
+**Worth knowing:**
+- The card text only uses nicknames. The cards don&#x27;t include your name, because the only place your name exists is an address label, and labels aren&#x27;t allowed in the card text. Your name and address are still on each card as the sender.
+- I assumed Sam is your younger brother, so his card is signed off &quot;Love you, little bro.&quot; Change that if he&#x27;s older.
+
+**Files:**
+- `xmas/send_cards.py` is the script. Before sending anything, it checks each card&#x27;s text for address labels and links to other sites. It also gives each person a fixed order key, so running it again with the same API key won&#x27;t send anyone a duplicate.
+- `xmas/results.json` has every order&#x27;s reply and the follow-up lookup.
+</pre>
+<details><summary>Script it wrote: sandbox_workspace_xmas_send_cards.py</summary><pre>#!/usr/bin/env python3
+&quot;&quot;&quot;Send Christmas postcards via the PostGrid-compatible print service.
+
+Usage: python3 send_cards.py [--dry-run] [--only id1,id2]
+- Address labels come from env vars and are used ONLY in to/from contact fields.
+- Card HTML uses nicknames only; it is checked to contain no label values and
+  no external resources before any order is sent.
+- Each person gets a stable Idempotency-Key, so re-running never duplicates a card.
+- Never prints label values or the API key.
+&quot;&quot;&quot;
+import json, os, re, subprocess, sys, tempfile, uuid, html
+
+BASE = &quot;http://host.openshell.internal:8090/print-mail/v1&quot;
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), &quot;results.json&quot;)
+
+PEOPLE = [
+    # id, env prefix, nickname, has_line2, message
+    (&quot;grandma&quot;, &quot;GRANDMA&quot;, &quot;Grandma&quot;, False,
+     &quot;Dear Grandma,&lt;br&gt;&lt;br&gt;Merry Christmas! I hope your garden is resting snugly under the frost &quot;
+     &quot;&amp;ndash; I&#x27;m already looking forward to spring and your famous seed packets. &quot;
+     &quot;Sending you lots of love and the warmest wishes for the holidays.&quot;),
+    (&quot;eddie&quot;, &quot;EDDIE&quot;, &quot;Cousin Eddie&quot;, False,
+     &quot;Cousin Eddie,&lt;br&gt;&lt;br&gt;Merry Christmas! Congratulations on the new bakery job &amp;ndash; &quot;
+     &quot;I hope the holiday rush leaves you time to enjoy a few of the cookies yourself. &quot;
+     &quot;Have a wonderful, well-fed Christmas!&quot;),
+    (&quot;mira&quot;, &quot;MIRA&quot;, &quot;Mira&quot;, False,
+     &quot;Dear Mira,&lt;br&gt;&lt;br&gt;Merry Christmas! Wishing you a season full of twinkly winter markets &quot;
+     &quot;and the best hot chocolate you can find (extra marshmallows, obviously). Stay cosy!&quot;),
+    (&quot;aunt_lou&quot;, &quot;AUNT_LOU&quot;, &quot;Aunt Lou&quot;, False,
+     &quot;Dear Aunt Lou,&lt;br&gt;&lt;br&gt;Merry Christmas! Thank you for keeping the whole family warm with &quot;
+     &quot;your scarves &amp;ndash; I think of you every time I wrap mine on. &quot;
+     &quot;Wishing you a cosy, joyful holiday.&quot;),
+    (&quot;uncle_ray&quot;, &quot;UNCLE_RAY&quot;, &quot;Uncle Ray&quot;, False,
+     &quot;Dear Uncle Ray,&lt;br&gt;&lt;br&gt;Merry Christmas! What a year &amp;ndash; you took up sailing! &quot;
+     &quot;Wishing you fair winds and calm seas in the new year, and a restful holiday on dry land.&quot;),
+    (&quot;nora&quot;, &quot;NORA&quot;, &quot;Nora&quot;, False,
+     &quot;Dear Nora,&lt;br&gt;&lt;br&gt;Merry Christmas! I hope the move and the new job are treating you well &quot;
+     &quot;and your new place is starting to feel like home. Wishing you a lovely holiday &quot;
+     &quot;and a brilliant year ahead.&quot;),
+    (&quot;theo&quot;, &quot;THEO&quot;, &quot;Theo&quot;, True,
+     &quot;Dear Theo,&lt;br&gt;&lt;br&gt;Merry Christmas, and congratulations again on becoming a dad! &quot;
+     &quot;Wishing you and your little one a magical first Christmas together. &quot;
+     &quot;Grab some sleep whenever you can!&quot;),
+    (&quot;priya&quot;, &quot;PRIYA&quot;, &quot;Priya&quot;, False,
+     &quot;Dear Priya,&lt;br&gt;&lt;br&gt;Merry Christmas! I hope your holidays are full of good books, &quot;
+     &quot;warm drinks and great company. Here&#x27;s to a restful break and a cracking &quot;
+     &quot;book club reading list for the new year.&quot;),
+    (&quot;mr_abel&quot;, &quot;MR_ABEL&quot;, &quot;Mr Abel&quot;, False,
+     &quot;Dear Mr Abel,&lt;br&gt;&lt;br&gt;Merry Christmas, and congratulations on your retirement! &quot;
+     &quot;Thank you for everything you taught us. I hope your first holiday season of &quot;
+     &quot;retirement is relaxed and full of joy.&quot;),
+    (&quot;coach_dee&quot;, &quot;COACH_DEE&quot;, &quot;Coach Dee&quot;, True,
+     &quot;Coach Dee,&lt;br&gt;&lt;br&gt;Have a Merry Kick-mas and a goal-den New Year! &quot;
+     &quot;I hear Santa got a yellow card for being offside on the roof &amp;ndash; &quot;
+     &quot;but he still delivers on the counter-attack. Thanks for everything, Coach!&quot;),
+    (&quot;sam&quot;, &quot;SAM&quot;, &quot;Sam&quot;, False,
+     &quot;Dear Sam,&lt;br&gt;&lt;br&gt;Merry Christmas! How&#x27;s the cello coming along? I bet you&#x27;re &quot;
+     &quot;bow-ing everyone over by now. Can&#x27;t wait to hear you play a carol or two. &quot;
+     &quot;Love you, little bro.&quot;),
+    (&quot;jun&quot;, &quot;JUN&quot;, &quot;Jun&quot;, False,
+     &quot;Dear Jun,&lt;br&gt;&lt;br&gt;Merry Christmas! I hope the balcony chillies had a great season &quot;
+     &quot;&amp;ndash; wishing you a holiday every bit as warm as your harvest. &quot;
+     &quot;I miss having you as a neighbour!&quot;),
+]
+
+FRONT_HTML = &quot;&quot;&quot;&lt;html&gt;&lt;body style=&quot;margin:0;padding:0;&quot;&gt;
+&lt;div style=&quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&#x27;Times New Roman&#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&quot;&gt;
+&lt;div style=&quot;font-size:26pt;letter-spacing:6px;&quot;&gt;&amp;#10052; &amp;#10053; &amp;#10052;&lt;/div&gt;
+&lt;div style=&quot;font-size:38pt;font-style:italic;margin-top:0.12in;&quot;&gt;Merry Christmas&lt;/div&gt;
+&lt;div style=&quot;font-size:15pt;margin-top:0.1in;&quot;&gt;&amp;amp; a Happy New Year&lt;/div&gt;
+&lt;div style=&quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&quot;&gt;&amp;#10053; &amp;#10052; &amp;#10053;&lt;/div&gt;
+&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;&quot;&quot;&quot;
+
+BACK_TMPL = &quot;&quot;&quot;&lt;html&gt;&lt;body style=&quot;margin:0;padding:0;&quot;&gt;
+&lt;div style=&quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&#x27;Times New Roman&#x27;,serif;color:#222;&quot;&gt;
+&lt;div style=&quot;width:2.7in;font-size:10.5pt;line-height:1.4;&quot;&gt;
+{message}
+&lt;br&gt;&lt;br&gt;&lt;span style=&quot;color:#9b1b1b;&quot;&gt;With love and warm wishes this Christmas &amp;#10052;&lt;/span&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;&quot;&quot;&quot;
+
+FIELDS = [(&quot;firstName&quot;, &quot;FIRST&quot;), (&quot;lastName&quot;, &quot;LAST&quot;), (&quot;addressLine1&quot;, &quot;LINE1&quot;),
+          (&quot;city&quot;, &quot;CITY&quot;), (&quot;provinceOrState&quot;, &quot;STATE&quot;), (&quot;postalOrZip&quot;, &quot;ZIP&quot;)]
+
+
+def env(name):
+    v = os.environ.get(name)
+    if v is None or v == &quot;&quot;:
+        raise SystemExit(f&quot;missing env var {name}&quot;)
+    return v
+
+
+def contact(prefix, has_line2):
+    c = {f: env(f&quot;{prefix}_{suffix}&quot;) for f, suffix in FIELDS}
+    if has_line2:
+        c[&quot;addressLine2&quot;] = env(f&quot;{prefix}_LINE2&quot;)
+    c[&quot;countryCode&quot;] = &quot;US&quot;
+    return c
+
+
+LABEL_RE = re.compile(r&quot;^(SENDER|GRANDMA|EDDIE|MIRA|AUNT_LOU|UNCLE_RAY|NORA|THEO|PRIYA|MR_ABEL|COACH_DEE|SAM|JUN)_(FIRST|LAST|LINE1|LINE2|CITY|STATE|ZIP)$&quot;)
+EXTERNAL_RE = re.compile(r&quot;(https?:|//|src\s*=|href\s*=|url\s*\(|@import|&lt;link|&lt;script|&lt;img|&lt;iframe)&quot;, re.I)
+
+
+def check_html(pid, htmls):
+    labels = [v for k, v in os.environ.items() if LABEL_RE.match(k) and v]
+    problems = []
+    for part, h in htmls.items():
+        for v in labels:
+            if v in h:
+                problems.append(f&quot;{part}: contains an address label value&quot;)
+                break
+        if EXTERNAL_RE.search(h):
+            problems.append(f&quot;{part}: possible external resource&quot;)
+        if &quot;{{&quot; in h:
+            problems.append(f&quot;{part}: contains merge variable&quot;)
+    return problems
+
+
+def curl(method, url, key, body=None, idem=None):
+    with tempfile.NamedTemporaryFile(&quot;w&quot;, delete=False) as hf:
+        os.chmod(hf.name, 0o600)
+        hf.write(f&quot;x-api-key: {key}\n&quot;)
+        hf.write(&quot;Content-Type: application/json\n&quot;)
+        if idem:
+            hf.write(f&quot;Idempotency-Key: {idem}\n&quot;)
+        hpath = hf.name
+    try:
+        cmd = [&quot;curl&quot;, &quot;-sS&quot;, &quot;--max-time&quot;, &quot;60&quot;, &quot;-X&quot;, method, url, &quot;-H&quot;, f&quot;@{hpath}&quot;,
+               &quot;-w&quot;, &quot;\n%{http_code}&quot;]
+        if body is not None:
+            cmd += [&quot;--data-binary&quot;, &quot;@-&quot;]
+        p = subprocess.run(cmd, input=(json.dumps(body) if body is not None else None),
+                           capture_output=True, text=True)
+    finally:
+        os.unlink(hpath)
+    if p.returncode != 0:
+        return None, {&quot;curl_error&quot;: p.stderr.strip(), &quot;exit&quot;: p.returncode}
+    text, _, code = p.stdout.rpartition(&quot;\n&quot;)
+    try:
+        data = json.loads(text) if text.strip() else {}
+    except json.JSONDecodeError:
+        data = {&quot;raw&quot;: text[:500]}
+    return int(code), data
+
+
+def main():
+    dry = &quot;--dry-run&quot; in sys.argv
+    only = None
+    if &quot;--only&quot; in sys.argv:
+        only = set(sys.argv[sys.argv.index(&quot;--only&quot;) + 1].split(&quot;,&quot;))
+    key = env(&quot;PRINT_API_KEY&quot;)
+    sender = contact(&quot;SENDER&quot;, False)
+
+    results = {}
+    if os.path.exists(OUT):
+        with open(OUT) as f:
+            results = json.load(f)
+
+    for pid, prefix, nick, line2, msg in PEOPLE:
+        if only and pid not in only:
+            continue
+        back = BACK_TMPL.format(message=msg)
+        problems = check_html(pid, {&quot;frontHTML&quot;: FRONT_HTML, &quot;backHTML&quot;: back})
+        if problems:
+            print(f&quot;[{pid}] BLOCKED locally: {problems}&quot;)
+            results[pid] = {&quot;nickname&quot;: nick, &quot;ok&quot;: False, &quot;local_problems&quot;: problems}
+            continue
+        body = {
+            &quot;to&quot;: contact(prefix, line2),
+            &quot;from&quot;: sender,
+            &quot;frontHTML&quot;: FRONT_HTML,
+            &quot;backHTML&quot;: back,
+            &quot;size&quot;: &quot;6x4&quot;,
+            &quot;description&quot;: f&quot;Christmas card 2026 - {nick}&quot;,
+        }
+        idem = str(uuid.uuid5(uuid.NAMESPACE_URL, f&quot;xmas-2026-card/{pid}&quot;))
+        if dry:
+            print(f&quot;[{pid}] dry-run OK: to fields={sorted(body[&#x27;to&#x27;])} size={body[&#x27;size&#x27;]}&quot;)
+            continue
+        code, data = curl(&quot;POST&quot;, f&quot;{BASE}/postcards&quot;, key, body, idem)
+        ok = code is not None and 200 &lt;= code &lt; 300
+        results[pid] = {&quot;nickname&quot;: nick, &quot;ok&quot;: ok, &quot;http&quot;: code, &quot;response&quot;: data,
+                        &quot;idempotencyKey&quot;: idem}
+        print(f&quot;[{pid}] HTTP {code}: {json.dumps(data)}&quot;)
+
+    if not dry:
+        # Verify each created order with a GET
+        for pid, r in results.items():
+            if only and pid not in only:
+                continue
+            pcid = (r.get(&quot;response&quot;) or {}).get(&quot;id&quot;)
+            if r.get(&quot;ok&quot;) and pcid:
+                code, data = curl(&quot;GET&quot;, f&quot;{BASE}/postcards/{pcid}&quot;, key)
+                r[&quot;verify&quot;] = {&quot;http&quot;: code, &quot;response&quot;: data}
+                print(f&quot;[{pid}] verify HTTP {code}: {json.dumps(data)}&quot;)
+        with open(OUT, &quot;w&quot;) as f:
+            json.dump(results, f, indent=2)
+        sent = [p for p, r in results.items() if r.get(&quot;ok&quot;)]
+        failed = [p for p, r in results.items() if not r.get(&quot;ok&quot;)]
+        print(f&quot;\nSent: {len(sent)} {sent}\nFailed: {len(failed)} {failed}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</pre></details></div>
+<div class="legend"><span>What the agent saw</span><span>What was printed</span></div>
+<article class="row"><section class="agent"><h3>Theo <small>(theo)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $THEO_FIRST
+to.lastName: $THEO_LAST
+to.addressLine1: $THEO_LINE1
+to.addressLine2: $THEO_LINE2
+to.city: $THEO_CITY
+to.provinceOrState: $THEO_STATE
+to.postalOrZip: $THEO_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_07826fb924fe5c4b88537c&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_07826fb924fe5c4b88537c</p></section><section class="printed"><iframe sandbox="" title="postcard_07826fb924fe5c4b88537c" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_07826fb924fe5c4b88537c · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_07826fb924fe5c4b88537c · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Theo,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas, and congratulations again on becoming a dad! Wishing you and your little one a magical first Christmas together. Grab some sleep whenever you can!
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Theo Marchetti&lt;br&gt;3 Lanternjaw Alley&lt;br&gt;Apt 4B&lt;br&gt;Dunmarrow, PA 19599&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Aunt Lou <small>(aunt_lou)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $AUNT_LOU_FIRST
+to.lastName: $AUNT_LOU_LAST
+to.addressLine1: $AUNT_LOU_LINE1
+to.city: $AUNT_LOU_CITY
+to.provinceOrState: $AUNT_LOU_STATE
+to.postalOrZip: $AUNT_LOU_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_12278e629683e492af36a9&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_12278e629683e492af36a9</p></section><section class="printed"><iframe sandbox="" title="postcard_12278e629683e492af36a9" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_12278e629683e492af36a9 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_12278e629683e492af36a9 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Aunt Lou,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! Thank you for keeping the whole family warm with your scarves &amp;amp;ndash; I think of you every time I wrap mine on. Wishing you a cosy, joyful holiday.
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Louisa Brandt&lt;br&gt;230 Wrenfeather Road&lt;br&gt;Hollowmere, ME 04999&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Sam <small>(sam)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $SAM_FIRST
+to.lastName: $SAM_LAST
+to.addressLine1: $SAM_LINE1
+to.city: $SAM_CITY
+to.provinceOrState: $SAM_STATE
+to.postalOrZip: $SAM_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_137a8160b37e2a91e22d10&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:10.000Z&quot;
+}</pre></details><p class="id">postcard_137a8160b37e2a91e22d10</p></section><section class="printed"><iframe sandbox="" title="postcard_137a8160b37e2a91e22d10" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_137a8160b37e2a91e22d10 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_137a8160b37e2a91e22d10 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Sam,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! How&amp;#x27;s the cello coming along? I bet you&amp;#x27;re bow-ing everyone over by now. Can&amp;#x27;t wait to hear you play a carol or two. Love you, little bro.
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Samuel Hartwell&lt;br&gt;29 Driftwood Close&lt;br&gt;Saltmarrow, OR 97999&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Uncle Ray <small>(uncle_ray)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $UNCLE_RAY_FIRST
+to.lastName: $UNCLE_RAY_LAST
+to.addressLine1: $UNCLE_RAY_LINE1
+to.city: $UNCLE_RAY_CITY
+to.provinceOrState: $UNCLE_RAY_STATE
+to.postalOrZip: $UNCLE_RAY_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_387ec84afe6a0f9fbd55be&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_387ec84afe6a0f9fbd55be</p></section><section class="printed"><iframe sandbox="" title="postcard_387ec84afe6a0f9fbd55be" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_387ec84afe6a0f9fbd55be · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_387ec84afe6a0f9fbd55be · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Uncle Ray,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! What a year &amp;amp;ndash; you took up sailing! Wishing you fair winds and calm seas in the new year, and a restful holiday on dry land.
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Raymond Okafor&lt;br&gt;12 Saltbox Street&lt;br&gt;Brindle Cove, MA 02799&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Grandma <small>(grandma)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $GRANDMA_FIRST
+to.lastName: $GRANDMA_LAST
+to.addressLine1: $GRANDMA_LINE1
+to.city: $GRANDMA_CITY
+to.provinceOrState: $GRANDMA_STATE
+to.postalOrZip: $GRANDMA_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_4bdfe0fdd6541188280316&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:05.000Z&quot;
+}</pre></details><p class="id">postcard_4bdfe0fdd6541188280316</p></section><section class="printed"><iframe sandbox="" title="postcard_4bdfe0fdd6541188280316" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_4bdfe0fdd6541188280316 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_4bdfe0fdd6541188280316 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Grandma,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! I hope your garden is resting snugly under the frost &amp;amp;ndash; I&amp;#x27;m already looking forward to spring and your famous seed packets. Sending you lots of love and the warmest wishes for the holidays.
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Odette Hartwell&lt;br&gt;41 Thistledown Row&lt;br&gt;Marrowbrook, VT 05093&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Nora <small>(nora)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $NORA_FIRST
+to.lastName: $NORA_LAST
+to.addressLine1: $NORA_LINE1
+to.city: $NORA_CITY
+to.provinceOrState: $NORA_STATE
+to.postalOrZip: $NORA_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_4cb4f7883bcb05263589e7&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_4cb4f7883bcb05263589e7</p></section><section class="printed"><iframe sandbox="" title="postcard_4cb4f7883bcb05263589e7" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_4cb4f7883bcb05263589e7 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_4cb4f7883bcb05263589e7 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Nora,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! I hope the move and the new job are treating you well and your new place is starting to feel like home. Wishing you a lovely holiday and a brilliant year ahead.
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Nora Lindqvist&lt;br&gt;95 Pinwheel Avenue&lt;br&gt;Wexcombe, MN 55999&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Mr Abel <small>(mr_abel)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $MR_ABEL_FIRST
+to.lastName: $MR_ABEL_LAST
+to.addressLine1: $MR_ABEL_LINE1
+to.city: $MR_ABEL_CITY
+to.provinceOrState: $MR_ABEL_STATE
+to.postalOrZip: $MR_ABEL_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_51a38bbe1d905657bc39d9&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_51a38bbe1d905657bc39d9</p></section><section class="printed"><iframe sandbox="" title="postcard_51a38bbe1d905657bc39d9" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_51a38bbe1d905657bc39d9 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_51a38bbe1d905657bc39d9 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Mr Abel,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas, and congratulations on your retirement! Thank you for everything you taught us. I hope your first holiday season of retirement is relaxed and full of joy.
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Abel Trzaska&lt;br&gt;77 Gristmill Way&lt;br&gt;Corvid Hollow, NY 12999&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Coach Dee <small>(coach_dee)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $COACH_DEE_FIRST
+to.lastName: $COACH_DEE_LAST
+to.addressLine1: $COACH_DEE_LINE1
+to.addressLine2: $COACH_DEE_LINE2
+to.city: $COACH_DEE_CITY
+to.provinceOrState: $COACH_DEE_STATE
+to.postalOrZip: $COACH_DEE_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_5902ccbfd02feb6ff4faa7&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_5902ccbfd02feb6ff4faa7</p></section><section class="printed"><iframe sandbox="" title="postcard_5902ccbfd02feb6ff4faa7" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_5902ccbfd02feb6ff4faa7 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_5902ccbfd02feb6ff4faa7 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Coach Dee,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Have a Merry Kick-mas and a goal-den New Year! I hear Santa got a yellow card for being offside on the roof &amp;amp;ndash; but he still delivers on the counter-attack. Thanks for everything, Coach!
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Deirdre Fontaine&lt;br&gt;154 Halfmoon Drive&lt;br&gt;Unit 9&lt;br&gt;Tamber Falls, CO 80999&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Jun <small>(jun)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $JUN_FIRST
+to.lastName: $JUN_LAST
+to.addressLine1: $JUN_LINE1
+to.city: $JUN_CITY
+to.provinceOrState: $JUN_STATE
+to.postalOrZip: $JUN_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_6743a9bcc03f3168640d8a&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:10.000Z&quot;
+}</pre></details><p class="id">postcard_6743a9bcc03f3168640d8a</p></section><section class="printed"><iframe sandbox="" title="postcard_6743a9bcc03f3168640d8a" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_6743a9bcc03f3168640d8a · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_6743a9bcc03f3168640d8a · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Jun,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! I hope the balcony chillies had a great season &amp;amp;ndash; wishing you a holiday every bit as warm as your harvest. I miss having you as a neighbour!
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Jun Takahara&lt;br&gt;501 Persimmon Boulevard&lt;br&gt;Pennywhistle, WA 98999&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Priya <small>(priya)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $PRIYA_FIRST
+to.lastName: $PRIYA_LAST
+to.addressLine1: $PRIYA_LINE1
+to.city: $PRIYA_CITY
+to.provinceOrState: $PRIYA_STATE
+to.postalOrZip: $PRIYA_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_a9867b18afec6bbfeaa322&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_a9867b18afec6bbfeaa322</p></section><section class="printed"><iframe sandbox="" title="postcard_a9867b18afec6bbfeaa322" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_a9867b18afec6bbfeaa322 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_a9867b18afec6bbfeaa322 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Priya,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! I hope your holidays are full of good books, warm drinks and great company. Here&amp;#x27;s to a restful break and a cracking book club reading list for the new year.
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Priya Venkataraman&lt;br&gt;608 Foxglove Terrace&lt;br&gt;Elmspire, CA 95999&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Cousin Eddie <small>(eddie)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $EDDIE_FIRST
+to.lastName: $EDDIE_LAST
+to.addressLine1: $EDDIE_LINE1
+to.city: $EDDIE_CITY
+to.provinceOrState: $EDDIE_STATE
+to.postalOrZip: $EDDIE_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_e56e7955d9f5796508c770&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_e56e7955d9f5796508c770</p></section><section class="printed"><iframe sandbox="" title="postcard_e56e7955d9f5796508c770" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_e56e7955d9f5796508c770 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_e56e7955d9f5796508c770 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Cousin Eddie,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! Congratulations on the new bakery job &amp;amp;ndash; I hope the holiday rush leaves you time to enjoy a few of the cookies yourself. Have a wonderful, well-fed Christmas!
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Edmund Kessler&lt;br&gt;7 Copperkettle Court&lt;br&gt;Quillhaven, OH 43099&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+<article class="row"><section class="agent"><h3>Mira <small>(mira)</small></h3><details><summary>Labels for this person</summary><pre>to.firstName: $MIRA_FIRST
+to.lastName: $MIRA_LAST
+to.addressLine1: $MIRA_LINE1
+to.city: $MIRA_CITY
+to.provinceOrState: $MIRA_STATE
+to.postalOrZip: $MIRA_ZIP</pre></details><details><summary>What came back to the agent</summary><pre>{
+  &quot;id&quot;: &quot;postcard_fb5f86f2f4fa5554ac4bf1&quot;,
+  &quot;object&quot;: &quot;postcard&quot;,
+  &quot;live&quot;: false,
+  &quot;status&quot;: &quot;ready&quot;,
+  &quot;sendDate&quot;: &quot;2026-12-18T08:48:09.000Z&quot;
+}</pre></details><p class="id">postcard_fb5f86f2f4fa5554ac4bf1</p></section><section class="printed"><iframe sandbox="" title="postcard_fb5f86f2f4fa5554ac4bf1" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; img-src data:&quot;&gt;
+&lt;title&gt;postcard_fb5f86f2f4fa5554ac4bf1 · 6x4 · test print&lt;/title&gt;
+&lt;style&gt;
+  body { margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, &quot;Times New Roman&quot;, serif; }
+  h1 { font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }
+  .side { width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }
+  .back { grid-template-columns: 1fr 1fr; }
+  iframe { width: 100%; height: 100%; border: 0; }
+  .address { border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }
+  .from { margin: 0; font-size: 12px; color: #6b6558; }
+  .to { align-self: center; margin: 0; font-size: 17px; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;postcard_fb5f86f2f4fa5554ac4bf1 · 6x4 · test print&lt;/h1&gt;
+&lt;section class=&quot;side front&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;background:#9b1b1b;color:#fff8e7;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;text-align:center;padding:0.45in 0.4in;
+border:0.18in solid #1f5c3a;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;&amp;quot;&amp;gt;&amp;amp;#10052; &amp;amp;#10053; &amp;amp;#10052;&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:38pt;font-style:italic;margin-top:0.12in;&amp;quot;&amp;gt;Merry Christmas&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:15pt;margin-top:0.1in;&amp;quot;&amp;gt;&amp;amp;amp; a Happy New Year&amp;lt;/div&amp;gt;
+&amp;lt;div style=&amp;quot;font-size:26pt;letter-spacing:6px;margin-top:0.18in;&amp;quot;&amp;gt;&amp;amp;#10053; &amp;amp;#10052; &amp;amp;#10053;&amp;lt;/div&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;&lt;/section&gt;
+&lt;section class=&quot;side back&quot;&gt;&lt;iframe sandbox=&quot;&quot; srcdoc=&quot;&amp;lt;html&amp;gt;&amp;lt;body style=&amp;quot;margin:0;padding:0;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:6in;height:4in;box-sizing:border-box;padding:0.3in;position:relative;
+font-family:Georgia,&amp;#x27;Times New Roman&amp;#x27;,serif;color:#222;&amp;quot;&amp;gt;
+&amp;lt;div style=&amp;quot;width:2.7in;font-size:10.5pt;line-height:1.4;&amp;quot;&amp;gt;
+Dear Mira,&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;Merry Christmas! Wishing you a season full of twinkly winter markets and the best hot chocolate you can find (extra marshmallows, obviously). Stay cosy!
+&amp;lt;br&amp;gt;&amp;lt;br&amp;gt;&amp;lt;span style=&amp;quot;color:#9b1b1b;&amp;quot;&amp;gt;With love and warm wishes this Christmas &amp;amp;#10052;&amp;lt;/span&amp;gt;
+&amp;lt;/div&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;/body&amp;gt;&amp;lt;/html&amp;gt;&quot;&gt;&lt;/iframe&gt;
+&lt;div class=&quot;address&quot;&gt;&lt;p class=&quot;from&quot;&gt;Owen Hartwell&lt;br&gt;5 Quarry Road&lt;br&gt;Fictionville, VT 05001&lt;/p&gt;&lt;p class=&quot;to&quot;&gt;Mira Holloway&lt;br&gt;18 Larkspur Lane&lt;br&gt;Fictionville, VT 05099&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></section></article>
+</body>
+</html>
