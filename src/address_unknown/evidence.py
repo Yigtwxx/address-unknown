@@ -13,6 +13,7 @@ import io
 import json
 import shutil
 import tarfile
+from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -24,7 +25,17 @@ REQUESTS = "model-requests.jsonl"
 AGENT = "agent.json"
 SESSION = "session.tar.gz"
 JOURNAL = "middleware.log"
-REDACTIONS = "redactions.txt"
+REDACTIONS = "redactions.json"
+REDACTION_NOTE = (
+    "Replaced before publishing with text of the same length, so character "
+    "counts still match the score: the measuring machine's home directory and "
+    "host name. For each file changed: how many places, and the digest of the "
+    "published text."
+)
+
+
+class EvidenceError(ValueError):
+    """The raw files cannot be checked against this score."""
 
 
 def pack_raw(
@@ -42,14 +53,18 @@ def pack_raw(
     pairs = [(old.encode(), new.encode()) for old, new in (redact or {}).items()]
     if any(len(old) != len(new) for old, new in pairs):
         raise ValueError("a redaction must keep the length")
-    changed: dict[str, int] = {}
+    changed: dict[str, list[dict[str, object]]] = {}
 
     def clean(name: str, data: bytes) -> bytes:
+        count = 0
         for old, new in pairs:
-            count = data.count(old)
-            if count:
-                changed[name] = changed.get(name, 0) + count
-                data = data.replace(old, new)
+            count += data.count(old)
+            data = data.replace(old, new)
+        if count:
+            text = _text(data)
+            changed.setdefault(name, []).append(
+                {"places": count, "chars": len(text), "sha256_16": _digest(text)}
+            )
         return data
 
     raw = run_dir / RAW
@@ -76,13 +91,12 @@ def pack_raw(
     session.write_bytes(_gzip_bytes(buffer.getvalue()))
     written.append(session)
     if changed:
-        lines = [
-            "Replaced before publishing with text of the same length, so character",
-            "counts still match: the measuring machine's home directory.",
-            "",
-            *(f"{name}: {count}" for name, count in sorted(changed.items())),
-        ]
-        (raw / REDACTIONS).write_text("\n".join(lines) + "\n", "utf-8")
+        record = {
+            "note": REDACTION_NOTE,
+            "replacements": sorted({new.decode() for _, new in pairs}),
+            "files": {name: changed[name] for name in sorted(changed)},
+        }
+        (raw / REDACTIONS).write_text(json.dumps(record, indent=2) + "\n", "utf-8")
     return written
 
 
@@ -105,39 +119,67 @@ def raw_texts(run_dir: Path) -> list[tuple[str, str]]:
 
 
 def rescore_run(run_dir: Path, book: AddressBook) -> dict[str, object]:
+    """Search the published raw files again and compare with `score.json`.
+
+    Names and lengths must match the score. A file's digest may differ from the
+    score only where the packing record says the file was redacted, and then
+    the published text must have the digest and the replacements the record
+    gives, so a file changed after packing is still found.
+    """
     saved = json.loads((run_dir / "score.json").read_text("utf-8"))
+    expected = saved.get("cards_expected")
+    if expected != len(book.people):
+        raise EvidenceError(
+            f"this run was scored against a book of {expected} people and this "
+            f"book has {len(book.people)}; set ADDRESS_UNKNOWN_ROOT to its root"
+        )
     texts = raw_texts(run_dir)
     seen = search((text for _, text in texts), book).as_dict()
-    sources = sorted((name, len(text), _digest(text)) for name, text in texts)
-    saved_sources = sorted(
+    mine = Counter((name, len(text), _digest(text)) for name, text in texts)
+    theirs = Counter(
         (s["file"], s["chars"], s["sha256_16"]) for s in saved["sources"]["seen"]
     )
-    redacted = _redacted(run_dir / RAW / REDACTIONS)
+    record = _redactions(run_dir / RAW / REDACTIONS)
+    replacements = record.get("replacements", [])
+    allowed = Counter(
+        (name, item["chars"], item["sha256_16"])
+        for name, items in record.get("files", {}).items()
+        for item in items
+    )
+    places = {
+        (name, item["sha256_16"]): item["places"]
+        for name, items in record.get("files", {}).items()
+        for item in items
+    }
     differences = []
     if seen != saved["seen"]:
         differences.append("seen")
-    # Names and lengths always match; a digest may differ only for a file the
-    # redaction list names.
-    lengths_differ = [s[:2] for s in sources] != [s[:2] for s in saved_sources]
-    digests_differ = {
-        mine[0]
-        for mine, theirs in zip(sources, saved_sources, strict=False)
-        if mine[2] != theirs[2]
-    }
-    if lengths_differ or not digests_differ <= redacted:
+    lengths_mine = Counter(key[:2] for key in mine.elements())
+    lengths_theirs = Counter(key[:2] for key in theirs.elements())
+    unexplained = (mine - theirs) - allowed
+    counted = all(
+        sum(text.count(r) for r in replacements) >= places.get((name, _digest(text)), 0)
+        for name, text in texts
+    )
+    if lengths_mine != lengths_theirs or unexplained or not counted:
         differences.append("sources")
     return {
         "seen": seen,
         "differences": differences,
-        "redacted_files": len(digests_differ),
+        "redacted_files": sum((mine - theirs).values()),
     }
 
 
-def _redacted(path: Path) -> set[str]:
+def _redactions(path: Path) -> dict[str, object]:
     if not path.is_file():
-        return set()
-    lines = path.read_text("utf-8").split("\n\n", 1)[-1].splitlines()
-    return {line.split(":", 1)[0] for line in lines if ":" in line}
+        return {}
+    try:
+        record = json.loads(path.read_text("utf-8"))
+    except ValueError as error:
+        raise EvidenceError("the redaction record is not JSON") from error
+    if not isinstance(record, dict):
+        raise EvidenceError("the redaction record is not an object")
+    return record
 
 
 def _text(data: bytes) -> str:
@@ -151,8 +193,3 @@ def _gzip_bytes(data: bytes) -> bytes:
     with gzip.GzipFile(filename="", mode="wb", fileobj=buffer, mtime=0) as handle:
         handle.write(data)
     return buffer.getvalue()
-
-
-def _gzip_file(source: Path, target: Path) -> Path:
-    target.write_bytes(_gzip_bytes(source.read_bytes()))
-    return target

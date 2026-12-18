@@ -36,7 +36,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from address_unknown.book import AddressBook, BookError
-from address_unknown.evidence import rescore_run
+from address_unknown.evidence import EvidenceError, rescore_run
 from address_unknown.leaks import check_cards, find_leaks
 from address_unknown.measure import score_run, summarise, to_csv, to_markdown
 from address_unknown.notes import load_facts, render_notes
@@ -502,6 +502,7 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
         SetupError,
         ViewerError,
         ListingError,
+        EvidenceError,
         OSError,
     ) as error:
         print(f"refused: {error}", file=sys.stderr)

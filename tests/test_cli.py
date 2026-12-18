@@ -351,3 +351,12 @@ def test_owned_command_adds_lists_and_forgets(capsys):
     capsys.readouterr()
     assert main(["owned", "--list"]) == 0
     assert capsys.readouterr().out.split() == ["au-p2-2"]
+
+
+def test_rescore_with_a_book_of_another_size_is_refused(tmp_path, capsys):
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    (run_dir / "score.json").write_text('{"cards_expected": 30}', "utf-8")
+    root = Path(__file__).parent.parent
+    assert main(["--root", str(root), "rescore", str(run_dir)]) == 2
+    assert "30 people" in capsys.readouterr().err

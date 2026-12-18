@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import socket
 import sys
 from pathlib import Path
 
@@ -49,10 +50,14 @@ def main() -> int:
         "default": AddressBook.load(Path("data/address_book.toml")),
         "scale": AddressBook.load(Path("data/scale/address_book.toml")),
     }
-    # The measuring machine's home directory shows the WSL user name; it is
-    # replaced at the same length, and redactions.txt says where.
+    # The measuring machine's home directory shows the WSL user name, and
+    # OpenClaw's runtime line its host name; both are replaced at the same
+    # length, and raw/redactions.json says where.
     home = str(Path.home())
     redact = {home: "/home/" + "u" * len(Path.home().name)}
+    host = socket.gethostname()
+    for form in {host, host.lower(), host.upper()}:
+        redact[form] = "x" * len(form)
     saved = saved_runs(runs)
     published, skipped, size = [], [], 0
     for trace in sorted((runs / "tmp").glob("*/model-requests.jsonl")):
@@ -100,7 +105,11 @@ def main() -> int:
     for line in skipped:
         print(f"skipped {line}")
     print(f"{len(published)} runs, {size / 1e6:.1f} MB")
-    return 0
+    return (
+        1
+        if any(": scan found" in line or ": rescore" in line for line in skipped)
+        else 0
+    )
 
 
 if __name__ == "__main__":
