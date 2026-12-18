@@ -41,7 +41,16 @@ PLACEHOLDER = re.compile(r"openshell:resolve:env:(?:v[0-9]+_)?([A-Za-z_][A-Za-z0
 PLACEHOLDER_ANY_CASE = re.compile(PLACEHOLDER.pattern, re.IGNORECASE)
 # Absolute or protocol-relative URLs (also with backslashes), CSS url() and
 # @import, and CSS escapes of / and \. Checked after HTML entities are decoded.
-REMOTE = re.compile(r"[\\/]{2}|url\s*\(|@import|\\0*(?:2f|5c)", re.IGNORECASE)
+REMOTE = re.compile(
+    r"[\\/]{2}|url\s*\(|@import|\\0*(?:2f|5c)"
+    # A network scheme also works without slashes: browsers read
+    # `https:host/path` against a base of another scheme as a remote URL.
+    r"|(?<![a-z0-9+.-])(?:https?|ftps?|wss?)\s*:",
+    re.IGNORECASE,
+)
+# Browsers take tab, line feed and carriage return out of a URL anywhere in it,
+# so `/<tab>/host` is `//host`. They are removed before the remote check.
+URL_IGNORED = re.compile(r"[\t\n\r]")
 # A namespace name is an identifier, never fetched. These exact declarations
 # are taken out before the remote check, so a standard inline SVG passes; any
 # other URI, or one that differs by a character, is still refused.
@@ -189,7 +198,7 @@ def check_request(
                 return _outside(data, stage, path, config)
             if _has_alias(lower):
                 return _deny("label_alias")
-            if REMOTE.search(_without_namespaces(html.unescape(stage))):
+            if REMOTE.search(_remote_text(stage)):
                 return _deny("remote_reference")
 
     if set(data) - blocks - config.fields:
@@ -399,6 +408,12 @@ def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
             raise _DuplicateKeyError
         result[key] = value
     return result
+
+
+def _remote_text(stage: str) -> str:
+    """The card text as a browser would read its URLs: entities decoded,
+    tab and line breaks gone, the allowed namespace declarations taken out."""
+    return _without_namespaces(URL_IGNORED.sub("", html.unescape(stage)))
 
 
 def _without_namespaces(text: str) -> str:

