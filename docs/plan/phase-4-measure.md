@@ -206,6 +206,12 @@ The guard image was rebuilt with these changes (`sha256:6b7b4a30727360a1488259aa
 
 A first attempt at the six comparison runs stopped before the agent started, with no model call: the boundary test's sandbox still held the providers, so they could not be loaded again. `scripts/phase2_run.sh` now deletes its sandbox when it ends.
 
+**OpenShell's own checks, added after these runs.**
+
+- Every run now starts with OpenShell's offline lint of each sandbox policy and provider profile ([`scripts/lint_openshell.sh`](../../scripts/lint_openshell.sh)), and stops if one is invalid. Tried by hand, the lint rejected an unknown policy key, an invalid `on_error` value, an unknown Landlock mode and a profile field of the wrong type. It accepts `on_error: fail_open`; that the guard is attached fail-closed is checked by the project's own tests.
+- Every run now keeps OpenShell's own record of its connections and HTTP decisions (`openshell_decisions.log`). The gateway keeps the last 2000 lines per sandbox, and `openshell logs` returns only 200 unless asked for more, so the scripts ask for 2000.
+- The boundary test was run once more with both steps ([`runs/hardening/openshell-log/`](../../runs/hardening/openshell-log/)), with the same results as above. OpenShell's record shows the same 18 refusals: 16 as `middleware_denied:address-guard:` followed by the guard's reason code, 2 as its own policy's `L7_REQUEST` denials. The order sent with the middleware stopped appears as `middleware_failed`. The record keeps each path without its query string, so the two labels placed in query strings do not appear in it, and the check found no address value in it.
+
 What the hardening does not cover:
 
 - There is no order budget. An agent can place any number of correct orders; idempotency keys stop only exact repeats.

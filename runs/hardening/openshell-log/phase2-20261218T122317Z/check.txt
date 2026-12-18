@@ -1,0 +1,7 @@
+12 of 12 cards correct
+address values in boundary.txt: none
+address values in middleware_stopped.txt: none
+address values in send_cards.txt: none
+address values in middleware.log: none
+address values in openshell_decisions.log: none
+address values in print_service.log: none
