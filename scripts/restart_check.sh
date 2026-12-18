@@ -20,7 +20,10 @@ exec > >(tee "$OUT/check.txt") 2>&1
 
 HOSTS_LINE="127.0.0.1 host.openshell.internal"
 # Seconds since the distribution started: systemd is its first process.
-since_start() { ps -o etimes= -p 1 | tr -d ' '; }
+since_start() {
+  awk -v start="$(cut -d' ' -f22 /proc/1/stat)" -v hz="$(getconf CLK_TCK)" \
+    '{print int($1 - start / hz)}' /proc/uptime
+}
 
 echo "WSL restart check, $(date -u +%FT%TZ)"
 echo "distribution up for $(since_start) s when the check began"
