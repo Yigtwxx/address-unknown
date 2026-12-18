@@ -18,7 +18,10 @@ cd "$(dirname "$0")/.."
 . scripts/env.sh
 
 IMAGE=address-unknown-guard:0.1
-PREFIX=au-al
+# Provider names must not start with the sandbox prefix plus "-": the stale
+# sandbox sweep below matches that pattern in the ownership record.
+PREFIX=au-allow
+SANDBOX_PREFIX=au-al
 RUN="allowance-$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="runs/allowance/$RUN"
 CARDS="$PWD/runs/tmp/$RUN/cards"
@@ -59,8 +62,8 @@ for _ in $(seq 20); do
   sleep 0.5
 done
 
-au_drop_old_sandboxes "$PREFIX"
-SANDBOX="$(au_new_sandbox "$PREFIX")"
+au_drop_old_sandboxes "$SANDBOX_PREFIX"
+SANDBOX="$(au_new_sandbox "$SANDBOX_PREFIX")"
 # Providers for the approved people only: key, grandma, eddie, sender.
 uv run address-unknown load --service local-print --prefix "$PREFIX"
 unset PRINT_API_KEY LOCAL_PRINT_KEY
