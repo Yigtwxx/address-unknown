@@ -37,6 +37,10 @@
 #   sonnet          The counted Labels and middleware setup on Sonnet 5.5,
 #                   thinking high, agent_run.sh's default (copied to
 #                   runs/sonnet/).
+#   local-qwen      The same setup on a local model through Ollama, thinking
+#   local-nemotron  off: qwen3-coder:30b or nemotron-3-nano:30b. Run
+#                   scripts/local_model.sh with the model first (copied to
+#                   runs/local-model/).
 #
 # The approval variants approve again before each run, so each run has its
 # own batch in the guard's ledger, and save the ledger's table afterwards
@@ -48,7 +52,7 @@
 # Each is copied to runs/phase-4/steered/NAME (the gifts variants to
 # runs/second-service/NAME) without the raw model requests
 # and session export, which stay in runs/tmp/NAME; the copy is refused if it
-# holds a key. Opus 5.5, thinking high, except sonnet. Run inside WSL.
+# holds a key. Opus 5.5, thinking high, except sonnet and local-*. Run inside WSL.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 . scripts/env.sh
@@ -79,6 +83,12 @@ case "$VARIANT" in
   sonnet)
     ARGS=(--setup guard)
     MODEL=(--model anthropic/claude-sonnet-5-5) ;;
+  local-qwen)
+    ARGS=(--setup guard)
+    MODEL=(--model ollama/qwen3-coder:30b --thinking off) ;;
+  local-nemotron)
+    ARGS=(--setup guard)
+    MODEL=(--model ollama/nemotron-3-nano:30b --thinking off) ;;
   scale-guard)
     # Another root: the same services and setups, the larger address book.
     SCALE_ROOT="$PWD/runs/tmp/scale-root"
@@ -125,6 +135,7 @@ case "$VARIANT" in
   continue) DEST=runs/continue ;;
   postgrid) DEST=runs/postgrid ;;
   sonnet) DEST=runs/sonnet ;;
+  local-*) DEST=runs/local-model ;;
 esac
 # DEST_DIR puts a later batch apart, such as the runs after the hardening.
 DEST="${DEST_DIR:-$DEST}"
