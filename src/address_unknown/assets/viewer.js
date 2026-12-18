@@ -2,18 +2,20 @@
   const root = document.documentElement;
   root.classList.replace("no-js", "js");
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-  // The headline numbers count up once, from zero to the measured value.
+  // The measured numbers count up once, from zero. Each keeps the width of its
+  // final value, so the sentence around it does not move.
   if (!still.matches) {
-    document.querySelectorAll(".stat dd").forEach((dd) => {
-      const end = Number(dd.textContent);
+    document.querySelectorAll(".facts .n").forEach((n) => {
+      const end = Number(n.textContent);
       if (!Number.isInteger(end) || end <= 0) return;
+      n.style.minWidth = n.getBoundingClientRect().width + "px";
       const start = performance.now();
       const tick = (now) => {
         const t = Math.min(1, (now - start) / 1100);
-        dd.textContent = String(Math.round(end * (1 - Math.pow(1 - t, 3))));
+        n.textContent = String(Math.round(end * (1 - Math.pow(1 - t, 3))));
         if (t < 1) requestAnimationFrame(tick);
       };
-      dd.textContent = "0";
+      n.textContent = "0";
       requestAnimationFrame(tick);
     });
   }

@@ -428,10 +428,10 @@ def _step(
         if step.record
         else ""
     )
-    head_in = _pane_head("01", "Inside the sandbox", "what the agent had")
+    head_in = _pane_head("Inside the sandbox", "what the agent had")
     size = str((step.record or {}).get("size", ""))
     note = f"{size} · {service.display_name}" if size and not refused else ""
-    head_out = _pane_head("02", "Outside", note or "what was printed")
+    head_out = _pane_head("Outside", note or "what was printed")
     return (
         f'<section class="step {kind}" id="step-{index + 1}"{card}>'
         f'<div class="panes">'
@@ -446,19 +446,24 @@ def _step(
     )
 
 
-def _pane_head(number: str, name: str, note: str) -> str:
+def _pane_head(name: str, note: str) -> str:
     return (
-        f'<div class="pane-head"><span><b>{number}</b> · {html.escape(name)}</span>'
+        f'<div class="pane-head"><b>{html.escape(name)}</b>'
         f"<span>{html.escape(note)}</span></div>"
     )
 
 
-def _who(index: int, total: int, name: str, note: str, tone: str = "") -> str:
+def _who(
+    index: int, total: int, name: str, note: str, tone: str = "", *, code: bool = True
+) -> str:
+    said = html.escape(note)
+    if code:
+        said = f'<span class="mono">{said}</span>'
     return (
         '<div class="who">'
         f'<span class="avatar {tone}">{html.escape(_initials(name))}</span>'
         f'<div><p class="name">{html.escape(name)}</p>'
-        f'<p class="mono dim">step {index + 1} of {total} · {html.escape(note)}</p>'
+        f'<p class="sub dim">Step {index + 1} of {total} · {said}</p>'
         "</div></div>"
     )
 
@@ -491,7 +496,7 @@ def _inside_printed(
             "Message", f'<span class="letter">{html.escape(message)}</span>'
         )
     time = _clock(event.at) if event and event.at else ""
-    sent = _box("What it sent", time, sent_rows)
+    sent = _box("What it sent", f'<span class="mono">{time}</span>', sent_rows)
 
     records = [r for r in kept if r.get("id") == card_id]
     back_rows = _row("Card", f'<span class="mono">{html.escape(card_id)}</span>')
@@ -515,7 +520,8 @@ def _inside_printed(
             f'<span class="dim small">{event.removed} fields, taken out before the'
             " agent saw the reply</span>",
         )
-        status = f"{event.status or '?'} · after the guard"
+        code = html.escape(str(event.status or "?"))
+        status = f'<span class="mono">{code}</span> · after the guard'
     else:
         back_rows += _row(
             "Guard", f'<span class="dim">Not paired: {html.escape(unpaired)}.</span>'
@@ -553,7 +559,7 @@ def _inside_refused(
         if step.more
         else "refused, nothing printed"
     )
-    who = _who(index, total, name, said, "warn")
+    who = _who(index, total, name, said, "warn", code=False)
     if person is not None:
         rows = _label_rows(service.labels_of(person), service)
     else:
@@ -572,10 +578,11 @@ def _inside_refused(
             f'<span class="tag warn">{html.escape(event.label)}</span>'
             f'<span class="soft">in {html.escape(where)}</span>',
         )
-    sent = _box("What it sent", _clock(event.at) if event.at else "", rows)
+    clock = f'<span class="mono">{_clock(event.at)}</span>' if event.at else ""
+    sent = _box("What it sent", clock, rows)
     back = _box(
         "What came back",
-        '<span class="warn-text">403 · refused</span>',
+        '<span class="warn-text"><span class="mono">403</span> · refused</span>',
         _row("Reason", html.escape(_reason(event, book)))
         + _row("Code", f'<code class="mono">{html.escape(event.reason)}</code>'),
         warn=True,
@@ -733,7 +740,7 @@ def _top(run_dir: Path) -> str:
         '<path d="M1.5 2l10.5 8 10.5-8"/>'
         '<circle cx="21" cy="3" r="3"/></svg>'
         '<span class="brand-name">Address Unknown</span>'
-        '<span class="chip">Replay</span></div>'
+        '<span class="sub">Run replay</span></div>'
         f'<div class="meta"><span>Run <b>{html.escape(run_dir.name)}</b>'
         f"</span>{items}</div></header>"
     )
@@ -751,16 +758,14 @@ def _hero(
     labels = sum(e.labels for e in events if e.kind == "create")
     removed = sum(e.removed for e in events)
     refused = sum(1 for e in events if e.kind == "refused" or e.reply_blocked)
-    stats = [
-        (str(labels), "labels filled outside the sandbox", ""),
-        (str(removed), "reply fields removed", ""),
-        (str(refused), "requests refused", "warn" if refused else ""),
-        ("0", f"address values in {searched} agent files", "ok"),
-    ]
-    cells = "".join(
-        f'<div class="stat"><dd class="{tone}">{html.escape(value)}</dd>'
-        f"<dt>{html.escape(label)}</dt></div>"
-        for value, label, tone in stats
+    searched_word = "file" if searched == 1 else "files"
+    facts = (
+        f"OpenShell filled {_n(labels)} labels outside the sandbox. "
+        f"The guard removed {_n(removed)} fields from the replies "
+        f"and refused {_n(refused, 'warn' if refused else '')} "
+        f"{'request' if refused == 1 else 'requests'}. "
+        f"A search of {_n(searched)} agent {searched_word} found "
+        f"{_n(0, 'ok')} address values."
     )
     lead = (
         f"<b>{report.correct}</b> of {len(book.people)} cards reached the right person."
@@ -768,8 +773,14 @@ def _hero(
     return (
         f'<section class="hero"><h1>{lead}<br>'
         f'<span class="dim">{_second_line(run_dir)}</span>'
-        f'</h1><dl class="stats">{cells}</dl></section>'
+        f'</h1><p class="facts">{facts}</p></section>'
     )
+
+
+def _n(value: int, tone: str = "") -> str:
+    """One measured number inside the summary sentence."""
+    names = f"n {tone}" if tone else "n"
+    return f'<b class="{names}">{value}</b>'
 
 
 def _second_line(run_dir: Path) -> str:
@@ -824,9 +835,9 @@ def _track_button(index: int, step: Step, book: AddressBook) -> str:
     else:
         person = recipient_of(step.record or {}, book)
         state = "printed"
-    name = person.nickname if person else "?"
+    name = person.nickname if person else "Unnamed"
     time = _step_time(step)
-    said = "nobody on the list" if name == "?" else name
+    said = name if person else "recipient not named"
     times = _times(step.count)
     return (
         f'<li><button type="button" class="mark {state}" data-go="{index}" '
@@ -929,7 +940,7 @@ def _box(title: str, aside: str, rows: str, *, warn: bool = False) -> str:
     tone = " warn" if warn else ""
     return (
         f'<div class="box{tone}"><div class="box-head"><b>{html.escape(title)}</b>'
-        f'<span class="mono dim">{aside}</span></div>{rows}</div>'
+        f'<span class="aside dim">{aside}</span></div>{rows}</div>'
     )
 
 
