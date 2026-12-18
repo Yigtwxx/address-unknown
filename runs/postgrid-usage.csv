@@ -2,3 +2,5 @@
 2026-12-18T07:03:25Z,trial-2,POST /postcards,403
 2026-12-18T07:07:35Z,trial-2,POST /postcards,201
 2026-12-18T07:12:29Z,trial-3,POST /postcards,201
+2026-12-18T07:19:45Z,trial-4,POST /postcards,201
+2026-12-18T07:19:46Z,trial-4,GET /postcards/{id},200
