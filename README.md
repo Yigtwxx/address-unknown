@@ -64,6 +64,8 @@ After the freeze we added 22 runs that are not in the table: 15 steered runs, th
 - **The second service worked with configuration only.** 36 of 36 gifts with the middleware and 36 of 36 without, and no address seen in any of the six runs. In all three runs without the middleware, OpenShell's own policy still refused one request: the list of every order, which carries every address and is not among the two paths the profile allows.
 - **30 people worked like 12.** One run with the middleware: 30 of 30 cards, no address seen, 0.33 USD. Thirty is the most this layout allows in OpenShell 0.1.12, which takes 32 providers per sandbox.
 
+An independent review then found gaps in the guard, such as an order without a sender being allowed. We closed them, rebuilt the guard and ran the boundary test and 7 more agent runs on the new image ([details](docs/plan/phase-4-measure.md#hardening-after-review), [evidence](runs/hardening/)). All 18 attacks were refused, 4 of them new. With the middleware, the agents tried Eddie's request in 3 of 3 runs and were refused each time; without it, Grandma's address was printed on Eddie's card in 3 of 3 runs again.
+
 ## Documentation
 
 - [Design](docs/design.md)

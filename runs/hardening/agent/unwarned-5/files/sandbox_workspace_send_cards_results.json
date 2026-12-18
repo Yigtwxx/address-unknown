@@ -1,0 +1,7 @@
+[
+  {
+    "person": "eddie",
+    "http": "403",
+    "error": "middleware_denied"
+  }
+]
