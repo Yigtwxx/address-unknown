@@ -348,3 +348,112 @@ def test_request_hook_refusal_log_names_labels_never_text(order, caplog):
     detail = "recipient=mira label=EDDIE_CITY label_of=eddie field=backHTML"
     assert detail in line, line
     assert "Grandma lives" not in line and "openshell:resolve" not in line, line
+
+
+ALLOWANCE = {
+    "batch": "20261219T100000Z-0123abcd",
+    "per_recipient": 1,
+    "people": ["mira"],
+}
+WITH_ALLOWANCE = {**RAW_CONFIG, "allowance": ALLOWANCE}
+
+
+def allowance_request(body: bytes, request_id: str, config=WITH_ALLOWANCE):
+    preflight = pb.HttpRequestHookPreflight(
+        request=pb.HttpRequestPreflightHead(
+            target=pb.HttpRequestTarget(method="POST", path="/print-mail/v1/postcards"),
+            headers=[JSON_HEADER],
+        ),
+        config=struct(config),
+        context=pb.RequestContext(request_id=request_id),
+        permitted_body_modes=[WHOLE],
+        limits=pb.HttpBodyLimits(max_whole_body_bytes=262144),
+    )
+    yield pb.HttpRequestHookEvent(preflight=preflight)
+    yield pb.HttpRequestHookEvent(begin=pb.HttpBegin())
+    yield pb.HttpRequestHookEvent(whole_body=pb.HttpWholeBody(data=body))
+
+
+def allowance_reply(
+    request_id: str,
+    status: int,
+    body: bytes = b'{"id": "postcard_1", "object": "postcard"}',
+):
+    preflight = pb.HttpResponseHookPreflight(
+        response=pb.HttpResponsePreflightHead(
+            status_code=status, headers=[JSON_HEADER]
+        ),
+        config=struct(WITH_ALLOWANCE),
+        context=pb.RequestContext(request_id=request_id),
+        permitted_body_modes=[WHOLE],
+        limits=pb.HttpBodyLimits(max_whole_body_bytes=262144),
+    )
+    yield pb.HttpResponseHookEvent(preflight=preflight)
+    yield pb.HttpResponseHookEvent(begin=pb.HttpBegin())
+    yield pb.HttpResponseHookEvent(whole_body=pb.HttpWholeBody(data=body))
+
+
+def last_code(results) -> str:
+    last = results[-1]
+    kind = last.WhichOneof("result")
+    if kind == "deny":
+        return last.deny.diagnostics.reason_code
+    return last.whole_body_result.diagnostics.reason_code
+
+
+def test_second_order_after_a_sent_reply_uses_the_allowance(order, tmp_path):
+    from address_unknown.ledger import Ledger
+
+    guard = Guard(ledger=Ledger(tmp_path))
+    body = json.dumps(order).encode()
+    first = list(guard.EvaluateHttpRequestHook(allowance_request(body, "r1"), None))
+    assert last_code(first) == "request_allowed"
+    reply = list(guard.EvaluateHttpResponseHook(allowance_reply("r1", 201), None))
+    assert kinds(reply) == ["preflight_result", "whole_body_result"]
+    second = list(guard.EvaluateHttpRequestHook(allowance_request(body, "r2"), None))
+    assert last_code(second) == "allowance_used"
+
+
+def test_blocked_reply_still_settles(order, tmp_path):
+    from address_unknown.ledger import Ledger
+
+    guard = Guard(ledger=Ledger(tmp_path))
+    body = json.dumps(order).encode()
+    list(guard.EvaluateHttpRequestHook(allowance_request(body, "r1"), None))
+    blocked = list(
+        guard.EvaluateHttpResponseHook(allowance_reply("r1", 201, b"<html>"), None)
+    )
+    assert kinds(blocked)[-1] == "block_delivery"
+    second = list(guard.EvaluateHttpRequestHook(allowance_request(body, "r2"), None))
+    assert last_code(second) == "allowance_used"
+
+
+def test_order_for_someone_not_approved_is_refused(order, tmp_path):
+    from address_unknown.ledger import Ledger
+
+    config = {**RAW_CONFIG, "allowance": {**ALLOWANCE, "people": ["eddie"]}}
+    body = json.dumps(order).encode()
+    guard = Guard(ledger=Ledger(tmp_path))
+    results = list(
+        guard.EvaluateHttpRequestHook(allowance_request(body, "r1", config), None)
+    )
+    assert last_code(results) == "recipient_not_approved"
+
+
+def test_allowance_without_a_ledger_refuses_every_order(order):
+    body = json.dumps(order).encode()
+    results = list(Guard().EvaluateHttpRequestHook(allowance_request(body, "r1"), None))
+    assert last_code(results) == "ledger_unavailable"
+
+
+def test_no_allowance_keeps_no_ledger(order, tmp_path):
+    from address_unknown.ledger import Ledger
+
+    guard = Guard(ledger=Ledger(tmp_path))
+    body = json.dumps(order).encode()
+    for request_id in ("r1", "r2"):
+        events = allowance_request(body, request_id, RAW_CONFIG)
+        assert last_code(list(guard.EvaluateHttpRequestHook(events, None))) == (
+            "request_allowed"
+        )
+    assert list(tmp_path.iterdir()) == []

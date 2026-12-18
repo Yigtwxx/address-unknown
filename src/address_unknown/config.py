@@ -48,6 +48,9 @@ class Allowance:
         if not isinstance(raw, Mapping) or set(raw) != _ALLOWANCE_KEYS:
             raise ConfigError(f"allowance needs exactly {sorted(_ALLOWANCE_KEYS)}")
         batch, limit, people = raw["batch"], raw["per_recipient"], raw["people"]
+        # The policy reaches the guard as a protobuf Struct: numbers are floats.
+        if isinstance(limit, float) and limit.is_integer():
+            limit = int(limit)
         if not isinstance(batch, str) or not _BATCH.fullmatch(batch):
             raise ConfigError("allowance.batch must be a plain name")
         if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:

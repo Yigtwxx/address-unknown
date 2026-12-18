@@ -182,3 +182,30 @@ def test_cli_approve_with_a_book_name(monkeypatch, tmp_path: Path) -> None:
     assert main(["approve", "--book", "default", "--people", "p01,p03"]) == 0
     approval = read_approval(tmp_path / "books" / "default")
     assert approval is not None and approval.people == ("p01", "p03")
+
+
+def test_cli_approvals_shows_counts_and_releases(
+    root: Path, tmp_path: Path, monkeypatch, capsys
+) -> None:
+    from address_unknown.ledger import Ledger
+
+    monkeypatch.setenv("ADDRESS_UNKNOWN_LEDGER", str(tmp_path / "ledger"))
+    (tmp_path / "ledger").mkdir()
+    approval = write_approval(root, BOOK, ["grandma", "eddie"], 1)
+    ledger = Ledger(tmp_path / "ledger")
+    assert ledger.reserve(approval.batch, "grandma", approval.people, 1, "r1") is None
+    ledger.settle(approval.batch, "r1", 503)
+    capsys.readouterr()
+    assert main(["--root", str(root), "approvals"]) == 0
+    table = capsys.readouterr().out
+    rows = {line.split()[0]: line.split() for line in table.splitlines()[1:] if line}
+    assert rows["grandma"][-4:] == ["yes", "0", "0", "1"], table
+    assert rows["eddie"][-4:] == ["yes", "0", "0", "0"], table
+    assert rows["mira"][-4:] == ["no", "0", "0", "0"], table
+    assert main(["--root", str(root), "approvals", "--release", "grandma"]) == 0
+    assert "grandma" not in ledger.state(approval.batch), "nothing left to count"
+
+
+def test_cli_approvals_without_an_approval(root: Path, capsys) -> None:
+    assert main(["--root", str(root), "approvals"]) == 2
+    assert "approve" in capsys.readouterr().err

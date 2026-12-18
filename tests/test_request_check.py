@@ -563,3 +563,13 @@ def test_guard_config_accepts_an_allowance():
 def test_guard_config_refuses_a_bad_allowance(allowance):
     with pytest.raises(ConfigError):
         GuardConfig.from_mapping({**RAW_CONFIG, "allowance": allowance})
+
+
+def test_guard_config_takes_a_whole_float_limit_from_protobuf():
+    raw = {**RAW_CONFIG, "allowance": {**ALLOWANCE, "per_recipient": 2.0}}
+    guard = GuardConfig.from_mapping(raw)
+    assert guard.allowance is not None and guard.allowance.per_recipient == 2
+    with pytest.raises(ConfigError):
+        GuardConfig.from_mapping(
+            {**raw, "allowance": {**ALLOWANCE, "per_recipient": 1.5}}
+        )

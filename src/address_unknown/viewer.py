@@ -90,6 +90,10 @@ REASONS = {
     "body_unexpected_shape": "The body was not one order.",
     "field_unknown": "The order had a field the service does not list.",
     "field_unexpected_shape": "An order field had the wrong type.",
+    "recipient_not_approved": "The owner did not approve a card for this person.",
+    "allowance_used": "This person already had the cards the owner approved.",
+    "order_pending": "An earlier order for this person had no reply yet.",
+    "ledger_unavailable": "The guard could not read or write its card ledger.",
 }
 
 

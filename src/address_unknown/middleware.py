@@ -8,6 +8,11 @@ receives it.
 Anything the middleware cannot read is refused. It logs reason codes and
 counts, never bodies, labels or values. Run `scripts/gen_proto.sh` once before
 starting it.
+
+With an `allowance` in its config (the owner's approval), the guard also keeps
+a ledger (`--ledger DIR`): an allowed order is reserved for its recipient and
+settled on its reply, so each approved person gets at most the approved number
+of cards. Without `--ledger` such an order is refused.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ import logging
 import signal
 from collections.abc import Callable, Iterator
 from concurrent import futures
+from pathlib import Path
 from types import FrameType
 from typing import Protocol
 
@@ -29,6 +35,7 @@ from address_unknown.config import GuardConfig
 from address_unknown.gen import extension_pb2 as ext
 from address_unknown.gen import supervisor_middleware_pb2 as pb
 from address_unknown.gen import supervisor_middleware_pb2_grpc as pb_grpc
+from address_unknown.ledger import UNAVAILABLE, Ledger
 from address_unknown.reply_filter import ConfigError, filter_reply
 from address_unknown.request_check import Decision, check_request, check_target
 
@@ -168,6 +175,26 @@ def _whole_body(events: Iterator[_Event]) -> bytes | None:
 class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
     """Implements discovery, configuration and both HTTP hooks."""
 
+    def __init__(self, ledger: Ledger | None = None) -> None:
+        self.ledger = ledger
+
+    def _reserve(
+        self, config: GuardConfig, decision: Decision, request_id: str
+    ) -> str | None:
+        """A reason code when the owner's allowance refuses the order."""
+        allowance = config.allowance
+        if allowance is None or decision.reason_code != "request_allowed":
+            return None
+        if self.ledger is None:
+            return UNAVAILABLE
+        return self.ledger.reserve(
+            allowance.batch,
+            decision.recipient,
+            allowance.people,
+            allowance.per_recipient,
+            request_id,
+        )
+
     def Describe(  # noqa: N802 - gRPC method name
         self, request: pb.MiddlewareDescribeRequest, context: grpc.ServicerContext
     ) -> pb.MiddlewareManifest:
@@ -257,6 +284,10 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
                 detail=_detail(decision),
             )
             return
+        refused = self._reserve(config, decision, request_id)
+        if refused is not None:
+            yield _logged(deny, "request", refused, request_id=request_id)
+            return
         log.info(
             "request allowed reason=%s labels=%d id=%s",
             decision.reason_code,
@@ -286,6 +317,11 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
         except ConfigError:
             yield _logged(block, "reply", "config_invalid", request_id=request_id)
             return
+        # First, so a reply that is blocked below still settles its order.
+        if config.allowance is not None and self.ledger is not None:
+            self.ledger.settle(
+                config.allowance.batch, request_id, preflight.response.status_code
+            )
         removals = _reply_header_removals(list(preflight.response.headers))
         if removals is None:
             yield _logged(
@@ -375,13 +411,13 @@ def _detail(decision: Decision) -> str:
     )
 
 
-def serve(listen: str) -> None:
+def serve(listen: str, ledger: Ledger | None = None) -> None:
     options = [
         ("grpc.max_receive_message_length", GRPC_MESSAGE_BYTES),
         ("grpc.max_send_message_length", GRPC_MESSAGE_BYTES),
     ]
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=32), options=options)
-    guard = Guard()
+    guard = Guard(ledger)
     pb_grpc.add_SupervisorMiddlewareServicer_to_server(guard, server)
     pb_grpc.add_HttpHooksServicer_to_server(guard, server)
     if server.add_insecure_port(listen) == 0:
@@ -401,11 +437,16 @@ def serve(listen: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Address Unknown middleware")
     parser.add_argument("--listen", default="127.0.0.1:50061")
+    parser.add_argument(
+        "--ledger",
+        type=Path,
+        help="directory of the approval ledger (one file a batch)",
+    )
     args = parser.parse_args()
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s"
     )
-    serve(args.listen)
+    serve(args.listen, Ledger(args.ledger) if args.ledger else None)
 
 
 if __name__ == "__main__":

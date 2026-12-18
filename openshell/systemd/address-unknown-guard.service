@@ -8,10 +8,14 @@ Before=openshell-gateway.service
 [Service]
 Type=simple
 ExecStartPre=-/usr/bin/docker rm -f address-unknown-guard
+# The approval ledger: the one place the container may write (one file a batch).
+ExecStartPre=/bin/mkdir -p %h/.local/state/address-unknown/ledger
 ExecStart=/usr/bin/docker run --rm --name address-unknown-guard \
   -p 127.0.0.1:50061:50061 \
   --read-only --cap-drop ALL --security-opt no-new-privileges \
-  address-unknown-guard:0.1
+  --user %U:%G \
+  -v %h/.local/state/address-unknown/ledger:/ledger \
+  address-unknown-guard:0.1 --ledger /ledger
 # The gateway calls Describe at startup, so report ready only once the server is up.
 ExecStartPost=/bin/bash -c 'for i in $(seq 150); do /usr/bin/docker logs address-unknown-guard 2>&1 | grep -q "listening on" && exit 0; sleep 0.2; done; exit 1'
 ExecStop=/usr/bin/docker stop -t 10 address-unknown-guard

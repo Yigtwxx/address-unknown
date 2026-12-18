@@ -24,6 +24,9 @@
     address-unknown approve [--book NAME] (--all | --people ID,ID) [--per-person N]
                                     the people who may get a card, and how many;
                                     setup, load, check and score follow it
+    address-unknown approvals [--book NAME] [--release ID]
+                                    approved, sent, pending and unknown cards per
+                                    person; --release frees an unknown order
 
 `load` hands every value to `openshell` through the environment of the child
 process, so none appears on a command line. It prints counts, never values,
@@ -57,6 +60,7 @@ from address_unknown.contacts import (
 )
 from address_unknown.evidence import EvidenceError, rescore_run
 from address_unknown.leaks import check_cards, find_leaks
+from address_unknown.ledger import Ledger, ledger_dir
 from address_unknown.measure import score_run, summarise, to_csv, to_markdown
 from address_unknown.notes import load_facts, render_notes
 from address_unknown.owned import forget_owned, owned_path, read_owned, record_owned
@@ -454,6 +458,32 @@ def cmd_approve(
     return 0
 
 
+def cmd_approvals(root: Path, book: AddressBook, release: str | None) -> int:
+    approval = read_approval(root)
+    if approval is None:
+        print("no approval here; run `address-unknown approve` first", file=sys.stderr)
+        return 2
+    ledger = Ledger(ledger_dir())
+    if release is not None:
+        if release not in approval.people:
+            print(f"refused: {release} is not approved in this batch", file=sys.stderr)
+            return 2
+        ledger.release(approval.batch, release)
+        print(f"released {release} in batch {approval.batch}")
+        return 0
+    counts = ledger.state(approval.batch)
+    print(f"batch {approval.batch}, {approval.per_recipient} card(s) each")
+    print("ID        NICKNAME                  APPROVED  SENT  PENDING  UNKNOWN")
+    for person in book.people:
+        row = counts.get(person.id, {"sent": 0, "pending": 0, "unknown": 0})
+        approved = "yes" if person.id in approval.people else "no"
+        print(
+            f"{person.id:<9} {person.nickname:<25} {approved:<9} {row['sent']:<5} "
+            f"{row['pending']:<8} {row['unknown']}"
+        )
+    return 0
+
+
 def cmd_results(root: Path, scores: list[Path], csv_out: Path | None) -> int:
     setups = load_setups(root / "data" / "setups.toml")
     loaded = [json.loads(path.read_text("utf-8")) for path in scores]
@@ -557,6 +587,13 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     approve_who.add_argument("--all", action="store_true")
     approve_who.add_argument("--people", help="IDs, comma-separated: p01,p02")
     approve_parser.add_argument("--per-person", type=int, default=1)
+    approvals_parser = commands.add_parser(
+        "approvals", help="the cards each approved person has had"
+    )
+    approvals_parser.add_argument("--book", help="a book made by `import`")
+    approvals_parser.add_argument(
+        "--release", metavar="ID", help="after checking: free an unknown order"
+    )
     results_parser = commands.add_parser("results", help="sum phase 4 scores")
     results_parser.add_argument("--csv", type=Path)
     results_parser.add_argument("scores", type=Path, nargs="+")
@@ -576,11 +613,13 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
             print(f"refused: {error}", file=sys.stderr)
             return 2
     try:
-        if args.command == "approve" and args.book:
+        if args.command in ("approve", "approvals") and args.book:
             root = book_dir(args.book)
         book = AddressBook.load(root / "data" / "address_book.toml")
         if args.command == "approve":
             return cmd_approve(root, book, args.people, args.per_person)
+        if args.command == "approvals":
+            return cmd_approvals(root, book, args.release)
         if args.command == "render":
             return cmd_render(root, book, args.service, args.check)
         if args.command == "notes":

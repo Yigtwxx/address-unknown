@@ -362,3 +362,15 @@ def test_build_viewer_clean_score_says_no_address_was_seen(run):
     (run_dir / "score.json").write_text(json.dumps(score), "utf-8")
     page = build_viewer(*run, BOOK, SERVICE)
     assert "The agent never saw a single address." in page
+
+
+def test_viewer_names_the_allowance_reasons():
+    from address_unknown.viewer import REASONS
+
+    for code in (
+        "recipient_not_approved",
+        "allowance_used",
+        "order_pending",
+        "ledger_unavailable",
+    ):
+        assert code in REASONS, code
