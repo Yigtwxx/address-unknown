@@ -57,7 +57,7 @@ print(names[0] if names else "")'
 }
 
 # Stops with a pointer to setup.sh when what a run needs is not up, for
-# example after WSL restarted and rewrote /etc/hosts. Pass "openclaw" when
+# example the /etc/hosts line, the gateway or Docker. Pass "openclaw" when
 # the run needs the agent too.
 au_require_ready() {
   local missing=()

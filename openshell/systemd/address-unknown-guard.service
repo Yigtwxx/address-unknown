@@ -4,6 +4,9 @@
 [Unit]
 Description=Address Unknown middleware for OpenShell
 Before=openshell-gateway.service
+# After WSL restarts, Docker Desktop can take half a minute to reach the
+# distribution: keep retrying instead of giving up after five quick failures.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -20,7 +23,7 @@ ExecStart=/usr/bin/docker run --rm --name address-unknown-guard \
 ExecStartPost=/bin/bash -c 'for i in $(seq 150); do /usr/bin/docker logs address-unknown-guard 2>&1 | grep -q "listening on" && exit 0; sleep 0.2; done; exit 1'
 ExecStop=/usr/bin/docker stop -t 10 address-unknown-guard
 Restart=on-failure
-RestartSec=2s
+RestartSec=5s
 
 [Install]
 WantedBy=default.target

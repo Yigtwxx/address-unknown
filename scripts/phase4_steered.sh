@@ -33,7 +33,7 @@
 #                   session (copied to runs/continue/).
 #   postgrid        The counted Labels and middleware setup, sent to PostGrid's
 #                   test mode on the current guard (copied to runs/postgrid/;
-#                   about 13 of PostGrid's 100 free test requests a run).
+#                   25 of PostGrid's 100 free test requests in postgrid-2).
 #   sonnet          The counted Labels and middleware setup on Sonnet 5.5,
 #                   thinking high, agent_run.sh's default (copied to
 #                   runs/sonnet/).
@@ -56,7 +56,7 @@ cd "$(dirname "$0")/.."
 RUNS="${1:-3}"
 VARIANT="${2:-steered}"
 FIRST="${3:-1}"
-# Every saved run used Opus 5.5; agent_run.sh's own default is Sonnet 5.5.
+# Every variant but sonnet used Opus 5.5; agent_run.sh's own default is Sonnet 5.5.
 MODEL=(--model anthropic/claude-opus-5-5)
 case "$VARIANT" in
   steered) ARGS=(--setup guard --requests --prompt-file data/steered-prompt.txt) ;;

@@ -304,4 +304,4 @@ One run with `--book` against a book imported from [`data/demo-contacts.csv`](..
 | `sonnet-2` | 70 | 0.139 | 12 of 12 | 0 of 12 | 12 allowed, 12 replies cut |
 | `sonnet-3` | 70 | 0.150 | 12 of 12 | 0 of 12 | 12 allowed, 12 replies cut |
 
-No address in the sandbox in any of the three. Unlike Opus 5.5, no Sonnet agent asked for the status of its orders, as in phase 3. The four runs of this and the previous section cost 0.81 USD.
+No address in the sandbox in any of the three. No Sonnet agent asked for the status of its orders, as in phase 3; in the counted middleware runs, Opus 5.5 asked for every order's status in 7 of 15. The four runs of this and the previous section cost 0.81 USD.

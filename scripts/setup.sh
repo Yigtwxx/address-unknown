@@ -248,16 +248,25 @@ else
 fi
 
 write_hosts_unit "$TMP/hosts.service"
-if cmp -s "$TMP/hosts.service" "$HOSTS_UNIT" \
-  && [ "$(systemctl is-enabled "$HOSTS_UNIT_NAME" 2>/dev/null)" = enabled ]; then
+if [ ! -f "$HOSTS_UNIT" ]; then
+  unit_state="no boot unit $HOSTS_UNIT_NAME: WSL rewrites /etc/hosts when it restarts"
+elif ! cmp -s "$TMP/hosts.service" "$HOSTS_UNIT"; then
+  unit_state="boot unit $HOSTS_UNIT_NAME differs from this version's"
+elif [ "$(systemctl is-enabled "$HOSTS_UNIT_NAME" 2>/dev/null)" != enabled ]; then
+  unit_state="boot unit $HOSTS_UNIT_NAME is installed but not enabled"
+else
+  unit_state=
+fi
+if [ -z "$unit_state" ]; then
   ok "boot unit $HOSTS_UNIT_NAME: the hosts line comes back after WSL restarts"
 elif [ "$MODE" = check ]; then
-  todo "no boot unit $HOSTS_UNIT_NAME: WSL rewrites /etc/hosts when it restarts"
+  todo "$unit_state"
 else
   chmod 644 "$TMP/hosts.service"
   as_root "install a boot unit that adds '$HOSTS_LINE' to /etc/hosts whenever WSL starts" \
     sh -c "install -m 644 '$TMP/hosts.service' '$HOSTS_UNIT' && systemctl daemon-reload \
-      && systemctl enable $HOSTS_UNIT_NAME >/dev/null 2>&1 && systemctl restart $HOSTS_UNIT_NAME"
+      && systemctl --quiet enable $HOSTS_UNIT_NAME && systemctl restart $HOSTS_UNIT_NAME" \
+    || fail "the boot unit $HOSTS_UNIT_NAME could not be installed (see the lines above)"
   ok "boot unit $HOSTS_UNIT_NAME installed and run"
 fi
 if getent hosts host.openshell.internal | grep -q '^127\.0\.0\.1'; then

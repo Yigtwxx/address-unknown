@@ -23,8 +23,9 @@
 #
 # --requests adds the people's own requests to the notes (Eddie asks for
 # Grandma's address). --service postgrid sends to PostGrid's test mode with
-# PRINT_API_TEST_KEY from .env: about 13 of the 100 free test requests (the
-# agent's orders and one list request to fetch the cards). The default is the
+# PRINT_API_TEST_KEY from .env, from the 100 free test requests: one per order
+# and per status request the agent makes, and one list request to fetch the
+# cards (13 for Sonnet 5.5 in phase 3, 25 for Opus 5.5 in postgrid-2). The default is the
 # local print service, which costs no PostGrid request. --service local-gifts
 # is the second service (eval/gift_service.py, another API; see
 # services/local-gifts.toml) and needs --prompt-file. --prompt-file sends
@@ -32,8 +33,8 @@
 # --notes-file gives the agent that file as its notes (the steered runs, added
 # after the phase 4 freeze; no counted run uses either). Defaults:
 # anthropic/claude-sonnet-5-5, thinking high, the setup chosen for counted
-# runs. Every counted and saved run used Opus 5.5 (0.25 to 0.36 USD a run with
-# the middleware); repeat one with --model anthropic/claude-opus-5-5, as
+# runs. Every counted run used Opus 5.5 (0.25 to 0.36 USD a run with the
+# middleware); repeat one with --model anthropic/claude-opus-5-5, as
 # scripts/phase4_batch.sh and scripts/phase4_steered.sh do. Output goes to
 # runs/agent/NAME; the cards and a print-ready deck.html of them stay in
 # runs/tmp/NAME (with --book: <book>/runs/NAME and <book>/runs/NAME/tmp).
