@@ -1,4 +1,4 @@
-# Mailing your own list
+# Your own list
 
 Your Google Contacts become a private book, you approve who gets a card and how many, and the agent sends them. Inside WSL, after `scripts/setup.sh`:
 
