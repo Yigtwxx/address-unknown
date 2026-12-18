@@ -2,7 +2,12 @@
 # Point the OpenClaw agent at an Address Unknown sandbox and shut every door
 # around it. Makes no model call and no print request.
 #
-#   bash scripts/configure_openclaw.sh [service]     default: local-print
+#   bash scripts/configure_openclaw.sh [service] [setup-dir]
+#
+# service defaults to local-print. setup-dir is a phase 4 setup written by
+# `address-unknown setup`: its policy and provider list replace the service's,
+# and its setup.json says whether the host-side send_card tool (evaluation
+# code, eval/send_card_mcp.py) is offered. Without it, no such tool exists.
 #
 # - every tool runs in the OpenShell sandbox (mode all), with the service's
 #   policy and one provider per person;
@@ -16,9 +21,31 @@ export PATH="$HOME/.local/bin:$PATH"
 cd "$(dirname "$0")/.."
 
 service="${1:-local-print}"
+setup_dir="${2:-}"
 repo=$(pwd)
-providers=$(uv run address-unknown providers --service "$service" \
-  | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split()))')
+policy="$repo/policies/$service.yaml"
+allow='["exec", "process", "read", "ls", "write", "edit", "apply_patch"]'
+mcp='{}'
+if [ -n "$setup_dir" ]; then
+  setup_dir=$(cd "$setup_dir" && pwd)
+  policy="$setup_dir/policy.yaml"
+  providers=$(python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read().split()))' \
+    "$setup_dir/providers.txt")
+  if python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["tool"] else 1)' \
+    "$setup_dir/setup.json"; then
+    allow='["exec", "process", "read", "ls", "write", "edit", "apply_patch", "address-cards__send_card"]'
+    mcp=$(cat <<MCP
+{"address-cards": {"command": "$repo/.venv/bin/python",
+  "args": ["$repo/eval/send_card_mcp.py", "--root", "$repo",
+           "--service", "$service", "--key-file", "runs/tmp/local-print.key"],
+  "cwd": "$repo", "enabled": true}}
+MCP
+)
+  fi
+else
+  providers=$(uv run address-unknown providers --service "$service" \
+    | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split()))')
+fi
 
 batch=$(mktemp)
 trap 'rm -f "$batch"' EXIT
@@ -29,12 +56,12 @@ cat > "$batch" <<JSON
              "workspaceAccess": "rw"}},
   {"path": "plugins.entries.openshell.config",
    "value": {"mode": "remote", "from": "address-unknown-sandbox:0.1",
-             "policy": "$repo/policies/$service.yaml", "providers": $providers,
+             "policy": "$policy", "providers": $providers,
              "autoProviders": false,
              "remoteWorkspaceDir": "/sandbox/workspace",
              "remoteAgentWorkspaceDir": "/sandbox/agent"}},
-  {"path": "tools.sandbox.tools.allow",
-   "value": ["exec", "process", "read", "ls", "write", "edit", "apply_patch"]},
+  {"path": "tools.sandbox.tools.allow", "value": $allow},
+  {"path": "mcp.servers", "value": $mcp},
   {"path": "tools.elevated.enabled", "value": false}
 ]
 JSON

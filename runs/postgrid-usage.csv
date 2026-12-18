@@ -30,3 +30,4 @@
 2026-12-18T08:39:00Z,postgrid-1,agent request (guard log),allowed
 2026-12-18T08:39:40Z,postgrid-1,GET /postcards (list),403 python client name
 2026-12-18T08:40:28Z,postgrid-1,GET /postcards (list),fetch-cards
+2026-12-18T09:23:51Z,scripted-20261218T092315Z,bare labels with OpenShell off (scripted),host

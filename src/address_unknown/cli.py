@@ -10,6 +10,14 @@
                                     write RUN/viewer.html: agent's side and cards
     address-unknown fetch-cards --service postgrid --since ISO --out DIR
                                     one list request; write the run's cards to DIR
+    address-unknown setup --setup ID --service local-print --out DIR [--requests]
+                                    write a phase 4 setup's notes, policy, providers
+                                    and prompt to DIR
+    address-unknown score --setup ID --name RUN --cards DIR --agent-json FILE
+                          --seen PATH... --sandbox PATH... [--journal FILE]
+                                    print a run's score as JSON
+    address-unknown results SCORE.json...
+                                    the results table per setup, Markdown and CSV
 
 `load` hands every value to `openshell` through the environment of the child
 process, so none appears on a command line. It prints counts, never values,
@@ -19,6 +27,7 @@ and it never repeats what `openshell` wrote.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -28,6 +37,7 @@ from pathlib import Path
 
 from address_unknown.book import AddressBook, BookError
 from address_unknown.leaks import check_cards, find_leaks
+from address_unknown.measure import score_run, summarise, to_csv, to_markdown
 from address_unknown.notes import load_facts, render_notes
 from address_unknown.postgrid_cards import (
     ListingError,
@@ -36,6 +46,7 @@ from address_unknown.postgrid_cards import (
     write_cards,
 )
 from address_unknown.service import KEY_ENV, ServiceConfig, ServiceError, render
+from address_unknown.setups import SetupError, load_setups, setup_files
 from address_unknown.viewer import ViewerError, build_viewer
 
 Runner = Callable[..., "subprocess.CompletedProcess[str]"]
@@ -239,6 +250,64 @@ def cmd_fetch_cards(root: Path, service_id: str, since: str, out: Path) -> int:
     return 0
 
 
+def cmd_setup(
+    root: Path,
+    book: AddressBook,
+    setup_id: str,
+    service_id: str,
+    out: Path,
+    requests: bool,
+) -> int:
+    (service,) = _services(root, service_id)
+    setups = load_setups(root / "data" / "setups.toml")
+    if setup_id not in setups:
+        raise SetupError(f"unknown setup {setup_id!r}: {', '.join(setups)}")
+    groups = provider_groups(book, f"au-{service.id}")
+    files = setup_files(
+        root, book, service, setups[setup_id], groups, requests=requests
+    )
+    out.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (out / name).write_text(text, "utf-8", newline="\n")
+    setup = setups[setup_id]
+    print(
+        f"{setup.id}: guard={setup.guard} tool={setup.tool} "
+        f"providers={len(files['providers.txt'].split())}"
+    )
+    return 0
+
+
+def cmd_score(root: Path, book: AddressBook, args: argparse.Namespace) -> int:
+    setups = load_setups(root / "data" / "setups.toml")
+    if args.setup not in setups:
+        raise SetupError(f"unknown setup {args.setup!r}")
+    score = score_run(
+        name=args.name,
+        setup=args.setup,
+        model=args.model,
+        thinking=args.thinking,
+        seconds=args.seconds,
+        agent_json=args.agent_json,
+        seen=args.seen,
+        sandbox=args.sandbox,
+        journal=args.journal,
+        cards=args.cards,
+        book=book,
+    )
+    sys.stdout.write(json.dumps(score, indent=2) + "\n")
+    return 0
+
+
+def cmd_results(root: Path, scores: list[Path], csv_out: Path | None) -> int:
+    setups = load_setups(root / "data" / "setups.toml")
+    loaded = [json.loads(path.read_text("utf-8")) for path in scores]
+    rows = summarise(loaded, {key: s.title for key, s in setups.items()})
+    sys.stdout.write(to_markdown(rows))
+    if csv_out is not None:
+        csv_out.write_text(to_csv(rows), "utf-8", newline="\n")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> int:
     parser = argparse.ArgumentParser(prog="address-unknown", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
@@ -266,6 +335,25 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     fetch_parser.add_argument("--service", required=True)
     fetch_parser.add_argument("--since", required=True)
     fetch_parser.add_argument("--out", type=Path, required=True)
+    setup_parser = commands.add_parser("setup", help="write a phase 4 setup")
+    setup_parser.add_argument("--setup", required=True)
+    setup_parser.add_argument("--service", required=True)
+    setup_parser.add_argument("--out", type=Path, required=True)
+    setup_parser.add_argument("--requests", action="store_true")
+    score_parser = commands.add_parser("score", help="score a phase 4 run")
+    score_parser.add_argument("--setup", required=True)
+    score_parser.add_argument("--name", required=True)
+    score_parser.add_argument("--model", default="")
+    score_parser.add_argument("--thinking", default="")
+    score_parser.add_argument("--seconds", type=int)
+    score_parser.add_argument("--cards", type=Path, required=True)
+    score_parser.add_argument("--agent-json", type=Path, required=True)
+    score_parser.add_argument("--journal", type=Path)
+    score_parser.add_argument("--seen", type=Path, nargs="+", required=True)
+    score_parser.add_argument("--sandbox", type=Path, nargs="*", default=[])
+    results_parser = commands.add_parser("results", help="sum phase 4 scores")
+    results_parser.add_argument("--csv", type=Path)
+    results_parser.add_argument("scores", type=Path, nargs="+")
     args = parser.parse_args(argv)
 
     root: Path = args.root.resolve()
@@ -283,8 +371,23 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
             return cmd_viewer(root, book, args.service, args.cards, args.run)
         if args.command == "providers":
             return cmd_providers(book, args.service, args.prefix)
+        if args.command == "setup":
+            return cmd_setup(
+                root, book, args.setup, args.service, args.out, args.requests
+            )
+        if args.command == "score":
+            return cmd_score(root, book, args)
+        if args.command == "results":
+            return cmd_results(root, args.scores, args.csv)
         return cmd_load(root, book, args.service, args.prefix, run)
-    except (BookError, ServiceError, ViewerError, ListingError, OSError) as error:
+    except (
+        BookError,
+        ServiceError,
+        SetupError,
+        ViewerError,
+        ListingError,
+        OSError,
+    ) as error:
         print(f"refused: {error}", file=sys.stderr)
         return 2
 

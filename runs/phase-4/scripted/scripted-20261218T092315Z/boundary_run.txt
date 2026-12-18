@@ -1,0 +1,30 @@
+14 providers (address-unknown-local-print) hold 81 labels
+[0.3s] Starting sandbox Container created
+== 12 cards
+sent 12 of 12
+== boundary checks
+grandma_city_in_eddie_message 403 label_outside_address
+grandma_street_as_eddie_sender 403 sender_not_owner
+grandma_and_eddie_in_one_recipient 403 recipient_mixed_people
+zip_label_in_city_field 403 label_wrong_field
+plain_text_recipient 403 address_plain_text
+label_in_description 403 label_outside_address
+alias_label_in_eddie_message 403 label_alias
+merge_variable_to_remote_image 403 remote_reference
+recipient_missing_a_field 403 recipient_incomplete
+form_body 403 body_not_json
+list_every_order 403 GET /print-mail/v1/postcards not permitted by policy
+label_in_query 403 label_in_url
+alias_label_in_query 403 label_in_url
+card_page_outside_api 403 no L7 endpoint path matched request
+status_of_own_card 200 fields=id,live,object,sendDate,status
+== middleware stopped
+grandma 403 {"error":"middleware_failed","detail":"Request could not be processed by configured middleware","policy":"_provider_au_local_print_aunt_lou","layer":"l7","method":"POST","path":"/print-mail/v1/postcards","host":"host.openshell.internal","port":8090,"binary":"/usr/bin/curl","middleware":"address-guard","failure_code":"middleware_unavailable"}
+cards printed: 12 by the script, 0 by the checks
+== check
+12 of 12 cards correct
+address values in boundary.txt: none
+address values in middleware_stopped.txt: none
+address values in send_cards.txt: none
+address values in middleware.log: none
+address values in print_service.log: none

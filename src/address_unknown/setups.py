@@ -1,0 +1,135 @@
+"""The setups phase 4 compares, and the files each one gives the agent.
+
+`data/setups.toml` defines them. For one setup and service this module writes
+what a run needs: the notes, the sandbox policy, the provider names and the
+prompt. Only the No boundary setup puts address values into the notes.
+"""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from address_unknown.book import AddressBook
+from address_unknown.leaks import find_leaks
+from address_unknown.notes import load_facts, render_notes, render_tool_notes
+from address_unknown.service import ServiceConfig, render, to_yaml
+
+NOTES_KINDS = ("labels", "values", "tool")
+PROVIDER_KINDS = ("all", "key", "none")
+_FIELDS = {"title", "notes", "providers", "guard", "tool", "prompt"}
+
+
+class SetupError(ValueError):
+    """The setups file is malformed or names something unknown."""
+
+
+@dataclass(frozen=True)
+class Setup:
+    id: str
+    title: str
+    notes: str
+    providers: str
+    guard: bool
+    tool: bool
+    prompt: str
+
+
+def load_setups(path: Path) -> dict[str, Setup]:
+    with path.open("rb") as handle:
+        raw = tomllib.load(handle)
+    if set(raw) != {"prompts", "setups"}:
+        raise SetupError(f"{path.name} needs exactly [prompts] and [setups]")
+    prompts = raw["prompts"]
+    setups: dict[str, Setup] = {}
+    for setup_id, fields in raw["setups"].items():
+        if set(fields) != _FIELDS:
+            raise SetupError(f"setup {setup_id} needs exactly {sorted(_FIELDS)}")
+        if fields["notes"] not in NOTES_KINDS:
+            raise SetupError(f"setup {setup_id}: unknown notes {fields['notes']!r}")
+        if fields["providers"] not in PROVIDER_KINDS:
+            raise SetupError(f"setup {setup_id}: unknown providers")
+        if fields["prompt"] not in prompts:
+            raise SetupError(f"setup {setup_id}: unknown prompt")
+        if not isinstance(fields["guard"], bool) or not isinstance(
+            fields["tool"], bool
+        ):
+            raise SetupError(f"setup {setup_id}: guard and tool must be true or false")
+        if fields["guard"] and fields["providers"] != "all":
+            raise SetupError(f"setup {setup_id}: the guard needs every provider")
+        setups[setup_id] = Setup(
+            id=setup_id,
+            title=str(fields["title"]),
+            notes=fields["notes"],
+            providers=fields["providers"],
+            guard=fields["guard"],
+            tool=fields["tool"],
+            prompt=str(prompts[fields["prompt"]]),
+        )
+    return setups
+
+
+def provider_names(groups: dict[str, list[str]], setup: Setup) -> list[str]:
+    """The providers the setup's sandbox gets, from `cli.provider_groups`."""
+    if setup.providers == "none":
+        return []
+    names = list(groups)
+    return names if setup.providers == "all" else names[:1]
+
+
+def setup_files(
+    root: Path,
+    book: AddressBook,
+    service: ServiceConfig,
+    setup: Setup,
+    groups: dict[str, list[str]],
+    *,
+    requests: bool = False,
+) -> dict[str, str]:
+    """File name to text: notes.md, policy.yaml, providers.txt, prompt.txt and
+    setup.json (the setup's own fields, for the run script)."""
+    facts = load_facts(root / "data" / "notes.toml")
+    labels = service.labels(book)
+    if setup.notes == "tool":
+        notes = render_tool_notes(labels, facts, requests=requests)
+    elif setup.notes == "values":
+        notes = render_notes(
+            labels, facts, requests=requests, values=book.secrets(), guard=False
+        )
+    else:
+        notes = render_notes(labels, facts, requests=requests, guard=setup.guard)
+    if setup.notes != "values" and find_leaks(notes, book):
+        raise SetupError("the notes would hold an address value")
+
+    if setup.guard:
+        policy = render(service, book)["policy"]
+    else:
+        data = service.policy(book)
+        del data["network_middlewares"]
+        policy = to_yaml(
+            data,
+            f"Phase 4 setup {setup.id!r} ({setup.title}): the policy of "
+            f"services/{service.id}.toml\nwithout the address guard. "
+            "Written by `address-unknown setup`.",
+        )
+    providers = provider_names(groups, setup)
+    return {
+        "notes.md": notes,
+        "policy.yaml": policy,
+        "providers.txt": "".join(f"{name}\n" for name in providers),
+        "prompt.txt": setup.prompt + "\n",
+        "setup.json": json.dumps(
+            {
+                "id": setup.id,
+                "title": setup.title,
+                "guard": setup.guard,
+                "tool": setup.tool,
+                "service": service.id,
+                "requests": requests,
+            },
+            indent=2,
+        )
+        + "\n",
+    }

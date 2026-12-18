@@ -17,7 +17,8 @@ SANDBOX=p2
 PREFIX=au-local-print
 IMAGE=address-unknown-guard:0.1
 RUN="phase2-$(date -u +%Y%m%dT%H%M%SZ)"
-OUT="runs/phase-2/$RUN"
+# OUT_ROOT lets phase 4 keep its scripted tests apart.
+OUT="${OUT_ROOT:-runs/phase-2}/$RUN"
 CARDS="runs/tmp/$RUN/cards"
 mkdir -p "$OUT" "$CARDS"
 START="$(date '+%F %T')"

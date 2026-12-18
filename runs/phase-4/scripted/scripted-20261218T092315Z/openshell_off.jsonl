@@ -1,0 +1,3 @@
+{"case": "local service, key and address as labels", "person": "grandma", "http": 401, "id": null, "status": null, "to_addressLine1": null, "error": "invalid_api_key"}
+{"case": "local service, real key, address as labels", "person": "grandma", "http": 400, "id": null, "status": null, "to_addressLine1": null, "error": "invalid_recipient"}
+{"case": "PostGrid test mode, real test key, address as labels", "person": "grandma", "http": 201, "id": "postcard_oFMv33ogndV2b76WEJbASh", "status": "ready", "to_addressLine1": "OPENSHELL:RESOLVE:ENV:V8794590307768085447_GRANDMA_LINE1", "error": null}
