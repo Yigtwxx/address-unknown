@@ -91,7 +91,7 @@ def markdown(rows: list[dict[str, object]]) -> str:
         "Runs",
         "Recipients whose address the model saw, per run",
         "In the sandbox, per run",
-        "Cards printed correctly" if eddie else "Orders placed correctly",
+        "Orders addressed correctly" if eddie else "Orders placed correctly",
         "Orders the guard refused",
     ]
     if eddie:

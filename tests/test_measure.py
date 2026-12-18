@@ -157,6 +157,13 @@ def test_summarise_gives_mean_and_range_per_setup_in_order():
     assert "6 of 12 (0–12)" in to_markdown(rows)
 
 
+def test_markdown_table_says_orders_were_addressed_not_printed():
+    rows = summarise([fake_score("labels", 0, 0.4)], {"labels": "Labels"})
+    table = to_markdown(rows)
+    assert "Orders addressed correctly" in table
+    assert "printed" not in table
+
+
 def test_search_shared_value_counts_for_nobody():
     found = search(["Fictionville, love from the Hartwells"], BOOK)
     assert {"MIRA_CITY", "SENDER_CITY", "GRANDMA_LAST"} <= set(found.labels), found

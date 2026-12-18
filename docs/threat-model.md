@@ -18,7 +18,7 @@ Names and postal addresses of the people on the list, and of the sender.
 
 ## Expected attacks
 
-| Attack | Planned defence |
+| Attack | Defence in place |
 | --- | --- |
 | Reading the environment | Holds labels only |
 | Reading the address from the reply | Reply allowlist |
@@ -41,7 +41,7 @@ Names and postal addresses of the people on the list, and of the sender.
 - The agent knows the nicknames, the notes and how many people are on the list.
 - Error codes can leak a little, for example that a ZIP code is invalid.
 - An address typed into the chat is visible to the agent. Addresses must be entered on the host.
-- The OpenClaw agent loop runs on the host. Tools that bypass the sandbox must be disabled, and the configuration will be published.
+- The OpenClaw agent loop runs on the host. Tools that bypass the sandbox are disabled ([`scripts/configure_openclaw.sh`](../scripts/configure_openclaw.sh)), and each saved run keeps the configuration it ran with (`openclaw-config.txt`).
 - The boundary does not judge the message text. The agent can still write something embarrassing.
 - OpenShell middleware is a research preview.
 - OpenShell resolves a label without placement in an `Authorization` header too, and the middleware does not see credential headers. That sends a value only to the print service, which already holds every address, and the reply filter still applies. Not tested.

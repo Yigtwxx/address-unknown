@@ -10,7 +10,7 @@
 # With a name, starts at that run (after a stop). Each run is copied to
 # runs/phase-4/counted/NAME without the raw model requests and session export,
 # which stay in runs/tmp/NAME; the copy is refused if it holds a key.
-# Opus 5.5, thinking high: about 0.44 USD a run. Run inside WSL.
+# Opus 5.5, thinking high: 0.31 to 0.34 USD a run in the counted runs. Run inside WSL.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 . scripts/env.sh

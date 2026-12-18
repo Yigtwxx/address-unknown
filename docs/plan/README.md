@@ -1,16 +1,16 @@
 # Plan
 
-Deadline: 24 December 2026, 10:59 Istanbul time (23 December, 23:59 Pacific). The goal is to publish on the evening of 23 December.
+Deadline: 24 December 2026, 10:59 Istanbul time (23 December, 23:59 Pacific). The goal is to publish on the evening of 22 December, with 23 December in reserve.
 
 | Phase | When | Result |
 | --- | --- | --- |
-| [0. Environment](phase-0-environment.md) | 18 Dec, morning | OpenShell runs, one request passes, one is refused, OpenClaw answers |
-| [1. Risk trials](phase-1-risk-trials.md) | 18 Dec, afternoon | Go, or switch to the backup |
-| [2. Boundary](phase-2-boundary.md) | 19 Dec | Middleware and policy work without an agent |
-| [3. Agent](phase-3-agent.md) | 20 Dec | Full run from chat to printed card |
-| [4. Measure](phase-4-measure.md) | 21 Dec | Results table from saved runs |
-| [5. Video and post](phase-5-video-and-post.md) | 22 Dec | Demo and draft ready |
-| [6. Submit](phase-6-submit.md) | 23 Dec | Survey sent, entry published |
+| [0. Environment](phase-0-environment.md) | Done 18 Dec | OpenShell runs, one request passes, one is refused, OpenClaw answers |
+| [1. Risk trials](phase-1-risk-trials.md) | Done 18 Dec | Go: all five trials passed |
+| [2. Boundary](phase-2-boundary.md) | Done 18 Dec | Middleware and policy work without an agent |
+| [3. Agent](phase-3-agent.md) | Done 18 Dec | Full run from the owner's message to the printed card |
+| [4. Measure](phase-4-measure.md) | Done 18 Dec, then added to | Results table from saved runs; later runs and reviews below it |
+| [5. Video and post](phase-5-video-and-post.md) | 21–22 Dec | Demo and draft ready |
+| [6. Submit](phase-6-submit.md) | 22 Dec evening | Survey sent, entry published |
 
 ## Rules
 

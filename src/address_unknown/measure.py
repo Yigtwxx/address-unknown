@@ -321,7 +321,7 @@ def to_csv(rows: Sequence[Mapping[str, object]]) -> str:
 def to_markdown(rows: Sequence[Mapping[str, Any]]) -> str:
     lines = [
         "| Setup | Runs | Recipients whose address the agent saw (mean, range) "
-        "| In the sandbox (mean, range) | Cards printed correctly "
+        "| In the sandbox (mean, range) | Orders addressed correctly "
         "| Orders refused by the guard | Cost per run (USD) |",
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]

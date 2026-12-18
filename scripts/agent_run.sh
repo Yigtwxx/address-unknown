@@ -24,7 +24,7 @@
 # --notes-file gives the agent that file as its notes (the steered runs, added
 # after the phase 4 freeze; no counted run uses either). Defaults:
 # anthropic/claude-opus-5-5, thinking high, the setup chosen for counted
-# runs (about 0.44 USD a run). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards.
+# runs (0.25 to 0.36 USD a run with the middleware). Output goes to runs/agent/NAME; the cards stay in runs/tmp/NAME/cards.
 # Run inside WSL from the repository root, after scripts/setup.sh. OpenClaw is
 # the project's own copy and profile (scripts/env.sh), never the user's.
 set -euo pipefail

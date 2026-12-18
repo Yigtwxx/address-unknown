@@ -10,8 +10,9 @@
 # Safe to run again: a step that is already done is skipped, so after WSL
 # restarts (it rewrites /etc/hosts) one more run puts things back.
 #
-# Every download is pinned by version and SHA-256: OpenShell 0.1.12, Node,
-# OpenClaw and its OpenShell plugin, and uv when the system has none.
+# Downloads: OpenShell 0.1.12, Node and, when the system has none, uv are
+# pinned by SHA-256; OpenClaw and its OpenShell plugin by exact npm version
+# (npm checks the registry's own hash).
 # sudo is used for three things only, each announced first: installing the
 # OpenShell package, keeping your user services running without a terminal
 # (linger), and one /etc/hosts line.
