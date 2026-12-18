@@ -36,6 +36,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from address_unknown.book import AddressBook, BookError
+from address_unknown.evidence import rescore_run
 from address_unknown.leaks import check_cards, find_leaks
 from address_unknown.measure import score_run, summarise, to_csv, to_markdown
 from address_unknown.notes import load_facts, render_notes
@@ -46,6 +47,7 @@ from address_unknown.postgrid_cards import (
     fetch_listing,
     write_cards,
 )
+from address_unknown.scan import forbidden_values, scan_paths
 from address_unknown.service import KEY_ENV, ServiceConfig, ServiceError, render
 from address_unknown.setups import SetupError, load_setups, setup_files
 from address_unknown.viewer import ViewerError, build_viewer
@@ -204,6 +206,33 @@ def stored_keys(listing: str) -> set[str] | None:
         if name == "Credential keys":
             return {key.strip() for key in rest.split(",") if key.strip()}
     return None
+
+
+def cmd_scan(
+    root: Path,
+    env: Path | None,
+    key_file: Path | None,
+    words: Path,
+    paths: list[Path],
+) -> int:
+    if not words.is_file():
+        print(f"no private word list at {words}; keys only", file=sys.stderr)
+    values = forbidden_values(
+        env or root / ".env",
+        [key_file or root / "runs" / "tmp" / "local-print.key"],
+        words,
+    )
+    found = scan_paths(paths, values)
+    for finding in found:
+        print(f"{finding.path}:{finding.line} {finding.kind}")
+    return 1 if found else 0
+
+
+def cmd_rescore(book: AddressBook, run: Path) -> int:
+    result = rescore_run(run, book)
+    differences = result["differences"]
+    print(f"{run}: " + ("match" if not differences else f"differs in {differences}"))
+    return 1 if differences else 0
 
 
 def cmd_owned(add: list[str] | None, forget: list[str] | None) -> int:
@@ -414,6 +443,24 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     owned_action.add_argument("--add", nargs="+", metavar="NAME")
     owned_action.add_argument("--forget", nargs="+", metavar="NAME")
     owned_action.add_argument("--list", action="store_true")
+    scan_parser = commands.add_parser(
+        "scan", help="look for keys and the owner's details before publishing"
+    )
+    scan_parser.add_argument("--env", type=Path, help="default: <root>/.env")
+    scan_parser.add_argument(
+        "--key-file", type=Path, help="default: <root>/runs/tmp/local-print.key"
+    )
+    scan_parser.add_argument(
+        "--words",
+        type=Path,
+        default=Path.home() / ".config" / "address-unknown" / "private-words",
+        help="one private word or phrase per line; never committed",
+    )
+    scan_parser.add_argument("paths", type=Path, nargs="+")
+    rescore_parser = commands.add_parser(
+        "rescore", help="search a run's published raw files again"
+    )
+    rescore_parser.add_argument("run", type=Path)
     results_parser = commands.add_parser("results", help="sum phase 4 scores")
     results_parser.add_argument("--csv", type=Path)
     results_parser.add_argument("scores", type=Path, nargs="+")
@@ -422,6 +469,8 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
     root: Path = args.root.resolve()
     if args.command == "owned":
         return cmd_owned(args.add, args.forget)
+    if args.command == "scan":
+        return cmd_scan(root, args.env, args.key_file, args.words, args.paths)
     try:
         book = AddressBook.load(root / "data" / "address_book.toml")
         if args.command == "render":
@@ -442,6 +491,8 @@ def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> 
             )
         if args.command == "score":
             return cmd_score(root, book, args)
+        if args.command == "rescore":
+            return cmd_rescore(book, args.run)
         if args.command == "results":
             return cmd_results(root, args.scores, args.csv)
         return cmd_load(root, book, args.service, args.prefix, run)

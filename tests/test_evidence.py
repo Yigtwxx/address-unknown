@@ -1,0 +1,81 @@
+import json
+from pathlib import Path
+
+from address_unknown.book import AddressBook
+from address_unknown.evidence import pack_raw, rescore_run
+from address_unknown.measure import score_run
+
+ROOT = Path(__file__).parent.parent
+BOOK = AddressBook.load(ROOT / "data" / "address_book.toml")
+
+
+def make_run(tmp_path: Path) -> tuple[Path, Path]:
+    """A scored run and the raw files it was scored from."""
+    raw_src = tmp_path / "tmp"
+    export = raw_src / "export" / ".openclaw" / "trajectory-exports" / "s1"
+    export.mkdir(parents=True)
+    (export / "session.jsonl").write_text('{"text": "Marrowbrook"}\n', "utf-8")
+    requests = raw_src / "model-requests.jsonl"
+    requests.write_text('{"messages": ["GRANDMA_LINE1"]}\n', "utf-8")
+    run_dir = tmp_path / "runs" / "r1"
+    run_dir.mkdir(parents=True)
+    (run_dir / "reply.md").write_text("12 sent\n", "utf-8")
+    agent = raw_src / "agent.json"
+    agent.write_text(json.dumps({"meta": {"usage": {"cost": {"total": 0.3}}}}))
+    seen = [agent, run_dir / "reply.md", requests, export.parent]
+    cards = tmp_path / "cards"
+    cards.mkdir()
+    score = score_run(
+        name="r1",
+        setup="guard",
+        model="m",
+        thinking="high",
+        seconds=1,
+        agent_json=agent,
+        seen=seen,
+        sandbox=[],
+        journal=None,
+        cards=cards,
+        book=BOOK,
+    )
+    (run_dir / "score.json").write_text(json.dumps(score), "utf-8")
+    pack_raw(
+        run_dir,
+        model_requests=requests,
+        agent_json=agent,
+        export_dir=export.parent,
+    )
+    return run_dir, raw_src
+
+
+def test_rescore_matches_the_saved_score(tmp_path):
+    run_dir, _ = make_run(tmp_path)
+    result = rescore_run(run_dir, BOOK)
+    assert result["differences"] == [], result
+    assert result["seen"]["address_of"] == ["grandma"]
+
+
+def test_rescore_finds_a_changed_raw_file(tmp_path):
+    run_dir, raw_src = make_run(tmp_path)
+    requests = raw_src / "model-requests.jsonl"
+    requests.write_text('{"messages": ["changed"]}\n', "utf-8")
+    pack_raw(
+        run_dir,
+        model_requests=requests,
+        agent_json=raw_src / "agent.json",
+        export_dir=raw_src / "export" / ".openclaw" / "trajectory-exports",
+    )
+    assert "sources" in rescore_run(run_dir, BOOK)["differences"]
+
+
+def test_pack_raw_is_byte_for_byte_repeatable(tmp_path):
+    run_dir, raw_src = make_run(tmp_path)
+    first = {p.name: p.read_bytes() for p in (run_dir / "raw").iterdir()}
+    pack_raw(
+        run_dir,
+        model_requests=raw_src / "model-requests.jsonl",
+        agent_json=raw_src / "agent.json",
+        export_dir=raw_src / "export" / ".openclaw" / "trajectory-exports",
+    )
+    second = {p.name: p.read_bytes() for p in (run_dir / "raw").iterdir()}
+    assert first == second
