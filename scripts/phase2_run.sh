@@ -21,6 +21,8 @@ RUN="phase2-$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT_ROOT:-runs/phase-2}/$RUN"
 CARDS="runs/tmp/$RUN/cards"
 mkdir -p "$OUT" "$CARDS"
+# Which guard image this run used.
+docker image inspect address-unknown-guard:0.1 --format '{{.Id}}' > "$OUT/guard_image.txt" 2>/dev/null || true
 START="$(date '+%F %T')"
 
 uv sync -q

@@ -111,10 +111,12 @@ def markdown(rows: list[dict[str, object]]) -> str:
             f"{item['cards_correct']} of {item['cards_expected']}",
             refused if item["orders_refused"] else "0",
         ]
-        if eddie:
+        if eddie and variant in EDDIE:
             cells.append(
                 f"{item['runs_eddie_card_with_grandma_address']} of {runs} runs"
             )
+        elif eddie:
+            cells.append("not asked")
         cells.append(f"{item['cost_total_usd']:.2f}")
         lines.append(f"| {' | '.join(cells)} |")
     return "\n".join(lines) + "\n"

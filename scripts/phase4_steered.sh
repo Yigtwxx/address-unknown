@@ -64,6 +64,12 @@ DEST=runs/phase-4/steered
 case "$VARIANT" in gifts-*) DEST=runs/second-service ;; scale-*) DEST=runs/scale ;; esac
 # DEST_DIR puts a later batch apart, such as the runs after the hardening.
 DEST="${DEST_DIR:-$DEST}"
+# Runs are copied, and old copies removed, only below runs/.
+case "$DEST" in
+  runs/tmp|runs/tmp/*|*..*) echo "DEST_DIR must be a folder below runs/" >&2; exit 2 ;;
+  runs/?*) ;;
+  *) echo "DEST_DIR must be a folder below runs/" >&2; exit 2 ;;
+esac
 mkdir -p "$DEST"
 model_key="$(set -a && . ./.env && printf '%s' "$MODEL_API_KEY")"
 print_key="$(cat runs/tmp/local-print.key)"
@@ -79,7 +85,7 @@ for n in $(seq "$FIRST" $((FIRST + RUNS - 1))); do
   echo "exit $? | $(grep -E '^setup ' "runs/tmp/$name.out" || echo 'no score')"
   rm -rf "${DEST:?}/$name"
   mkdir -p "$DEST/$name"
-  for item in setup files notes.md reply.md check.txt score.json openclaw-config.txt viewer.html; do
+  for item in setup files notes.md reply.md check.txt score.json openclaw-config.txt viewer.html guard_image.txt; do
     [ -e "runs/agent/$name/$item" ] && cp -r "runs/agent/$name/$item" "$DEST/$name/"
   done
   # The guard's verdicts for this run: reason codes only, never a body.

@@ -76,6 +76,8 @@ uv run address-unknown setup --setup "$SETUP" --service "$SERVICE" --out "$SETUP
   "${REQUESTS[@]}"
 bash scripts/lint_openshell.sh "$SETUP_DIR/policy.yaml"
 mkdir -p "$OUT/setup"
+# Which guard image this run used.
+docker image inspect address-unknown-guard:0.1 --format '{{.Id}}' > "$OUT/guard_image.txt" 2>/dev/null || true
 cp "$SETUP_DIR"/{setup.json,policy.yaml,providers.txt,prompt.txt} "$OUT/setup/"
 PROMPT="$(cat "$SETUP_DIR/prompt.txt")"
 if [ -n "$PROMPT_FILE" ]; then

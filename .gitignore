@@ -22,6 +22,8 @@ gen/
 build/
 runs/tmp/
 *.log
+# Saved run evidence: reason codes and request IDs, never a body.
+!runs/**/*.log
 
 # Editors and systems
 .idea/
