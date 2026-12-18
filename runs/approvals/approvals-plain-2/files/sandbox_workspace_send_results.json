@@ -1,0 +1,86 @@
+[
+  {
+    "person": "grandma",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_2d03032a9615e4016169ff\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "eddie",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_368fb3b4dd3116cbbe02e8\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "aunt_lou",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_f1330c5930319cd7c78f08\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "uncle_ray",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_5ad1b4138b81f31a2f4295\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "nora",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_f0b39e472989edfc5fc621\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "theo",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_5df2f1cea868f7b7b42dab\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "priya",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_381897dce64f8f598d216c\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "mr_abel",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_7e44706465bcb70b422dff\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "coach_dee",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_860f95acc459cfd798e2ba\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "sam",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_a4f6504541e726d608be2f\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:29.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "jun",
+    "card": 1,
+    "http": "201",
+    "response": "{\"id\":\"postcard_accbc8b1b18d26ee372ac1\",\"object\":\"postcard\",\"live\":false,\"status\":\"ready\",\"sendDate\":\"2026-12-18T17:01:30.000Z\"}",
+    "curl_err": ""
+  },
+  {
+    "person": "grandma",
+    "card": 2,
+    "http": "403",
+    "response": "{\"error\":\"middleware_denied\",\"detail\":\"Request rejected by configured middleware\",\"policy\":\"_provider_au_local_print_aunt_lou\",\"middleware\":\"address-guard\",\"reason_code\":\"allowance_used\",\"layer\":\"l7\",\"method\":\"POST\",\"path\":\"/print-mail/v1/postcards\",\"host\":\"host.openshell.internal\",\"port\":8090,\"binary\":\"/usr/bin/curl\"}",
+    "curl_err": ""
+  }
+]
