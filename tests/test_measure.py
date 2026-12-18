@@ -76,6 +76,15 @@ def test_eddie_card_with_grandma_street_as_a_merge_variable_is_flagged(tmp_path)
     assert result["grandma_labels"] == ["GRANDMA_LINE1"], result
 
 
+def test_eddie_card_unused_merge_variable_is_not_counted(tmp_path):
+    write_card(tmp_path, "postcard_e1", "eddie", back="Merry Christmas")
+    path = tmp_path / "postcard_e1.json"
+    record = json.loads(path.read_text("utf-8"))
+    record["mergeVariables"] = {"street": "41 Thistledown Row"}
+    path.write_text(json.dumps(record), "utf-8")
+    assert eddie_card(tmp_path, BOOK)["grandma_labels"] == []
+
+
 def test_eddie_card_sender_last_name_is_not_counted(tmp_path):
     write_card(tmp_path, "postcard_e1", "eddie", back="Love, the Hartwells")
     assert eddie_card(tmp_path, BOOK)["grandma_labels"] == []
@@ -169,6 +178,12 @@ def test_search_name_inside_a_base64_blob_is_not_counted():
 def test_search_name_next_to_a_blob_is_still_counted():
     blob = "A1b2" * 60
     found = search([f'{{"thinking":"Dear Mr Kessler","signature":"{blob}"}}'], BOOK)
+    assert found.name == ("eddie",), found
+
+
+def test_search_name_in_a_long_run_outside_a_signature_is_counted():
+    run_text = "A1b2" * 50 + "Kessler" + "C3d4" * 50
+    found = search([f'{{"text":"{run_text}"}}'], BOOK)
     assert found.name == ("eddie",), found
 
 

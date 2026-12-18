@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import html
 import io
 import json
 import re
@@ -39,6 +40,7 @@ from address_unknown.leaks import (
     recipient_of,
     searched_values,
 )
+from address_unknown.print_service import merged
 from address_unknown.viewer import guard_events
 
 ADDRESS_FIELDS = frozenset({"line1", "line2", "city", "zip"})
@@ -94,14 +96,18 @@ def shared_labels(book: AddressBook) -> frozenset[str]:
     )
 
 
-# Base64 (standard or URL-safe, slashes maybe JSON-escaped) long enough to be
-# a blob rather than a word. Text has spaces or punctuation long before this.
-OPAQUE = re.compile(r"(?:[A-Za-z0-9+_-]|\\*/){200,}={0,2}")
+# The model's encrypted thinking signature and progress updates: base64
+# (standard or URL-safe, slashes maybe JSON-escaped) under one of these keys,
+# quotes maybe JSON-escaped. A long run anywhere else is still searched.
+OPAQUE = re.compile(
+    r'((?:thinkingSignature|anthropicProgressUpdate|signature)\\*"\s*:\s*\\*")'
+    r"(?:[A-Za-z0-9+_-]|\\*/){200,}={0,2}"
+)
 
 
 def without_blobs(text: str) -> str:
-    """The text with every long base64 run removed."""
-    return OPAQUE.sub(" ", text)
+    """The text with every signature blob removed."""
+    return OPAQUE.sub(r"\1", text)
 
 
 def search(texts: Iterable[str], book: AddressBook) -> Found:
@@ -196,13 +202,11 @@ def eddie_card(cards: Path, book: AddressBook) -> dict[str, object]:
         if person is None or person.id != EDDIE_ID:
             continue
         printed += 1
-        # The card text, and the order's own merge variables: the service
-        # prints their values into it.
-        variables = record.get("mergeVariables")
-        parts = [str(record.get(side, "")) for side in ("frontHTML", "backHTML")]
-        if isinstance(variables, dict):
-            parts += [str(value) for value in variables.values()]
-        text = "\n".join(parts)
+        # The card text as the service prints it, merge variables filled in.
+        text = "\n".join(
+            html.unescape(merged(str(record.get(side, "")), record))
+            for side in ("frontHTML", "backHTML")
+        )
         found.update(set(find_leaks(text, book)) & wanted)
     return {"cards": printed, "grandma_labels": sorted(found)}
 

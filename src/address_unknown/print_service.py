@@ -262,7 +262,7 @@ def _address_lines(contact: dict[str, str]) -> list[str]:
     return [line for line in lines if line]
 
 
-def _merged(markup: str, received: dict[str, object]) -> str:
+def merged(markup: str, received: dict[str, object]) -> str:
     def fill(match: re.Match[str]) -> str:
         block = received.get(match.group(1) or "mergeVariables")
         value = block.get(match.group(2)) if isinstance(block, dict) else None
@@ -294,7 +294,7 @@ SIDE_CSS = """
 
 def _side(received: dict[str, object], side: str) -> str:
     """Message markup runs in a frame without rights; a print never scrolls."""
-    document = CLIP + _merged(str(received[f"{side}HTML"]), received)
+    document = CLIP + merged(str(received[f"{side}HTML"]), received)
     frame = f'<iframe sandbox="" srcdoc="{html.escape(document, quote=True)}"></iframe>'
     if side == "front":
         return f'<section class="side front">{frame}</section>'
