@@ -2,6 +2,6 @@
   "ok": false,
   "error": {
     "type": "cli_error",
-    "message": "Cannot admit agent --local for agent state in state root [redacted]/.openclaw: failed to acquire gateway state ownership | Gateway owner lease inspection and cleanup failed | Gateway state ownership renewal is overdue at [redacted]/.openclaw/tmp/openclaw-1001/state.76c9c1670510e4be.lock; retry after storage recovers.. No local mutation was attempted. Inspect openclaw gateway status. This command is offline-only. Omit --local to run it through the Gateway. To run offline, stop the Gateway through its service owner, wait for ownership to release, then rerun this exact command."
+    "message": "Cannot admit agent --local for agent state in state root ~/.openclaw: failed to acquire gateway state ownership | Gateway owner lease inspection and cleanup failed | Gateway state ownership renewal is overdue at ~/.openclaw/tmp/openclaw-1001/state.76c9c1670510e4be.lock; retry after storage recovers.. No local mutation was attempted. Inspect openclaw gateway status. This command is offline-only. Omit --local to run it through the Gateway. To run offline, stop the Gateway through its service owner, wait for ownership to release, then rerun this exact command."
   }
 }

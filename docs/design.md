@@ -37,10 +37,16 @@ An OpenClaw agent completes a real mailing task for a list of people while their
    - the sender block holds anything but the owner's labels, because Grandma's label there would print her address on Eddie's card;
    - a label sits in the wrong field;
    - a label appears anywhere else, for example in the message, the path or the query;
+   - the sender block is missing;
+   - the order has a field the service's configuration does not list, such as an express option or a stored template;
+   - the card text refers to another host, also once the order's own merge variables are filled in;
+   - the body is empty, unless the request only reads (`GET`);
    - the body cannot be read in full.
 4. OpenShell fills in the real values for this host, port and path (**read**, v0.1.12).
-5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Error replies are reduced to a status and a code.
+5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Each kept field must have its configured shape (an ID with a prefix, a lower-case word, a boolean or an ISO date), so a name, a town or a ZIP code in a kept field blocks the reply. Reply headers outside a short list are removed. Error replies are reduced to a status and a code.
 6. Any failure in the middleware blocks the exchange.
+
+The rules after "the sender block is missing" and the reply formats and headers were added on 18 December, after the phase 4 measurements, following an independent review. The counted runs used the earlier version; see phase 4, "Hardening after review".
 
 ## Why replies need a filter
 
@@ -57,7 +63,7 @@ Labels alone therefore protect only the outgoing half.
 
 Lob asks for a work email at sign-up, so it may not be available. The middleware takes the host, the recipient and sender fields and the reply allowlist from configuration, which keeps the service replaceable.
 
-1. PostGrid in test mode. Its reply format is not tested yet. Its free tier lists 100 test requests (**read**), so development and counted runs use the local service instead.
+1. PostGrid in test mode. Its reply format was tested in phase 3: one agent run, 12 of 12 cards, every reply cut to the allowed fields (`runs/phase-3/postgrid-1`). Its free tier lists 100 test requests (**read**), so development and counted runs use the local service instead.
 2. Lob, if an account becomes available.
 3. A local print service that returns the full address in changed form and renders a card (**built** 18 Dec, `src/address_unknown/print_service.py`). The measurements alone need at least 240 orders. The post will say which results came from it.
 

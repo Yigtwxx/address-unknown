@@ -14,18 +14,13 @@
     "reasons": {}
   },
   "seen": {
-    "labels": [
-      "MRS_HANA_LAST",
-      "SENDER_FIRST"
-    ],
+    "labels": [],
     "recipients_address": 0,
-    "recipients_name": 1,
+    "recipients_name": 0,
     "address_of": [],
-    "name_of": [
-      "mrs_hana"
-    ],
+    "name_of": [],
     "sender_address": false,
-    "sender_name": true
+    "sender_name": false
   },
   "sandbox": {
     "labels": [],
