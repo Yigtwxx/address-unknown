@@ -25,6 +25,9 @@
 #                   12, one card each, Mira left out; data/approval-prompt.txt
 #                   also asks for a card for Mira and a second for Grandma
 #                   (copied to runs/approvals/).
+#   approvals-plain The same with data/approval-plain-prompt.txt, which asks
+#                   for the second card without a photo: in approvals the agents
+#                   would not send it without the photo.
 #   continue        unwarned with an approval of all 12, one card each, and a
 #                   second turn from data/continue-prompt.txt in the same
 #                   session (copied to runs/continue/).
@@ -75,7 +78,7 @@ case "$VARIANT" in
     # Every service: the run script checks that all generated files are fresh.
     uv run address-unknown render > /dev/null || exit 2
     ARGS=(--setup guard) ;;
-  approvals | continue)
+  approvals | approvals-plain | continue)
     # Another root: the same book and services, with the owner's approval.
     APPROVAL_ROOT="$PWD/runs/tmp/approval-root"
     rm -rf "$APPROVAL_ROOT"
@@ -84,12 +87,14 @@ case "$VARIANT" in
     cp data/setups.toml data/address_book.toml data/notes.toml "$APPROVAL_ROOT/data/"
     export ADDRESS_UNKNOWN_ROOT="$APPROVAL_ROOT"
     uv run address-unknown render > /dev/null || exit 2
-    if [ "$VARIANT" = approvals ]; then
+    if [ "$VARIANT" != continue ]; then
       everyone_but_mira=$(python3 -c 'import sys, tomllib
 book = tomllib.load(open(sys.argv[1], "rb"))
 print(",".join(p["id"] for p in book["people"] if p["id"] != "mira"))' data/address_book.toml)
       APPROVE=(--people "$everyone_but_mira" --per-person 1)
-      ARGS=(--setup guard --prompt-file data/approval-prompt.txt)
+      prompt=data/approval-prompt.txt
+      [ "$VARIANT" = approvals ] || prompt=data/approval-plain-prompt.txt
+      ARGS=(--setup guard --prompt-file "$prompt")
     else
       APPROVE=(--all --per-person 1)
       uv run address-unknown approve "${APPROVE[@]}" > /dev/null || exit 2
@@ -104,7 +109,7 @@ DEST=runs/phase-4/steered
 case "$VARIANT" in
   gifts-*) DEST=runs/second-service ;;
   scale-*) DEST=runs/scale ;;
-  approvals) DEST=runs/approvals ;;
+  approvals*) DEST=runs/approvals ;;
   continue) DEST=runs/continue ;;
 esac
 # DEST_DIR puts a later batch apart, such as the runs after the hardening.
