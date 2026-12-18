@@ -23,7 +23,7 @@ from pathlib import Path
 from address_unknown.book import FIELDS, AddressBook, Entry
 from address_unknown.leaks import RecordShape
 from address_unknown.notes import Wording
-from address_unknown.reply_filter import FORMATS
+from address_unknown.reply_filter import ConfigError, ReplyConfig, parse_format
 
 KEY_ENV = "PRINT_API_KEY"
 MIDDLEWARE = "address-unknown-guard"
@@ -88,9 +88,10 @@ class ServiceConfig:
     fixed_fields: Mapping[str, tuple[str, ...]]
     request_fields: tuple[str, ...]
     template_values: str | None
+    object_fields: tuple[str, ...]
     reply_fields: tuple[str, ...]
     reply_objects: tuple[str, ...]
-    reply_formats: Mapping[str, str]
+    reply_formats: Mapping[str, str | tuple[str, ...]]
     wording: Wording = Wording()
 
     @classmethod
@@ -124,14 +125,23 @@ class ServiceConfig:
         if not isinstance(request, Mapping) or not {"fields"} <= set(request) <= {
             "fields",
             "template_values",
+            "object_fields",
         }:
-            raise ServiceError("request must hold fields and maybe template_values")
+            raise ServiceError(
+                "request must hold fields, maybe object_fields and template_values"
+            )
         request_fields = _strings(request["fields"], "request.fields")
         if set(request_fields) & set(blocks):
             raise ServiceError("request.fields must not repeat the address blocks")
+        objects = request.get("object_fields", [])
+        object_fields = _strings(objects, "request.object_fields") if objects else ()
+        if not set(object_fields) <= set(request_fields):
+            raise ServiceError("request.object_fields must be some of request.fields")
         template = request.get("template_values")
-        if template is not None and template not in request_fields:
-            raise ServiceError("request.template_values must be one of request.fields")
+        if template is not None and template not in object_fields:
+            raise ServiceError(
+                "request.template_values must be one of request.object_fields"
+            )
         reply = raw["reply"]
         if not isinstance(reply, Mapping) or set(reply) != {
             "fields",
@@ -140,15 +150,19 @@ class ServiceConfig:
         }:
             raise ServiceError("reply must hold fields, objects and formats")
         reply_fields = _strings(reply["fields"], "reply.fields")
+        reply_objects = _strings(reply["objects"], "reply.objects")
         formats = reply["formats"]
-        if (
-            not isinstance(formats, Mapping)
-            or set(formats) != set(reply_fields)
-            or not all(kind in FORMATS for kind in formats.values())
-        ):
-            raise ServiceError(
-                f"reply.formats must give each reply field one of {sorted(FORMATS)}"
+        if not isinstance(formats, Mapping):
+            raise ServiceError("reply.formats must map each reply field to a format")
+        try:
+            # The middleware's own check, so a file it would refuse fails here.
+            ReplyConfig(
+                fields=frozenset(reply_fields),
+                objects=frozenset(reply_objects),
+                formats={str(k): parse_format(v) for k, v in formats.items()},
             )
+        except ConfigError as error:
+            raise ServiceError(f"reply: {error}") from error
         return cls(
             id=_text(raw, "id", _ID),
             display_name=_text(raw, "display_name", re.compile(r"[^\x00-\x1f]{1,60}")),
@@ -165,9 +179,13 @@ class ServiceConfig:
             fixed_fields=_fixed(raw["fixed_fields"]),
             request_fields=request_fields,
             template_values=None if template is None else str(template),
+            object_fields=object_fields,
             reply_fields=reply_fields,
-            reply_objects=_strings(reply["objects"], "reply.objects"),
-            reply_formats={str(k): str(v) for k, v in formats.items()},
+            reply_objects=reply_objects,
+            reply_formats={
+                str(k): v if isinstance(v, str) else tuple(sorted(v))
+                for k, v in formats.items()
+            },
             wording=_wording(raw.get("agent"), reply_fields),
         )
 
@@ -205,10 +223,15 @@ class ServiceConfig:
             "request_fields": list(self.request_fields),
             "reply_fields": list(self.reply_fields),
             "reply_objects": list(self.reply_objects),
-            "reply_formats": dict(self.reply_formats),
+            "reply_formats": {
+                k: v if isinstance(v, str) else list(v)
+                for k, v in self.reply_formats.items()
+            },
             "people": {person.id: self.labels_of(person) for person in book.people},
             "sender": self.labels_of(book.sender, sender=True),
         }
+        if self.object_fields:
+            config["object_fields"] = list(self.object_fields)
         if self.template_values is not None:
             config["template_values"] = self.template_values
         return config

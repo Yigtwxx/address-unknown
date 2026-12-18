@@ -37,6 +37,7 @@ RAW_CONFIG = {
         "mergeVariables",
         "sendDate",
     ],
+    "object_fields": ["metadata", "mergeVariables"],
     "template_values": "mergeVariables",
 }
 

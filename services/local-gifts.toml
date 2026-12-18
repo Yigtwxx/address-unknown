@@ -43,7 +43,7 @@ fields = ["gift", "note", "deliver_on"]
 fields = ["id", "object", "state", "test", "deliver_on"]
 objects = ["gift"]
 # The shape each kept field must have; any other value blocks the reply.
-formats = { id = "id", object = "object", state = "word", test = "bool", deliver_on = "timestamp" }
+formats = { id = "id", object = "object", state = ["scheduled"], test = "bool", deliver_on = "timestamp" }
 
 # What the agent's notes call things. Without this table the notes speak of
 # cards and PostGrid, as for the print services.

@@ -107,7 +107,7 @@ def test_filter_reply_allowlisted_object_field_is_blocked():
     config = ReplyConfig.from_mapping(
         {
             "reply_fields": ["object", "to"],
-            "reply_formats": {"object": "object", "to": "word"},
+            "reply_formats": {"object": "object", "to": ["ready"]},
         }
     )
     result = run(ORDER_REPLY, config=config)
@@ -138,9 +138,13 @@ def test_filter_reply_value_outside_its_format_is_blocked(change):
     "formats",
     [
         {"object": "object", "id": "id"},
-        {"object": "object", "id": "id", "status": "word", "extra": "word"},
-        {"object": "word", "id": "id", "status": "word"},
-        {"object": "object", "id": "uuid", "status": "word"},
+        {"object": "object", "id": "id", "status": ["ready"], "extra": ["x"]},
+        {"object": ["postcard"], "id": "id", "status": ["ready"]},
+        {"object": "object", "id": "uuid", "status": ["ready"]},
+        {"object": "object", "id": "id", "status": "word"},
+        {"object": "object", "id": "id", "status": []},
+        {"object": "object", "id": "id", "status": ["Ready"]},
+        {"object": "object", "id": "id", "status": "ready"},
     ],
 )
 def test_reply_config_formats_not_matching_fields_raise_config_error(formats):
@@ -148,6 +152,35 @@ def test_reply_config_formats_not_matching_fields_raise_config_error(formats):
         ReplyConfig.from_mapping(
             {"reply_fields": ["object", "id", "status"], "reply_formats": formats}
         )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"id": "a" * 200 + "_05099"},
+        {"id": "fictionville_05099"},
+        {"id": "contact_ab12"},
+        {"id": "postcard_" + "a" * 65},
+        {"status": "fictionville"},
+        {"status": "larkspur_lane"},
+    ],
+)
+def test_filter_reply_value_outside_its_words_or_object_prefix_is_blocked(change):
+    reply = {"id": "postcard_1", "object": "postcard", "status": "ready", **change}
+    result = filter_reply(json.dumps(reply).encode(), JSON, ReplyConfig())
+    assert result.blocked, f"delivered {result.body!r}"
+    assert result.reason_code == "reply_value_unexpected", result.reason_code
+
+
+@pytest.mark.parametrize("kind", ["fictionville", "Invalid_key", "a_" + "b" * 70])
+def test_filter_reply_error_type_without_snake_case_shape_is_dropped(kind):
+    result = run({"error": {"type": kind}})
+    assert json.loads(result.body) == {"error": {}}, f"got {result.body!r}"
+
+
+def test_filter_reply_error_type_in_snake_case_is_kept():
+    result = run({"error": {"type": "invalid_api_key", "message": "No."}})
+    assert json.loads(result.body) == {"error": {"type": "invalid_api_key"}}
 
 
 def test_filter_reply_error_type_with_address_is_dropped():

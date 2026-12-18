@@ -56,8 +56,6 @@ REPLY_HEADERS = frozenset(
         "trailer",
         "upgrade",
         "date",
-        "cache-control",
-        "vary",
     }
 )
 MAX_HEADER_MUTATIONS = 64
@@ -135,6 +133,11 @@ def _unavailable_reason(
         if item.mode == pb.HTTP_BODY_MODE_WHOLE_BODY:
             return item.reason
     return None
+
+
+def _removed_count(headers: list[pb.HttpHeader]) -> int:
+    """How many of the reply's own headers the filter removes."""
+    return len({item.name.lower() for item in headers} - REPLY_HEADERS)
 
 
 def _reply_header_removals(
@@ -325,7 +328,7 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
             status,
             result.reason_code,
             len(result.removed_fields),
-            len(removals) - len(INTEGRITY_HEADERS),
+            _removed_count(list(preflight.response.headers)),
             request_id,
         )
         yield pb.HttpResponseHookResult(

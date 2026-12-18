@@ -23,6 +23,7 @@ REQUEST_KEYS: frozenset[str] = frozenset(
         "fixed_fields",
         "request_fields",
         "template_values",
+        "object_fields",
     }
 )
 

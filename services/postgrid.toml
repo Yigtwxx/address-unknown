@@ -36,11 +36,14 @@ countryCode = ["US"]
 # Top-level order fields besides the two address blocks. Anything else is
 # refused.
 fields = ["size", "frontHTML", "backHTML", "description", "metadata", "mergeVariables", "sendDate"]
-# Their values fill `{{name}}` in the card text; checked after filling.
+# Fields that hold an object; every other one holds a string.
+object_fields = ["metadata", "mergeVariables"]
+# Their values fill `{{name}}` in the card text; checked as sent and
+# after each round of filling.
 template_values = "mergeVariables"
 
 [reply]
 fields = ["id", "object", "status", "live", "sendDate"]
 objects = ["postcard"]
 # The shape each kept field must have; any other value blocks the reply.
-formats = { id = "id", object = "object", status = "word", live = "bool", sendDate = "timestamp" }
+formats = { id = "id", object = "object", status = ["ready", "printing", "processed_for_delivery", "completed", "complete", "cancelled"], live = "bool", sendDate = "timestamp" }

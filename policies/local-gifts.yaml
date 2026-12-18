@@ -36,7 +36,7 @@ network_middlewares:
       reply_formats:
         id: "id"
         object: "object"
-        state: "word"
+        state: ["scheduled"]
         test: "bool"
         deliver_on: "timestamp"
       people:

@@ -62,6 +62,8 @@ class RequestConfig:
     fields: frozenset[str] = frozenset()
     # The top-level object whose values fill `{{name}}` in the order's text.
     template_values: str | None = None
+    # Order fields that hold an object; every other one holds a string.
+    object_fields: frozenset[str] = frozenset()
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, object]) -> RequestConfig:
@@ -88,11 +90,14 @@ class RequestConfig:
             isinstance(f, str) and f and f not in blocks for f in fields
         ):
             raise ConfigError("request_fields must list the order's other fields")
+        objects = raw.get("object_fields", [])
+        if not isinstance(objects, list) or not set(objects) <= set(fields):
+            raise ConfigError("object_fields must list some of request_fields")
         template = raw.get("template_values")
         if template is not None and (
-            not isinstance(template, str) or template not in fields
+            not isinstance(template, str) or template not in objects
         ):
-            raise ConfigError("template_values must name one of request_fields")
+            raise ConfigError("template_values must name one of object_fields")
         return cls(
             people,
             sender,
@@ -101,6 +106,7 @@ class RequestConfig:
             fixed,
             frozenset(fields),
             template,
+            frozenset(objects),
         )
 
 
@@ -155,14 +161,28 @@ def check_request(
             return _deny("label_outside_address")
         if is_key:
             continue
-        filled = _filled(value, values)
-        if filled is None:
+        if config.template_values is None and TEMPLATE.search(value):
             return _deny("template_unresolved")
-        if REMOTE.search(html.unescape(filled)):
-            return _deny("remote_reference")
+        stages = _fill_stages(value, values)
+        if stages is None:
+            return _deny("template_unresolved")
+        # Every stage, the text as sent included: a service may fill the
+        # template once, repeatedly, or not at all.
+        for stage in stages:
+            lower = stage.lower()
+            if MARKER in lower:
+                return _deny("label_outside_address")
+            if _has_alias(lower):
+                return _deny("label_alias")
+            if REMOTE.search(html.unescape(stage)):
+                return _deny("remote_reference")
 
     if set(data) - blocks - config.fields:
         return _deny("field_unknown")
+    for name in config.fields & set(data):
+        wanted = dict if name in config.object_fields else str
+        if not isinstance(data[name], wanted):
+            return _deny("field_unexpected_shape")
 
     recipient = data.get(config.recipient_block)
     if not isinstance(recipient, dict) or not recipient:
@@ -307,17 +327,37 @@ def _template_values(data: dict[str, object], key: str | None) -> dict[str, str]
     return values
 
 
-def _filled(text: str, values: Mapping[str, str]) -> str | None:
-    """The text as a template engine could render it from these values, or
-    None when the values keep filling each other in."""
+def _fill_stages(text: str, values: Mapping[str, str]) -> list[str] | None:
+    """The text as sent and after each round of filling `{{name}}` from these
+    values, or None when the values keep filling each other in or the text
+    would grow past TEMPLATE_MAX_CHARS."""
+    stages = [text]
     for _ in range(TEMPLATE_ROUNDS):
-        filled = TEMPLATE.sub(lambda m: values.get(m.group(1), m.group(0)), text)
-        if filled == text:
-            return text
-        if len(filled) > TEMPLATE_MAX_CHARS:
+        filled = _fill_once(stages[-1], values)
+        if filled is None:
             return None
-        text = filled
+        if filled == stages[-1]:
+            return stages
+        stages.append(filled)
     return None
+
+
+def _fill_once(text: str, values: Mapping[str, str]) -> str | None:
+    """One round of filling, refused before the result outgrows the limit."""
+    parts: list[str] = []
+    size = 0
+    end = 0
+    for match in TEMPLATE.finditer(text):
+        piece = values.get(match.group(1), match.group(0))
+        size += match.start() - end + len(piece)
+        if size > TEMPLATE_MAX_CHARS:
+            return None
+        parts += [text[end : match.start()], piece]
+        end = match.end()
+    if size + len(text) - end > TEMPLATE_MAX_CHARS:
+        return None
+    parts.append(text[end:])
+    return "".join(parts)
 
 
 def _strings(node: object, path: Path) -> Iterator[tuple[Path, str, bool]]:

@@ -72,6 +72,61 @@ def test_check_request_remote_reference_built_from_template_values_is_denied(
     assert decision.reason_code == "remote_reference", decision.reason_code
 
 
+@pytest.mark.parametrize(
+    ("text", "values"),
+    [
+        # The guard fills the odd name, the service prints it as sent.
+        ("{{<img src='//example.invalid'>}}", {"<img src='//example.invalid'>": "ok"}),
+        # Remote only after one round, gone after the next.
+        ("<p>{{a}}</p>", {"a": "{{<img src=//x>}}", "<img src=//x>": "ok"}),
+    ],
+)
+def test_check_request_remote_reference_at_any_filling_stage_is_denied(
+    order, config, text, values
+):
+    order["backHTML"] = text
+    order["mergeVariables"] = values
+    decision = run(order, config)
+    assert not decision.allowed, f"{text} with {values} was allowed"
+    assert decision.reason_code == "remote_reference", decision.reason_code
+
+
+def test_check_request_label_joined_from_two_values_is_denied(order, config):
+    marker = ph("GRANDMA_LINE1")
+    order["backHTML"] = "<p>{{p1}}{{p2}}</p>"
+    order["mergeVariables"] = {"p1": marker[:10], "p2": marker[10:]}
+    decision = run(order, config)
+    assert not decision.allowed, "a label split over two values was allowed"
+    assert decision.reason_code == "label_outside_address", decision.reason_code
+
+
+def test_check_request_template_growing_past_the_limit_is_denied(order, config):
+    order["backHTML"] = "{{a}}" * 1000
+    order["mergeVariables"] = {"a": "x" * 2000}
+    decision = run(order, config)
+    assert not decision.allowed, "a 2 MB card was allowed"
+    assert decision.reason_code == "template_unresolved", decision.reason_code
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"size": []}, {"frontHTML": 5}, {"metadata": "x"}, {"mergeVariables": ["a"]}],
+)
+def test_check_request_field_of_the_wrong_type_is_denied(order, config, change):
+    order.update(change)
+    decision = run(order, config)
+    assert not decision.allowed, f"{change} was allowed"
+    assert decision.reason_code == "field_unexpected_shape", decision.reason_code
+
+
+def test_check_request_template_without_template_values_is_denied(order):
+    raw = {k: v for k, v in RAW_CONFIG.items() if k != "template_values"}
+    order["backHTML"] = "<p>{{nick}}</p>"
+    decision = run(order, RequestConfig.from_mapping(raw))
+    assert not decision.allowed, "a template was allowed with no template values"
+    assert decision.reason_code == "template_unresolved", decision.reason_code
+
+
 def test_check_request_self_filling_template_is_denied(order, config):
     order["backHTML"] = "<p>{{a}}</p>"
     order["mergeVariables"] = {"a": "{{a}}{{a}}"}
@@ -88,6 +143,9 @@ def test_check_request_self_filling_template_is_denied(order, config):
         {"request_fields": ["to"]},
         {"request_fields": [""]},
         {"template_values": "notListed"},
+        {"template_values": "size"},
+        {"object_fields": ["notListed"]},
+        {"object_fields": "metadata"},
     ],
 )
 def test_request_config_bad_field_list_raises_config_error(change):

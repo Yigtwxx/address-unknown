@@ -180,4 +180,8 @@ def test_guard_config_lists_the_order_fields_and_reply_formats(name):
     service = load(name)
     guard = GuardConfig.from_mapping(service.guard_config(BOOK))
     assert guard.request.fields == set(service.request_fields), guard.request.fields
-    assert dict(guard.reply.formats) == dict(service.reply_formats)
+    expected = {
+        k: v if isinstance(v, str) else frozenset(v)
+        for k, v in service.reply_formats.items()
+    }
+    assert dict(guard.reply.formats) == expected, guard.reply.formats

@@ -303,11 +303,14 @@ def test_response_hook_removes_reply_headers_outside_the_allowlist():
         pb.HttpHeader(name="X-Recipient", value="18 Larkspur Lane"),
         pb.HttpHeader(name="Set-Cookie", value="a=b"),
         pb.HttpHeader(name="Date", value="Fri, 18 Dec 2026 10:00:00 GMT"),
+        pb.HttpHeader(name="Cache-Control", value="private, 18 Larkspur Lane"),
+        pb.HttpHeader(name="Vary", value="Larkspur"),
     ]
     events = response_events(json.dumps(reply).encode(), extra_headers=extra)
     results = list(Guard().EvaluateHttpResponseHook(events, None))
     removed = removed_headers(results[-1].whole_body_result.header_mutations)
-    assert {"x-recipient", "set-cookie", "etag"} <= removed, removed
+    expected = {"x-recipient", "set-cookie", "etag", "cache-control", "vary"}
+    assert expected <= removed, removed
     assert not {"content-type", "date"} & removed, removed
 
 

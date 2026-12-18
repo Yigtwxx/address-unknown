@@ -286,7 +286,7 @@ def test_reply_filter_removes_every_trace_of_the_echoed_addresses(shop, order):
         formats={
             "id": "id",
             "object": "object",
-            "state": "word",
+            "state": frozenset({"scheduled"}),
             "test": "bool",
             "deliver_on": "timestamp",
         },
