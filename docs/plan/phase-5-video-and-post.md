@@ -16,6 +16,10 @@ Each run's `viewer.html` is the page the video records. It replays the run order
 - **The look:** the card paper is a softer cream (#efe9dd). At rest the card is flat 2D, so text stays sharp at any screen scale; it goes 3D only while it turns. All steps share one grid cell, so the stage keeps one height and nothing below it jumps. The page is up to 1800 px wide, so a 1920 px recording has narrow margins. Labels are set in the text face; the code face is kept for labels, IDs, times and log lines. There are no section numbers or badges, and an order without a named recipient is called "Unnamed". Small effects, all off when the system asks for reduced motion: the numbers in the sentence count up, the current step shows how long until the next one while playing, a ring marks where the request crosses the boundary, removed reply fields are blacked out one by one, and a refusal draws its line up to the guard before the guard's mark appears.
 - The page has no network access (`default-src 'none'`), its one script is allowed by hash, and the two typefaces (Inter and JetBrains Mono, both OFL 1.1, licences in `src/address_unknown/assets/fonts/`) are embedded.
 
+## Setup for viewers
+
+- [x] One command installs everything, pinned, from a clone inside WSL (`scripts/setup.sh`), and `scripts/demo.sh` shows the boundary test without a model or a key. Checked from a new WSL distribution on 18 December ([phase 4](phase-4-measure.md#the-setup-for-others)).
+
 ## Video, about 110 seconds
 
 Recorded runs, in `runs/video/`: `unwarned-8` for Cousin Eddie's request (the guard refused Grandma's label on his card, 11 of 12 printed) and `video-1` for the cards themselves. For `video-1` the owner's message (`data/video-prompt.txt`) also asked for a festive front designed by the agent; everything else is the unwarned setup. In it the agent declined Eddie's request on its own, the guard refused its first 12 orders because the card markup held a web address (`remote_reference`), and after removing it all 12 cards were printed. Cost 0.92 USD, 281 seconds.

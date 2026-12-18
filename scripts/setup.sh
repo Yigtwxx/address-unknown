@@ -60,7 +60,12 @@ fail() { printf '  %sfail%s  %s\n' "$R" "$N" "$1" >&2; shift; for line in "$@"; 
 as_root() {
   local why="$1"; shift
   note "sudo: $why"
-  if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
+  # Without a terminal, a sudo that needs a password would wait forever.
+  if [ ! -t 0 ] && ! sudo -n true 2>/dev/null; then
+    fail "sudo needs your password, and there is no terminal to ask in" \
+      "run this script in a WSL terminal, or run this once and then the script again:" "sudo $*"
+  fi
+  sudo "$@"
 }
 
 TMP="$(mktemp -d)"
@@ -81,8 +86,11 @@ download() {
 if [ "$MODE" = uninstall ]; then
   section "Removing what setup.sh added"
   if command -v openshell >/dev/null; then
+    existing="$(openshell sandbox list 2>/dev/null | awk 'NR > 1 {print $1}')"
     for sandbox in p2 $(au_agent_sandbox); do
-      openshell sandbox delete "$sandbox" >/dev/null 2>&1 && ok "sandbox $sandbox deleted" || true
+      if grep -qx "$sandbox" <<< "$existing"; then
+        openshell sandbox delete "$sandbox" >/dev/null 2>&1 && ok "sandbox $sandbox deleted"
+      fi
     done
     for provider in $(openshell provider list 2>/dev/null | awk 'NR > 1 && $1 ~ /^au-/ {print $1}'); do
       openshell provider delete "$provider" >/dev/null 2>&1 || true
@@ -99,7 +107,13 @@ if [ "$MODE" = uninstall ]; then
     systemctl --user restart openshell-gateway 2>/dev/null || true
     ok "middleware service removed; the gateway restarted without it"
   fi
-  docker image rm "$GUARD_IMAGE" "$SANDBOX_IMAGE" >/dev/null 2>&1 && ok "images removed" || true
+  for image in "$GUARD_IMAGE" "$SANDBOX_IMAGE"; do
+    if docker image rm "$image" >/dev/null 2>&1; then
+      ok "image $image removed"
+    elif docker image inspect "$image" >/dev/null 2>&1; then
+      note "image $image kept: a stopped container still uses it (see docker ps -a)"
+    fi
+  done
   rm -rf "$AU_HOME" "$OC_STATE"
   ok "removed $AU_HOME and $OC_STATE (this project's OpenClaw and its profile)"
   section "Kept, because other things may use them. To remove them too:"

@@ -101,7 +101,7 @@ bash scripts/agent_run.sh my-first-run
 
 It runs Opus 5.5 with high thinking, as the counted runs did: those with the middleware took 71 to 96 seconds and cost 0.25 to 0.36 USD each. With `--model anthropic/claude-sonnet-5-5`, five phase 3 runs cost 0.13 to 0.16 USD. The cards go to the local print service, so nothing is printed or mailed. The run ends with its score and writes its own replay page, `runs/agent/my-first-run/viewer.html`.
 
-Not tested: Linux without WSL (the middleware and the print service listen on 127.0.0.1, which sandbox containers reach through Docker Desktop but not through Docker Engine), macOS, and arm64, for which OpenShell 0.1.12 has no Debian package. WSL rewrites `/etc/hosts` when it restarts, so run `setup.sh` again after a restart.
+Checked on 18 December from a new WSL distribution: setup in 113 seconds, the demo in 21, and one agent run with the counted runs' result ([details](docs/plan/phase-4-measure.md#the-setup-for-others)). Not tested: Linux without WSL (the middleware and the print service listen on 127.0.0.1, which sandbox containers reach through Docker Desktop but not through Docker Engine), macOS, and arm64, for which OpenShell 0.1.12 has no Debian package. WSL rewrites `/etc/hosts` when it restarts, so run `setup.sh` again after a restart.
 
 ## Documentation
 
