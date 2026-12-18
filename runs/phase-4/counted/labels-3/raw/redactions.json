@@ -1,0 +1,51 @@
+{
+  "note": "Replaced before publishing with text of the same length, so character counts still match the score: the measuring machine's home directory and host name. For each file changed: how many places, and the digest of the published text.",
+  "replacements": [
+    "/home/uuu",
+    "xxxxxxxxxxxxxxx"
+  ],
+  "files": {
+    "agent.json": [
+      {
+        "places": 11,
+        "chars": 27806,
+        "sha256_16": "c2943a3551676593"
+      }
+    ],
+    "events.jsonl": [
+      {
+        "places": 4,
+        "chars": 522178,
+        "sha256_16": "518684f54fab645b"
+      }
+    ],
+    "model-requests.jsonl": [
+      {
+        "places": 22,
+        "chars": 103599,
+        "sha256_16": "ee2576818631e075"
+      }
+    ],
+    "prompts.json": [
+      {
+        "places": 1,
+        "chars": 33778,
+        "sha256_16": "2debbde9fcdddf3e"
+      }
+    ],
+    "session-branch.json": [
+      {
+        "places": 2,
+        "chars": 131543,
+        "sha256_16": "a5a8176afde5b9a9"
+      }
+    ],
+    "system-prompt.txt": [
+      {
+        "places": 1,
+        "chars": 17589,
+        "sha256_16": "c186f6066762677b"
+      }
+    ]
+  }
+}

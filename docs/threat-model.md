@@ -31,6 +31,7 @@ Names and postal addresses of the people on the list, and of the sender.
 | Hiding a label in the URL of an allowed path | The request check refuses a label in the path or query, also percent-encoded |
 | Using OpenShell's second placeholder form (`x-OPENSHELL-RESOLVE-ENV-…`) in the message | Refused anywhere in the body and URL |
 | Merging an address field into a remote URL in the card (`<img src="https://…{{to.addressLine1}}">`) | Card text may not refer to remote resources; the local card page forbids them too |
+| The same remote URL written so browsers still fetch it: `https:host` without slashes, or a tab or line break between the slashes | Tab and line breaks are removed and a network scheme is refused with or without slashes, before the remote check |
 | Leaving out part of the address so the card goes astray | Both blocks need every label of their person |
 | Listing every stored order | Only the create and status paths are allowed |
 | Encoding the address to get it out | The agent never has it |
@@ -41,7 +42,7 @@ Names and postal addresses of the people on the list, and of the sender.
 - The agent knows the nicknames, the notes and how many people are on the list.
 - Error codes can leak a little, for example that a ZIP code is invalid.
 - An address typed into the chat is visible to the agent. Addresses must be entered on the host.
-- The OpenClaw agent loop runs on the host. Tools that bypass the sandbox are disabled ([`scripts/configure_openclaw.sh`](../scripts/configure_openclaw.sh)), and each saved run keeps the configuration it ran with (`openclaw-config.txt`).
+- The OpenClaw agent loop runs on the host. Tools that bypass the sandbox are disabled ([`scripts/configure_openclaw.sh`](../scripts/configure_openclaw.sh)), and each scored agent run keeps the configuration it ran with (`openclaw-config.txt`); the earlier phase 3 and trial runs do not.
 - The boundary does not judge the message text. The agent can still write something embarrassing.
 - OpenShell middleware is a research preview.
 - OpenShell resolves a label without placement in an `Authorization` header too, and the middleware does not see credential headers. That sends a value only to the print service, which already holds every address, and the reply filter still applies. Not tested.

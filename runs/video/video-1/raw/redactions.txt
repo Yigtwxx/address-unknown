@@ -1,5 +1,0 @@
-Replaced before publishing with text of the same length, so character
-counts still match: the measuring machine's home directory.
-
-agent.json: 11
-model-requests.jsonl: 52
