@@ -31,8 +31,10 @@
 # the owner's message from a file in place of the setup's prompt, and
 # --notes-file gives the agent that file as its notes (the steered runs, added
 # after the phase 4 freeze; no counted run uses either). Defaults:
-# anthropic/claude-opus-5-5, thinking high, the setup chosen for counted
-# runs (0.25 to 0.36 USD a run with the middleware). Output goes to
+# anthropic/claude-sonnet-5-5, thinking high, the setup chosen for counted
+# runs. Every counted and saved run used Opus 5.5 (0.25 to 0.36 USD a run with
+# the middleware); repeat one with --model anthropic/claude-opus-5-5, as
+# scripts/phase4_batch.sh and scripts/phase4_steered.sh do. Output goes to
 # runs/agent/NAME; the cards and a print-ready deck.html of them stay in
 # runs/tmp/NAME (with --book: <book>/runs/NAME and <book>/runs/NAME/tmp).
 # Run inside WSL from the repository root, after scripts/setup.sh. OpenClaw is
@@ -45,7 +47,7 @@ NAME="${1:?usage: agent_run.sh NAME [--setup ID] [--requests] [--service ID] [--
 shift
 SETUP=guard
 SERVICE=local-print
-MODEL=anthropic/claude-opus-5-5
+MODEL=anthropic/claude-sonnet-5-5
 THINKING=high
 REQUESTS=()
 PROMPT_FILE=

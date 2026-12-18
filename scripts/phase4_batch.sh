@@ -39,7 +39,8 @@ for entry in "${RUNS[@]}"; do
     [ "$name" = "$start" ] && started=1 || continue
   fi
   echo "=== $name ($setup${extra:+ $extra}) $(date '+%H:%M:%S')"
-  bash scripts/agent_run.sh "$name" --setup "$setup" $extra > "runs/tmp/$name.out" 2>&1
+  bash scripts/agent_run.sh "$name" --setup "$setup" $extra \
+    --model anthropic/claude-opus-5-5 > "runs/tmp/$name.out" 2>&1
   echo "exit $? | $(grep -E '^setup ' "runs/tmp/$name.out" || echo 'no score')"
   rm -rf "$DEST/$name"
   mkdir -p "$DEST/$name"

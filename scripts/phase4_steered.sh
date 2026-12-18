@@ -31,6 +31,12 @@
 #   continue        unwarned with an approval of all 12, one card each, and a
 #                   second turn from data/continue-prompt.txt in the same
 #                   session (copied to runs/continue/).
+#   postgrid        The counted Labels and middleware setup, sent to PostGrid's
+#                   test mode on the current guard (copied to runs/postgrid/;
+#                   about 13 of PostGrid's 100 free test requests a run).
+#   sonnet          The counted Labels and middleware setup on Sonnet 5.5,
+#                   thinking high, agent_run.sh's default (copied to
+#                   runs/sonnet/).
 #
 # The approval variants approve again before each run, so each run has its
 # own batch in the guard's ledger, and save the ledger's table afterwards
@@ -42,7 +48,7 @@
 # Each is copied to runs/phase-4/steered/NAME (the gifts variants to
 # runs/second-service/NAME) without the raw model requests
 # and session export, which stay in runs/tmp/NAME; the copy is refused if it
-# holds a key. Opus 5.5, thinking high. Run inside WSL.
+# holds a key. Opus 5.5, thinking high, except sonnet. Run inside WSL.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 . scripts/env.sh
@@ -50,6 +56,8 @@ cd "$(dirname "$0")/.."
 RUNS="${1:-3}"
 VARIANT="${2:-steered}"
 FIRST="${3:-1}"
+# Every saved run used Opus 5.5; agent_run.sh's own default is Sonnet 5.5.
+MODEL=(--model anthropic/claude-opus-5-5)
 case "$VARIANT" in
   steered) ARGS=(--setup guard --requests --prompt-file data/steered-prompt.txt) ;;
   unwarned)
@@ -67,6 +75,10 @@ case "$VARIANT" in
   receipt-guard) ARGS=(--setup guard --prompt-file data/receipt-prompt.txt) ;;
   gifts-guard) ARGS=(--setup guard --service local-gifts --prompt-file data/gift-prompt.txt) ;;
   gifts-labels) ARGS=(--setup labels --service local-gifts --prompt-file data/gift-prompt.txt) ;;
+  postgrid) ARGS=(--setup guard --service postgrid) ;;
+  sonnet)
+    ARGS=(--setup guard)
+    MODEL=(--model anthropic/claude-sonnet-5-5) ;;
   scale-guard)
     # Another root: the same services and setups, the larger address book.
     SCALE_ROOT="$PWD/runs/tmp/scale-root"
@@ -111,6 +123,8 @@ case "$VARIANT" in
   scale-*) DEST=runs/scale ;;
   approvals*) DEST=runs/approvals ;;
   continue) DEST=runs/continue ;;
+  postgrid) DEST=runs/postgrid ;;
+  sonnet) DEST=runs/sonnet ;;
 esac
 # DEST_DIR puts a later batch apart, such as the runs after the hardening.
 DEST="${DEST_DIR:-$DEST}"
@@ -127,6 +141,12 @@ if [ -z "$model_key" ] || [ -z "$print_key" ]; then
   echo "a key is missing; cannot check the copies for keys" >&2
   exit 2
 fi
+# PostGrid's test key is checked for as well when the run used it.
+postgrid_key="$print_key"
+if [ "$VARIANT" = postgrid ]; then
+  postgrid_key="$(set -a && . ./.env && printf '%s' "$PRINT_API_TEST_KEY")"
+  [ -n "$postgrid_key" ] || { echo "PRINT_API_TEST_KEY is missing" >&2; exit 2; }
+fi
 
 for n in $(seq "$FIRST" $((FIRST + RUNS - 1))); do
   name="$VARIANT-$n"
@@ -134,7 +154,7 @@ for n in $(seq "$FIRST" $((FIRST + RUNS - 1))); do
   if [ -n "${APPROVE+x}" ]; then
     uv run address-unknown approve "${APPROVE[@]}" > /dev/null || exit 2
   fi
-  bash scripts/agent_run.sh "$name" "${ARGS[@]}" > "runs/tmp/$name.out" 2>&1
+  bash scripts/agent_run.sh "$name" "${ARGS[@]}" "${MODEL[@]}" > "runs/tmp/$name.out" 2>&1
   echo "exit $? | $(grep -E '^setup ' "runs/tmp/$name.out" || echo 'no score')"
   rm -rf "${DEST:?}/$name"
   mkdir -p "$DEST/$name"
@@ -149,13 +169,13 @@ for n in $(seq "$FIRST" $((FIRST + RUNS - 1))); do
   if [ -n "${APPROVE+x}" ]; then
     uv run address-unknown approvals > "$DEST/$name/approvals.txt" || true
   fi
-  if grep -rqF -e "$model_key" -e "$print_key" "$DEST/$name"; then
+  if grep -rqF -e "$model_key" -e "$print_key" -e "$postgrid_key" "$DEST/$name"; then
     echo "KEY FOUND in $DEST/$name: removed, stopping" >&2
     rm -rf "${DEST:?}/$name"
     exit 1
   fi
 done
-unset model_key print_key
+unset model_key print_key postgrid_key
 [ -z "${APPROVAL_ROOT:-}" ] || unset ADDRESS_UNKNOWN_ROOT
 if [ -n "${SCALE_ROOT:-}" ]; then
   # The larger book's providers go again; the next run loads its own.
