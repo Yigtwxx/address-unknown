@@ -5,8 +5,11 @@
 An allowed order is reserved before it leaves (`pending`) and settled on its
 reply: 2xx sent, 4xx released, anything else unknown. An unknown outcome may
 have been printed, so it counts as used until the owner runs
-`address-unknown approvals --release ID`. A refusal by the guard or by
-OpenShell never reaches the ledger, because that order never left.
+`address-unknown approvals --release ID`. A refusal by the guard, or by
+OpenShell's policy before the guard sees the order, never reaches the ledger,
+because that order never left. OpenShell fills in the labels after the guard
+has allowed an order; if it refuses then (the owner closed ordering, say), no
+reply comes and the order stays pending until released.
 
 The file holds person IDs, request IDs and counts, never a value. Anything
 that cannot be read or written refuses the order (`ledger_unavailable`).

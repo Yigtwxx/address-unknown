@@ -1,0 +1,6 @@
+batch 20261218T163335Z-0f61a41f, 1 card(s) each
+ID        NICKNAME                  APPROVED  SENT  PENDING  UNKNOWN
+p01       Aunt Goldie               yes       1     0        0
+p02       Tobias                    yes       1     0        0
+p03       Clem                      yes       1     0        0
+p04       Barnaby                   yes       1     0        0

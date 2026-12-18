@@ -145,7 +145,7 @@ for n in $(seq "$FIRST" $((FIRST + RUNS - 1))); do
   # The guard's verdicts for this run: reason codes only, never a body.
   grep -oE '(request|reply) (allowed|refused|filtered)[^ ]*( reason=[a-z_]+)?' \
     "runs/agent/$name/middleware.log" | sort | uniq -c > "$DEST/$name/guard.txt"
-  # The ledger after the run: IDs and counts only.
+  # The ledger after the run: IDs, nicknames and counts, never a value.
   if [ -n "${APPROVE+x}" ]; then
     uv run address-unknown approvals > "$DEST/$name/approvals.txt" || true
   fi
