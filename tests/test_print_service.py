@@ -221,9 +221,8 @@ def test_card_back_spans_the_whole_side_like_a_real_print(shop, order, tmp_path)
     back = card.split('<section class="side back">', 1)[1]
     assert back.index("<iframe") < back.index('class="address"'), "address sits on top"
     assert ".back .address { position: absolute" in card, "address overlays the back"
-    assert html.escape("<style>html{overflow:hidden}</style>") in card, (
-        "a print is cut at the card edge, never scrolled"
-    )
+    clip = "<style>html,body{margin:0;height:100%}html{overflow:hidden}</style>"
+    assert html.escape(clip) in card, "a print fills the card and is cut at its edge"
 
 
 def test_create_order_custom_merge_variable_is_printed_and_echoed(

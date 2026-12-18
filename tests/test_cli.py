@@ -231,7 +231,7 @@ def test_viewer_writes_page_next_to_run(root, tmp_path, capsys):
     args = ["--root", str(root), "viewer", "--service", "local-print"]
     assert main([*args, "--cards", str(cards), str(run)]) == 0
     page = (run / "viewer.html").read_text("utf-8")
-    assert "12 cards." in page, "page should count the cards"
+    assert "<b>12</b> of 12 cards" in page, "page should count the cards"
 
 
 def test_viewer_address_on_agent_side_refuses_without_value(root, tmp_path, capsys):

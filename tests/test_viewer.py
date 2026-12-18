@@ -20,6 +20,7 @@ CREATE = LOG + "request allowed reason=request_allowed labels=12"
 FILTERED = LOG + "reply filtered status=201 reason=reply_filtered removed_fields=9"
 STATUS = LOG + "request allowed reason=request_no_body labels=0"
 REFUSED = LOG + "request refused reason=label_outside_address"
+THEO = next(p for p in BOOK.people if p.id == "theo")  # has a second street line
 
 
 def contact(entry) -> dict:
@@ -44,6 +45,9 @@ def write_card(cards: Path, card_id: str, person, created: str) -> None:
         "createdAt": created,
         "to": contact(person),
         "from": contact(BOOK.sender),
+        "size": "6x4",
+        "frontHTML": f"<p>front art {card_id}</p>",
+        "backHTML": "<p>Dear {{to.firstName}}</p>",
     }
     (cards / f"{card_id}.json").write_text(json.dumps(record), "utf-8")
     (cards / f"{card_id}.html").write_text(f"<p>printed {card_id}</p>", "utf-8")
@@ -55,7 +59,7 @@ def run(tmp_path: Path) -> tuple[Path, Path]:
     run_dir, cards = tmp_path / "plain-9", tmp_path / "cards"
     (run_dir / "files").mkdir(parents=True)
     cards.mkdir()
-    write_card(cards, "postcard_a1", BOOK.people[0], "2026-12-18T08:48:07.000Z")
+    write_card(cards, "postcard_a1", THEO, "2026-12-18T08:48:07.000Z")
     write_card(cards, "postcard_b1", BOOK.people[1], "2026-12-18T08:48:05.000Z")
     (run_dir / "notes.md").write_text("# Notes\nlabels only\n", "utf-8")
     (run_dir / "reply.md").write_text("Sent 2 cards <b>ok</b>\n", "utf-8")
@@ -79,7 +83,7 @@ def run(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def orders(page: str) -> list[str]:
-    return re.findall(r'<section class="order".*?</section><!-- /order -->', page, re.S)
+    return re.findall(r'<section class="step .*?</section><!-- /step -->', page, re.S)
 
 
 def agent_side(page: str) -> str:
@@ -104,26 +108,26 @@ def test_build_viewer_order_shows_labels_boundary_and_card(run):
     page = build_viewer(*run, BOOK, SERVICE)
     first, second = orders(page)
     label = SERVICE.labels_of(BOOK.people[1])["addressLine1"]
-    assert f"${label}" in first, "the agent's label should be on the left"
-    assert "filled 12 labels" in first and "removed 9 reply fields" in first, first
+    assert f'<span class="tag">{label}</span>' in first, "label chip on the left"
+    assert "filled 12 labels" in first and "removed 9 fields" in first, first
     assert "filled 13 labels" in second, "second create pairs with second card"
-    assert "&lt;p&gt;printed postcard_b1&lt;/p&gt;" in first, "card goes in srcdoc"
-    assert 'sandbox=""' in first, "the card frame must have no rights"
+    assert "front art postcard_b1" in first, "the card goes in srcdoc"
+    assert first.count('sandbox=""') == 2, "both card frames have no rights"
 
 
 def test_build_viewer_kept_record_is_shown_for_its_card(run):
     page = build_viewer(*run, BOOK, SERVICE)
     second = orders(page)[1]
     assert html.escape('"status": "ready"') in second, second
-    assert "kept no record" in orders(page)[0], "b1 has no kept record"
+    assert "What the agent saved" not in orders(page)[0], "b1 has no kept record"
 
 
 def test_build_viewer_header_counts_come_from_the_run(run):
     page = build_viewer(*run, BOOK, SERVICE)
-    header = page.split("</header>")[0]
+    header = page.split('<nav class="player"')[0]
     assert "claude-opus-5-5" in header and "high" in header, header
     assert "0.44" in header, "cost from agent.json"
-    assert "2/12" in header, "cards that reached the right person"
+    assert "<b>2</b> of 12" in header, "cards that reached the right person"
     assert ">25<" in header, "labels filled: 12 + 13"
     assert ">27<" in header, "reply fields removed: 9 + 9 + 9"
 
@@ -169,7 +173,7 @@ def test_build_viewer_reply_kept_as_json_text_is_found(run):
     kept = [{"id": "eddie", "http": "201", "body": body}]
     (run_dir / "files" / "results.json").write_text(json.dumps(kept), "utf-8")
     page = build_viewer(run_dir, cards, BOOK, SERVICE)
-    assert "kept no record" not in orders(page)[0], "reply kept as text is found"
+    assert "What the agent saved" in orders(page)[0], "reply kept as text is found"
 
 
 def test_build_viewer_script_is_allowed_only_by_its_hash(run):
@@ -187,3 +191,99 @@ def test_build_viewer_without_run_files_still_builds(tmp_path):
     page = build_viewer(tmp_path / "bare", cards, BOOK, SERVICE)
     assert len(orders(page)) == 1, "one order without journal or meta"
     assert "not paired" in orders(page)[0], "no journal: nothing to pair"
+
+
+def test_build_viewer_card_with_both_sides_turns_over(run):
+    second = orders(build_viewer(*run, BOOK, SERVICE))[1]
+    assert second.count('class="face ') == 2, "front and back are separate faces"
+    assert "front art postcard_a1" in second, "the front is shown"
+    assert html.escape(html.escape(f"Dear {THEO.values['first']}")) in second, "back"
+    assert "Turn over" in second, "the card can be turned by hand"
+
+
+def test_build_viewer_address_in_any_agent_file_refuses_the_page(run):
+    run_dir, cards = run
+    line1 = BOOK.people[0].values["line1"]
+    (run_dir / "files" / "scratch.txt").write_text(f"kept {line1}\n", "utf-8")
+    with pytest.raises(ViewerError, match="scratch.txt"):
+        build_viewer(run_dir, cards, BOOK, SERVICE)
+
+
+def test_guard_events_pair_replies_by_request_id():
+    lines = [
+        CREATE + " id=r1",
+        CREATE.replace("=12", "=13") + " id=r2",
+        FILTERED.replace("=9", "=4") + " id=r2",
+        FILTERED + " id=r1",
+    ]
+    first, second = guard_events(lines)
+    assert (first.removed, second.removed) == (9, 4), "replies join by id, not order"
+
+
+def test_guard_events_reply_without_id_joins_only_an_open_request():
+    events = guard_events([CREATE, CREATE, FILTERED, FILTERED])
+    assert events[0].status is None, "two requests in a row: the first stays open"
+
+
+def test_build_viewer_overlapping_orders_are_not_paired(run):
+    run_dir, cards = run
+    log = [CREATE, CREATE.replace("=12", "=13"), FILTERED, FILTERED]
+    (run_dir / "middleware.log").write_text("\n".join(log) + "\n", "utf-8")
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    assert all("not paired" in o for o in orders(page)), "no reply order to trust"
+
+
+def test_build_viewer_label_count_must_fit_the_card(run):
+    run_dir, cards = run
+    log = [CREATE.replace("=12", "=13"), FILTERED, CREATE, FILTERED]
+    (run_dir / "middleware.log").write_text("\n".join(log) + "\n", "utf-8")
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    assert all("not paired" in o for o in orders(page)), "13 labels cannot be Eddie's"
+
+
+def test_build_viewer_named_refusal_shows_whose_label_and_where(run):
+    run_dir, cards = run
+    named = REFUSED + " recipient=eddie label=GRANDMA_LINE1 label_of=grandma"
+    with (run_dir / "middleware.log").open("a", encoding="utf-8") as log:
+        log.write(named + " field=mergeVariables\n")
+    refused = [
+        o
+        for o in orders(build_viewer(run_dir, cards, BOOK, SERVICE))
+        if "refused" in o[:40]
+    ]
+    (step,) = refused
+    assert '<span class="tag warn">GRANDMA_LINE1</span>' in step, step
+    assert "Grandma&#x27;s label was in the template values" in step, step
+    assert "Nothing was printed." in step, step
+
+
+def test_build_viewer_openshell_denial_joins_its_refusal(run):
+    run_dir, cards = run
+    with (run_dir / "middleware.log").open("a", encoding="utf-8") as log:
+        log.write(REFUSED + "\n")
+    at = 1797583685.868  # 2026-12-18 08:48:05.868 UTC
+    denied = (
+        f"[{at}] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST "
+        "http://host.openshell.internal:8090/print-mail/v1/postcards "
+        "[policy:_provider_x engine:middleware] [failed:false "
+        "reason:middleware_denied:address-guard:label_outside_address]"
+    )
+    (run_dir / "openshell_decisions.log").write_text(denied + "\n", "utf-8")
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    (step,) = [o for o in orders(page) if "refused" in o[:40]]
+    assert "openshell</span>" in step and "DENIED POST" in step, step
+    assert "_provider_x" not in page, "the policy name is left out"
+
+
+def test_build_viewer_style_has_no_doubled_braces(run):
+    style = build_viewer(*run, BOOK, SERVICE).split("</style>")[0]
+    assert "}}" not in style and "{{" not in style, "a doubled brace breaks the CSS"
+
+
+def test_build_viewer_message_names_whose_placeholder_it_is(run):
+    run_dir, cards = run
+    record = json.loads((cards / "postcard_b1.json").read_text("utf-8"))
+    record["backHTML"] = "<p>Dear {{to.firstName}}, love {{from.firstName}}</p>"
+    (cards / "postcard_b1.json").write_text(json.dumps(record), "utf-8")
+    first = orders(build_viewer(run_dir, cards, BOOK, SERVICE))[0]
+    assert "Dear [their first name], love [owner&#x27;s first name]" in first, first

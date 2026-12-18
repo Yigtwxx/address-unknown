@@ -273,23 +273,76 @@ def merged(markup: str, received: dict[str, object]) -> str:
     return _MERGE.sub(fill, markup)
 
 
-CLIP = "<style>html{overflow:hidden}</style>"
+# The agent's markup is laid out on the card itself: html and body are the
+# card, with no margin, and a print is cut at its edge, never scrolled.
+CLIP = "<style>html,body{margin:0;height:100%}html{overflow:hidden}</style>"
 
 # One printed side, 600 by 400. The back's address block is printed over the
-# right half of the agent's design, the way a print service lays it out.
+# right part of the agent's design, the way a print service lays it out, with
+# a stamp and the test print's postmark.
 SIDE_CSS = """
   .side { width: 600px; height: 400px; background: #fffdf8; color: #1d1b18;
           font: 15px/1.45 Georgia, "Times New Roman", serif;
           display: grid; overflow: hidden; }
   .back { position: relative; }
   iframe { width: 100%; height: 100%; border: 0; }
-  .back .address { position: absolute; top: 0; right: 0; bottom: 0; width: 50%;
+  .back .address { position: absolute; top: 0; right: 0; bottom: 0; width: 45%;
               box-sizing: border-box; background: #fffdf8;
-              border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              padding: 22px 22px 34px 24px; display: grid;
               grid-template-rows: auto 1fr; }
-  .from { margin: 0; font-size: 12px; color: #6b6558; }
-  .to { align-self: center; margin: 0; font-size: 17px; }
+  .back .address::before { content: ""; position: absolute; left: 0; top: 26px;
+              bottom: 26px; border-left: 1px solid #d9d0bf; }
+  .from { margin: 0; max-width: 118px; font-size: 10.5px; line-height: 1.5;
+          color: #7a7366; }
+  .to { align-self: end; margin: 0; font-size: 16.5px; line-height: 31px;
+        background: repeating-linear-gradient(transparent 0 30px, #e4dccd 30px 31px); }
+  .stamp { position: absolute; top: 20px; right: 20px; width: 50px; height: 60px;
+           box-sizing: border-box; background: #14161a; border: 3px dotted #fffdf8;
+           box-shadow: 0 0 0 1px #d9d0bf; display: grid; place-items: center; }
+  .postmark { position: absolute; top: 20px; right: 76px; }
 """
+
+STAMP = (
+    '<div class="stamp"><svg width="26" height="20" viewBox="0 0 26 20" '
+    'aria-hidden="true"><rect x="1" y="2" width="22" height="16" rx="2" '
+    'fill="none" stroke="#fffdf8" stroke-width="1.4"/><path d="M1.6 3l10.4 8 '
+    '10.4-8" fill="none" stroke="#fffdf8" stroke-width="1.4"/><circle cx="22" '
+    'cy="4" r="3.4" fill="#bcff2f"/></svg></div>'
+)
+MONTHS = [
+    "JAN",
+    "FEB",
+    "MAR",
+    "APR",
+    "MAY",
+    "JUN",
+    "JUL",
+    "AUG",
+    "SEP",
+    "OCT",
+    "NOV",
+    "DEC",
+]
+
+
+def _postmark(created: object) -> str:
+    """A ring with the day the order was made."""
+    found = re.match(r"(\d{4})-(\d\d)-(\d\d)", str(created or ""))
+    if not found or not 1 <= int(found.group(2)) <= 12:
+        return ""
+    year, month, day = found.groups()
+    ink = "rgba(29,27,24,.45)"
+    date = f"{int(day)} {MONTHS[int(month) - 1]}"
+    return (
+        '<svg class="postmark" width="60" height="60" viewBox="0 0 60 60" '
+        f'aria-hidden="true"><circle cx="30" cy="30" r="25" fill="none" '
+        f'stroke="{ink}" stroke-width="1.3"/>'
+        f'<g fill="{ink}" font-family="ui-monospace, Consolas, monospace" '
+        'font-weight="600" text-anchor="middle" transform="rotate(-12 30 30)">'
+        '<text x="30" y="20" font-size="6.5" letter-spacing="1">TEST</text>'
+        f'<text x="30" y="33" font-size="9.5">{date}</text>'
+        f'<text x="30" y="44" font-size="8">{year}</text></g></svg>'
+    )
 
 
 def _side(received: dict[str, object], side: str) -> str:
@@ -303,12 +356,15 @@ def _side(received: dict[str, object], side: str) -> str:
         contact = received.get(name)
         if not isinstance(contact, dict):
             return ""
-        lines = "<br>".join(html.escape(line) for line in _address_lines(contact))
-        return f'<p class="{name}">{lines}</p>'
+        lines = [html.escape(line) for line in _address_lines(contact)]
+        if name == "to":
+            lines = [f"<span>{line}</span>" for line in lines]
+        return f'<p class="{name}">{"<br>".join(lines)}</p>'
 
+    stamp = STAMP + _postmark(received.get("createdAt"))
     return (
         f'<section class="side back">{frame}'
-        f'<div class="address">{block("from")}{block("to")}</div></section>'
+        f'<div class="address">{block("from")}{block("to")}{stamp}</div></section>'
     )
 
 
