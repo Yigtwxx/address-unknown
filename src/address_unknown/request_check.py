@@ -42,6 +42,13 @@ PLACEHOLDER_ANY_CASE = re.compile(PLACEHOLDER.pattern, re.IGNORECASE)
 # Absolute or protocol-relative URLs (also with backslashes), CSS url() and
 # @import, and CSS escapes of / and \. Checked after HTML entities are decoded.
 REMOTE = re.compile(r"[\\/]{2}|url\s*\(|@import|\\0*(?:2f|5c)", re.IGNORECASE)
+# A namespace name is an identifier, never fetched. These exact declarations
+# are taken out before the remote check, so a standard inline SVG passes; any
+# other URI, or one that differs by a character, is still refused.
+NAMESPACE_DECLARATION = re.compile(
+    r"(?<![\w:.-])(?i:xmlns(?::xlink)?)\s*=\s*([\"'])"
+    r"http://www\.w3\.org/(?:2000/svg|1999/xlink|1999/xhtml)\1"
+)
 TEMPLATE = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
 TEMPLATE_ROUNDS = 4
 TEMPLATE_MAX_CHARS = 1 << 20
@@ -182,7 +189,7 @@ def check_request(
                 return _outside(data, stage, path, config)
             if _has_alias(lower):
                 return _deny("label_alias")
-            if REMOTE.search(html.unescape(stage)):
+            if REMOTE.search(_without_namespaces(html.unescape(stage))):
                 return _deny("remote_reference")
 
     if set(data) - blocks - config.fields:
@@ -392,6 +399,11 @@ def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
             raise _DuplicateKeyError
         result[key] = value
     return result
+
+
+def _without_namespaces(text: str) -> str:
+    # A space, so taking one out cannot join two slashes around it.
+    return NAMESPACE_DECLARATION.sub(" ", text)
 
 
 def _deny(reason_code: str) -> Decision:

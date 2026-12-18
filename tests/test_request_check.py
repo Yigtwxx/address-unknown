@@ -436,3 +436,53 @@ def test_check_request_outside_label_detail_holds_only_configured_names(order, c
     assert decision.reason_code == "label_outside_address", decision
     found = (decision.label, decision.label_of, decision.field)
     assert found == ("unknown", "unknown", "other"), found
+
+
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect/></svg>'
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        SVG,
+        SVG.replace('"', "'"),
+        '<svg xmlns="http://www.w3.org/2000/svg"'
+        ' xmlns:xlink="http://www.w3.org/1999/xlink"></svg>',
+        '<div xmlns="http://www.w3.org/1999/xhtml">Hi</div>',
+        '<svg XMLNS = "http://www.w3.org/2000/svg"></svg>',
+        SVG.replace('"', "&quot;"),
+    ],
+)
+def test_check_request_namespace_declaration_is_allowed(order, config, markup):
+    order["frontHTML"] = markup
+    decision = run(order, config)
+    assert decision.allowed, decision.reason_code
+
+
+@pytest.mark.parametrize(
+    "markup",
+    [
+        '<svg xmlns="http://evil.example/x"></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg/"></svg>',
+        '<svg xmlns="HTTP://WWW.W3.ORG/2000/SVG"></svg>',
+        '<svg xmlns="http://www.w3.org/2000/svg/../x"></svg>',
+        "<svg xmlns=\"http://www.w3.org/2000/svg'></svg>",
+        SVG + '<image href="//cdn.example/a.png"/>',
+        SVG + '<div style="background:url(a.png)"></div>',
+        '<svg xmlns:xlink="http://www.w3.org/1999/xlink">'
+        '<use xlink:href="http://x.example/#a"/></svg>',
+        '<svg data-xmlns="http://www.w3.org/2000/svg" src="//x.example"></svg>',
+    ],
+)
+def test_check_request_remote_reference_next_to_namespace_is_denied(
+    order, config, markup
+):
+    order["frontHTML"] = markup
+    assert deny_code(order, config) == "remote_reference"
+
+
+def test_check_request_namespace_from_a_merge_variable_is_allowed(order, config):
+    order["frontHTML"] = "<div>{{art}}</div>"
+    order["mergeVariables"] = {"art": SVG}
+    decision = run(order, config)
+    assert decision.allowed, decision.reason_code
