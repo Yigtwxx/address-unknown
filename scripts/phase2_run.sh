@@ -88,6 +88,8 @@ echo "cards printed: $before by the script, $((after - before)) by the checks"
 
 docker logs au-local-print > "$OUT/print_service.log" 2>&1
 docker rm -f au-local-print >/dev/null
+# The sandbox holds the providers; an agent run must be able to load them again.
+openshell sandbox delete "$SANDBOX" >/dev/null 2>&1 || true
 # The whole journal of the run, so unexpected lines are searched too.
 journalctl --user -u address-unknown-guard --since "$START" -o cat \
   > "$OUT/middleware.log" || true
