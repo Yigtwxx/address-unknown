@@ -10,6 +10,7 @@ refused when:
   more than one person;
 - the sender block holds anything but the owner's labels;
 - a placeholder is hidden from a plain JSON reading (escaped, duplicated keys);
+- a label appears in the request path or query, in plain or percent-encoded form;
 - the body cannot be read in full.
 """
 
@@ -19,6 +20,7 @@ import json
 import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from urllib.parse import unquote_plus
 
 from address_unknown.reply_filter import ConfigError
 
@@ -118,6 +120,26 @@ def check_request(
         if denied:
             return denied
     return Decision(True, "request_allowed", found)
+
+
+def check_target(path: str, query: str) -> Decision | None:
+    """Refuse a label in the request path or query.
+
+    OpenShell does not fill labels in there, so a marker in the URL can only be
+    an attempt to move one out of the address blocks.
+    """
+    for part in (path, query):
+        text = part
+        for _ in range(4):
+            if MARKER in text.lower():
+                return _deny("label_in_url")
+            decoded = unquote_plus(text)
+            if decoded == text:
+                break
+            text = decoded
+        else:
+            return _deny("label_in_url")
+    return None
 
 
 def _check_recipient(

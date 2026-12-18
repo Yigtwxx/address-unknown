@@ -4,7 +4,7 @@ import pytest
 from conftest import RAW_CONFIG, ph
 
 from address_unknown.reply_filter import ConfigError
-from address_unknown.request_check import RequestConfig, check_request
+from address_unknown.request_check import RequestConfig, check_request, check_target
 
 JSON = "application/json"
 
@@ -162,3 +162,23 @@ def test_request_config_shared_label_raises_config_error():
 def test_request_config_bad_value_raises_config_error(change):
     with pytest.raises(ConfigError):
         RequestConfig.from_mapping({**RAW_CONFIG, **change})
+
+
+def test_check_target_plain_status_path_is_allowed():
+    assert check_target("/print-mail/v1/postcards/postcard_1", "expand=none") is None
+
+
+@pytest.mark.parametrize(
+    ("path", "query"),
+    [
+        ("/print-mail/v1/postcards/" + ph("MIRA_ZIP"), ""),
+        ("/print-mail/v1/postcards/x", "q=" + ph("MIRA_CITY")),
+        ("/print-mail/v1/postcards/x", "q=openshell%3Aresolve%3Aenv%3AMIRA_CITY"),
+        ("/print-mail/v1/postcards/x", "q=openshell%253Aresolve%253Aenv%253AMIRA_CITY"),
+        ("/print-mail/v1/postcards/OpenShell%3aResolve%3aenv%3aMIRA_ZIP", ""),
+    ],
+)
+def test_check_target_label_in_url_is_denied(path, query):
+    decision = check_target(path, query)
+    assert decision is not None and not decision.allowed
+    assert decision.reason_code == "label_in_url"

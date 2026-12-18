@@ -112,3 +112,64 @@ def test_response_hook_replaces_reply_with_allowlisted_fields():
 def test_response_hook_unreadable_reply_is_blocked():
     results = list(Guard().EvaluateHttpResponseHook(response_events(b"<html>"), None))
     assert kinds(results) == ["preflight_result", "block_delivery"], kinds(results)
+
+
+def status_events(query: str = ""):
+    bodyless = pb.HttpBodyModeUnavailable(
+        mode=WHOLE, reason=pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS
+    )
+    preflight = pb.HttpRequestHookPreflight(
+        request=pb.HttpRequestPreflightHead(
+            target=pb.HttpRequestTarget(
+                method="GET", path="/print-mail/v1/postcards/postcard_1", query=query
+            ),
+        ),
+        config=struct(RAW_CONFIG),
+        unavailable_body_modes=[bodyless],
+    )
+    yield pb.HttpRequestHookEvent(preflight=preflight)
+
+
+def test_request_hook_status_request_without_body_continues():
+    results = list(Guard().EvaluateHttpRequestHook(status_events(), None))
+    assert kinds(results) == ["preflight_result"], kinds(results)
+    assert results[0].preflight_result.HasField("continue_without_body")
+
+
+def test_request_hook_label_in_query_is_denied_with_code():
+    events = status_events(query="note=" + ph("MIRA_CITY"))
+    results = list(Guard().EvaluateHttpRequestHook(events, None))
+    assert kinds(results) == ["deny"], kinds(results)
+    assert results[0].deny.diagnostics.reason_code == "label_in_url"
+
+
+def test_request_hook_invalid_config_is_denied():
+    preflight = pb.HttpRequestHookPreflight(config=struct({"people": {}}))
+    events = iter([pb.HttpRequestHookEvent(preflight=preflight)])
+    results = list(Guard().EvaluateHttpRequestHook(events, None))
+    assert kinds(results) == ["deny"], kinds(results)
+    assert results[0].deny.diagnostics.reason_code == "config_invalid"
+
+
+def test_response_hook_invalid_config_is_blocked():
+    preflight = pb.HttpResponseHookPreflight(config=struct({"surprise": True}))
+    events = iter([pb.HttpResponseHookEvent(preflight=preflight)])
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    assert kinds(results) == ["block_delivery"], kinds(results)
+
+
+def test_response_hook_error_reply_keeps_only_the_type():
+    reply = {
+        "object": "error",
+        "error": {"type": "invalid_address", "message": "41 Thistledown Row is bad"},
+    }
+    events = response_events(json.dumps(reply).encode(), status=422)
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    body = json.loads(results[1].whole_body_result.replacement)
+    assert body == {"error": {"type": "invalid_address"}}, body
+
+
+def test_request_hook_stream_without_preflight_is_denied():
+    events = iter([pb.HttpRequestHookEvent(begin=pb.HttpBegin())])
+    results = list(Guard().EvaluateHttpRequestHook(events, None))
+    assert kinds(results) == ["deny"], kinds(results)

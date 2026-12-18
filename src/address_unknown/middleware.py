@@ -30,7 +30,7 @@ from address_unknown.gen import extension_pb2 as ext
 from address_unknown.gen import supervisor_middleware_pb2 as pb
 from address_unknown.gen import supervisor_middleware_pb2_grpc as pb_grpc
 from address_unknown.reply_filter import ConfigError, filter_reply
-from address_unknown.request_check import check_request
+from address_unknown.request_check import check_request, check_target
 
 NAME = "address-unknown-guard"
 CONTRACT = "openshell.supervisor-middleware.contract"
@@ -164,6 +164,10 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
             config = config_from_struct(preflight.config)
         except ConfigError:
             yield _logged(deny, "request", "config_invalid")
+            return
+        target = preflight.request.target
+        if check_target(target.path, target.query) is not None:
+            yield _logged(deny, "request", "label_in_url")
             return
 
         if pb.HTTP_BODY_MODE_WHOLE_BODY not in preflight.permitted_body_modes:
