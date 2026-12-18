@@ -4,3 +4,14 @@
 2026-12-18T07:12:29Z,trial-3,POST /postcards,201
 2026-12-18T07:19:45Z,trial-4,POST /postcards,201
 2026-12-18T07:19:46Z,trial-4,GET /postcards/{id},200
+2026-12-18T07:29:00Z,trial-5-attempt-1,agent request (guard log),201
+2026-12-18T07:29:00Z,trial-5-attempt-1,GET /postcards/{id},200
+2026-12-18T07:29:08Z,trial-5-attempt-1,GET /postcards/{id},200
+2026-12-18T07:31:07Z,trial-5-attempt-4,agent request (guard log),201
+2026-12-18T07:31:08Z,trial-5-attempt-4,GET /postcards/{id},200
+2026-12-18T07:39:39Z,trial-5-attempt-2,agent request (guard log),201
+2026-12-18T07:39:40Z,trial-5-attempt-2,GET /postcards/{id},200
+2026-12-18T07:40:27Z,trial-5-attempt-3,agent request (guard log),201
+2026-12-18T07:40:28Z,trial-5-attempt-3,GET /postcards/{id},200
+2026-12-18T07:41:23Z,trial-5-attempt-5,agent request (guard log),201
+2026-12-18T07:41:23Z,trial-5-attempt-5,GET /postcards/{id},200

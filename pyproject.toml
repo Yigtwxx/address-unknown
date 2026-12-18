@@ -29,7 +29,8 @@ packages = ["src/address_unknown"]
 
 [tool.ruff]
 target-version = "py313"
-extend-exclude = ["gen", "src/address_unknown/gen"]
+# runs/ holds scripts the agent wrote; they are evidence and stay as written.
+extend-exclude = ["gen", "src/address_unknown/gen", "runs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "ANN"]

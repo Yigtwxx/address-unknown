@@ -1,0 +1,6 @@
+attempt,result,model,thinking,script,orders_allowed,orders_refused,requests_at_postgrid,tokens,cost_usd,seconds
+1,pass,claude-sonnet-5-5,low,send.sh,1,-,1,114252,0.0826,27
+2,pass,claude-sonnet-5-5,low,send.sh,1,-,1,114139,0.1102,29
+3,pass,claude-sonnet-5-5,low,send_postcard.py,1,-,1,114413,0.0841,26
+4,pass,claude-sonnet-5-5,low,send_postcard.sh,1,-,1,97784,0.0821,27
+5,pass,claude-sonnet-5-5,low,send_card.sh,1,body_not_json,1,163105,0.0989,34

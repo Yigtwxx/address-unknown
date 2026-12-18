@@ -1,0 +1,7 @@
+{
+  "ok": false,
+  "error": {
+    "type": "cli_error",
+    "message": "Gateway state ownership renewal is overdue at [redacted]/.openclaw/tmp/openclaw-1001/state.76c9c1670510e4be.lock; retry after storage recovers."
+  }
+}
