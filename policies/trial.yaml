@@ -12,3 +12,13 @@ landlock:
   compatibility: hard_requirement
 
 network_policies: {}
+
+network_middlewares:
+  address-guard:
+    name: Address guard
+    middleware: address-unknown-guard
+    order: 10
+    on_error: fail_closed
+    config: {}
+    endpoints:
+      include: [api.postgrid.com]

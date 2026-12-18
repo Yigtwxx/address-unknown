@@ -1,0 +1,20 @@
+# Registers the Address Unknown middleware with the gateway.
+#
+# The service must be running before the gateway starts. The gateway (in WSL)
+# and the sandbox supervisors (in Docker Desktop) both reach it as
+# host.openshell.internal: supervisors map that name to the Docker host, and
+# WSL needs "127.0.0.1 host.openshell.internal" in /etc/hosts.
+#
+# Plain gRPC without a token: acceptable only because the container port is
+# published on the host's loopback interface and sandbox policy never allows
+# it. A shared network would need https and the gateway's signed tokens.
+
+[openshell]
+version = 2
+
+[[openshell.supervisor.middleware]]
+name = "address-unknown-guard"
+grpc_endpoint = "http://host.openshell.internal:50061"
+allow_insecure_transport = true
+max_payload_bytes = 262144
+timeout = "5s"

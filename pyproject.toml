@@ -1,0 +1,41 @@
+[project]
+name = "address-unknown"
+version = "0.1.0"
+description = "An OpenClaw agent that mails cards without learning any address"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.13"
+dependencies = [
+    "grpcio>=1.70",
+    "protobuf>=5.29",
+]
+
+[dependency-groups]
+dev = [
+    "grpcio-tools>=1.70",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[project.scripts]
+address-unknown-guard = "address_unknown.middleware:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/address_unknown"]
+
+[tool.ruff]
+target-version = "py313"
+extend-exclude = ["gen", "src/address_unknown/gen"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ANN"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ANN"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

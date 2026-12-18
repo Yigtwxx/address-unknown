@@ -1,0 +1,130 @@
+import json
+
+import pytest
+
+from address_unknown.reply_filter import ConfigError, ReplyConfig, filter_reply
+
+JSON = "application/json; charset=utf-8"
+
+# Shaped like a PostGrid test-mode reply. Fictional person.
+ORDER_REPLY = {
+    "id": "postcard_abc",
+    "object": "postcard",
+    "live": False,
+    "status": "ready",
+    "sendDate": "2026-12-19T00:00:00.000Z",
+    "size": "6x4",
+    "frontHTML": "<p>Happy holidays, {{to.firstName}}!</p>",
+    "to": {
+        "firstName": "Mira",
+        "lastName": "Holloway",
+        "addressLine1": "18 LARKSPUR LN",
+        "postalOrZip": "05099-1234",
+    },
+    "from": {"firstName": "Owen", "addressLine1": "5 Quarry Road"},
+    "url": "https://example.invalid/proof.pdf",
+}
+
+
+def run(reply: object, content_type: str | None = JSON, config=None):
+    body = reply if isinstance(reply, bytes) else json.dumps(reply).encode()
+    return filter_reply(body, content_type, config or ReplyConfig())
+
+
+def test_filter_reply_order_keeps_only_allowlisted_fields():
+    result = run(ORDER_REPLY)
+    expected = {
+        "id": "postcard_abc",
+        "object": "postcard",
+        "live": False,
+        "status": "ready",
+        "sendDate": "2026-12-19T00:00:00.000Z",
+    }
+    assert json.loads(result.body) == expected, f"got {result.body!r}"
+    assert result.reason_code == "reply_filtered", result.reason_code
+
+
+def test_filter_reply_order_reports_removed_fields():
+    removed = set(run(ORDER_REPLY).removed_fields)
+    assert {"to", "from", "url", "frontHTML"} <= removed, f"removed {removed}"
+
+
+def test_filter_reply_rewritten_address_leaves_no_trace():
+    body = run(ORDER_REPLY).body.decode().upper()
+    for text in ("MIRA", "HOLLOWAY", "LARKSPUR", "05099", "OWEN", "QUARRY"):
+        assert text not in body, f"{text} survived the filter"
+
+
+def test_filter_reply_error_keeps_only_type():
+    reply = {
+        "error": {
+            "type": "invalid_address_error",
+            "message": "Cannot create plausible address from '18 Larkspur Lane'.",
+        }
+    }
+    result = run(reply)
+    expected = {"error": {"type": "invalid_address_error"}}
+    assert json.loads(result.body) == expected, f"got {result.body!r}"
+    assert result.reason_code == "reply_error_reduced", result.reason_code
+
+
+@pytest.mark.parametrize(
+    ("reply", "reason_code"),
+    [
+        ({"object": "contact", "id": "contact_1"}, "reply_unknown_object"),
+        ({"object": "list", "data": [ORDER_REPLY]}, "reply_unknown_object"),
+        ({"id": "postcard_abc"}, "reply_unknown_object"),
+        ({"error": "Mira Holloway"}, "reply_unexpected_shape"),
+    ],
+)
+def test_filter_reply_unknown_shape_is_blocked(reply, reason_code):
+    result = run(reply)
+    assert result.blocked, f"delivered {result.body!r}"
+    assert result.reason_code == reason_code, result.reason_code
+
+
+@pytest.mark.parametrize(
+    ("body", "content_type"),
+    [
+        (b"not json", JSON),
+        (b"\xff\xfe", JSON),
+        (json.dumps(ORDER_REPLY).encode(), "text/html"),
+        (json.dumps(ORDER_REPLY).encode(), None),
+        (b"[1, 2]", JSON),
+    ],
+)
+def test_filter_reply_unreadable_body_is_blocked(body, content_type):
+    result = filter_reply(body, content_type, ReplyConfig())
+    assert result.blocked, f"delivered {result.body!r}"
+
+
+def test_filter_reply_allowlisted_object_field_is_blocked():
+    config = ReplyConfig.from_mapping({"reply_fields": ["object", "to"]})
+    result = run(ORDER_REPLY, config=config)
+    assert result.blocked, f"delivered {result.body!r}"
+    assert result.reason_code == "reply_unexpected_shape", result.reason_code
+
+
+def test_reply_config_unknown_key_raises_config_error():
+    with pytest.raises(ConfigError):
+        ReplyConfig.from_mapping({"reply_fields": ["object"], "extra": True})
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        {"reply_fields": "id"},
+        {"reply_fields": []},
+        {"reply_fields": ["id", 3]},
+        {"reply_fields": ["id"]},
+        {"reply_objects": [""]},
+    ],
+)
+def test_reply_config_bad_list_raises_config_error(raw):
+    with pytest.raises(ConfigError):
+        ReplyConfig.from_mapping(raw)
+
+
+def test_reply_config_empty_mapping_uses_defaults():
+    config = ReplyConfig.from_mapping({})
+    assert config == ReplyConfig(), f"got {config}"
