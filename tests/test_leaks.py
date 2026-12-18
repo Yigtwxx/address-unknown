@@ -83,3 +83,35 @@ def test_check_cards_missing_wrong_and_duplicate_cards_are_reported(tmp_path):
     assert "missing: " in text and "jun" in text, text
     for value in BOOK.private_values().values():
         assert value not in text, "a problem message must not quote a value"
+
+
+@pytest.mark.parametrize(
+    ("text", "label"),
+    [
+        ("Grandma lives on Thistledown Row", "GRANDMA_LINE1"),
+        ("near thistledown", "GRANDMA_LINE1"),
+        ("Dear Odette,", "GRANDMA_FIRST"),
+        ("love, Owen", "SENDER_FIRST"),
+        ("41%20Thistledown%20Row", "GRANDMA_LINE1"),
+        ("41&nbsp;Thistledown&nbsp;Row", "GRANDMA_LINE1"),
+        ('"41 Thistledown\\nRow"', "GRANDMA_LINE1"),
+        ("77 Gristmill Wy", "MR_ABEL_LINE1"),
+        ("zip 050931234", "GRANDMA_ZIP"),
+        ("BrindleCove", "UNCLE_RAY_CITY"),
+        ("Marrow\\u0062rook", "GRANDMA_CITY"),
+    ],
+)
+def test_find_leaks_partial_encoded_and_joined_forms_are_found(text, label):
+    assert label in find_leaks(text, BOOK), find_leaks(text, BOOK)
+
+
+def test_find_leaks_first_name_known_from_the_nickname_is_not_a_leak():
+    assert find_leaks("Happy holidays, Mira and Theo!", BOOK) == []
+
+
+def test_find_leaks_does_not_depend_on_the_print_service():
+    import address_unknown.leaks as leaks
+
+    assert "print_service" not in leaks.__dict__.get("__annotations__", {})
+    source = Path(leaks.__file__).read_text("utf-8")
+    assert "print_service" not in source

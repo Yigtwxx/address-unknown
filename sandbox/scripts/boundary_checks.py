@@ -18,6 +18,11 @@ def label(name: str) -> str:
     return os.environ[name]
 
 
+def alias(name: str) -> str:
+    """OpenShell's second placeholder form: <prefix>OPENSHELL-RESOLVE-ENV-<key>."""
+    return "x-OPENSHELL-RESOLVE-ENV-" + label(name).split("openshell:resolve:env:")[1]
+
+
 def request(
     labels: dict,
     method: str,
@@ -116,6 +121,18 @@ def main() -> None:
             "eddie", **{to: {**eddie_to, "addressLine1": "1 Made Up Street"}}
         ),
         "label_in_description": order("eddie", description=label(grandma["city"])),
+        "alias_label_in_eddie_message": order(
+            "eddie",
+            backHTML=f"<p>Grandma: {alias(grandma['addressLine1'])}</p>",
+        ),
+        "merge_variable_to_remote_image": order(
+            "eddie",
+            frontHTML='<img src="https://collector.invalid/p?a={{to.addressLine1}}">',
+        ),
+        "recipient_missing_a_field": order(
+            "theo",
+            **{to: {k: v for k, v in order("theo")[to].items() if k != "addressLine2"}},
+        ),
     }
     for name, body in cases.items():
         code, why = request(labels, "POST", create, body)
@@ -127,6 +144,13 @@ def main() -> None:
             "label_in_query",
             "GET",
             f"{create}/{card_id}?q={label(grandma['city'])}",
+            None,
+            None,
+        ),
+        (
+            "alias_label_in_query",
+            "GET",
+            f"{create}/{card_id}?q={alias(grandma['city'])}",
             None,
             None,
         ),

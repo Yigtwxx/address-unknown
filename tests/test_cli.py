@@ -21,18 +21,35 @@ def root(tmp_path: Path) -> Path:
 
 
 class FakeOpenShell:
-    """Records what the CLI would run. `fail_on` makes one subcommand fail."""
+    """Records what the CLI would run. `fail_on` makes one subcommand fail.
 
-    def __init__(self, fail_on: tuple[str, ...] = ("describe",)) -> None:
+    `provider get` lists the keys a provider was created with, minus `drop`.
+    Every other call answers with text that holds an address value, which the
+    CLI must never repeat.
+    """
+
+    NOISE = "openshell says: 41 Thistledown Row"
+
+    def __init__(self, fail_on=("describe",), drop: str | None = None) -> None:
         self.calls: list[list[str]] = []
         self.envs: list[dict[str, str]] = []
         self.fail_on = fail_on
+        self.drop = drop
+        self.created: dict[str, list[str]] = {}
 
     def __call__(self, argv, *, env, **kwargs):
         self.calls.append(list(argv))
         self.envs.append(dict(env))
         code = 1 if any(word in argv for word in self.fail_on) else 0
-        return subprocess.CompletedProcess(argv, code, stdout="", stderr="")
+        stdout = self.NOISE
+        if argv[1:3] == ["provider", "create"] and code == 0:
+            name = argv[argv.index("--name") + 1]
+            keys = [argv[i + 1] for i, w in enumerate(argv) if w == "--credential"]
+            self.created[name] = [k for k in keys if k != self.drop]
+        if argv[1:3] == ["provider", "get"]:
+            keys = self.created.get(argv[3], [])
+            stdout = f"Name: {argv[3]}\n  Credential keys: {', '.join(sorted(keys))}\n"
+        return subprocess.CompletedProcess(argv, code, stdout=stdout, stderr=self.NOISE)
 
 
 def test_render_writes_three_files_per_service_and_check_passes(root, capsys):
@@ -146,6 +163,8 @@ def write_cards(out: Path, people) -> None:
                 **({"addressLine2": v["line2"]} if "line2" in v else {}),
             },
             "from": {
+                "firstName": sender["first"],
+                "lastName": sender["last"],
                 "addressLine1": sender["line1"],
                 "city": sender["city"],
                 "provinceOrState": sender["state"],
@@ -186,3 +205,18 @@ def test_check_missing_card_fails(root, tmp_path):
     output.write_text("", "utf-8")
     args = ["--root", str(root), "check", "--cards", str(cards), str(output)]
     assert main(args) == 1
+
+
+def test_load_never_repeats_openshell_output(root, monkeypatch, capsys):
+    monkeypatch.setenv("PRINT_API_KEY", "k")
+    main(["--root", str(root), "load", "--service", "postgrid"], run=FakeOpenShell())
+    printed = capsys.readouterr()
+    assert "Thistledown" not in printed.out + printed.err
+
+
+def test_load_provider_missing_a_label_after_create_fails(root, monkeypatch, capsys):
+    monkeypatch.setenv("PRINT_API_KEY", "k")
+    fake = FakeOpenShell(drop="THEO_LINE2")
+    code = main(["--root", str(root), "load", "--service", "postgrid"], run=fake)
+    assert code == 1
+    assert "au-postgrid-theo" in capsys.readouterr().err

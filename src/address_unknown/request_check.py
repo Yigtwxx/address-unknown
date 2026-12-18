@@ -1,14 +1,20 @@
 """Check where address labels sit in an outgoing order, before they are filled in.
 
 The middleware runs before OpenShell resolves credentials, so it sees labels
-as placeholders such as `openshell:resolve:env:v123_AU_TO_CITY`. An order is
-refused when:
+as placeholders such as `openshell:resolve:env:v123_AU_TO_CITY`. OpenShell
+0.1.12 also resolves a second form, `<prefix>OPENSHELL-RESOLVE-ENV-<key>`,
+anywhere in a JSON body (`openshell-core/src/secrets.rs`). An order is refused
+when:
 
+- the second form appears anywhere, in any case or percent-encoded;
 - a label appears outside the recipient and sender blocks, for example in the
   card text or in a key;
 - a recipient field holds plain text, a label of the wrong field, or labels of
-  more than one person;
-- the sender block holds anything but the owner's labels;
+  more than one person, or a field of that person is missing;
+- the sender block holds anything but the owner's labels, or misses one;
+- card text refers to a remote resource: a print service or viewer that
+  fetches it could send a merged address field (`{{to.addressLine1}}`) to
+  another host;
 - a placeholder is hidden from a plain JSON reading (escaped, duplicated keys);
 - a label appears in the request path or query, in plain or percent-encoded form;
 - the body cannot be read in full.
@@ -16,6 +22,7 @@ refused when:
 
 from __future__ import annotations
 
+import html
 import json
 import re
 from collections.abc import Iterator, Mapping
@@ -25,7 +32,12 @@ from urllib.parse import unquote_plus
 from address_unknown.reply_filter import ConfigError
 
 MARKER = "openshell:resolve:"
+# OpenShell's provider alias marker, compared on lower-cased text.
+ALIAS_MARKER = "openshell-resolve-env-"
 PLACEHOLDER = re.compile(r"openshell:resolve:env:(?:v[0-9]+_)?([A-Za-z_][A-Za-z0-9_]*)")
+# Absolute or protocol-relative URLs (also with backslashes), CSS url() and
+# @import, and CSS escapes of / and \. Checked after HTML entities are decoded.
+REMOTE = re.compile(r"[\\/]{2}|url\s*\(|@import|\\0*(?:2f|5c)", re.IGNORECASE)
 JSON_TYPES: frozenset[str] = frozenset({"application/json"})
 
 Path = tuple[str, ...]
@@ -85,23 +97,35 @@ def check_request(
     # placeholders in form bodies, which a plain text search would miss.
     if _media_type(content_type) not in JSON_TYPES:
         return _deny("body_not_json")
+    lower = text.lower()
+    if _has_alias(lower):
+        return _deny("label_alias")
     try:
         data = json.loads(text, object_pairs_hook=_no_duplicates)
+        strings = list(_strings(data, ()))
+    except RecursionError:
+        return _deny("body_unexpected_shape")
     except (ValueError, _DuplicateKeyError):
         return _deny("body_not_json")
     if not isinstance(data, dict):
         return _deny("body_unexpected_shape")
 
-    strings = list(_strings(data, ()))
-    found = sum(s.count(MARKER) for _, s, _ in strings)
-    if found != text.count(MARKER):
+    # Escaped markers are not resolved by OpenShell, but they are refused anyway.
+    if any(_has_alias(s.lower()) for _, s, _ in strings):
+        return _deny("label_alias")
+    found = sum(s.lower().count(MARKER) for _, s, _ in strings)
+    if found != lower.count(MARKER):
         return _deny("label_hidden")
 
     blocks = {config.recipient_block, config.sender_block}
     for path, value, is_key in strings:
         in_block = not is_key and len(path) == 2 and path[0] in blocks
-        if MARKER in value and not in_block:
+        if in_block:
+            continue
+        if MARKER in value.lower():
             return _deny("label_outside_address")
+        if not is_key and REMOTE.search(html.unescape(value)):
+            return _deny("remote_reference")
 
     recipient = data.get(config.recipient_block)
     if not isinstance(recipient, dict) or not recipient:
@@ -111,6 +135,9 @@ def check_request(
         return denied
     if len(people) != 1:
         return _deny("recipient_mixed_people" if people else "recipient_not_labelled")
+    (person,) = people
+    if set(config.people[person]) - set(recipient):
+        return _deny("recipient_incomplete")
 
     sender = data.get(config.sender_block)
     if sender is not None:
@@ -119,6 +146,8 @@ def check_request(
         denied = _check_sender(sender, config)
         if denied:
             return denied
+        if set(config.sender) - set(sender):
+            return _deny("sender_incomplete")
     return Decision(True, "request_allowed", found)
 
 
@@ -131,7 +160,8 @@ def check_target(path: str, query: str) -> Decision | None:
     for part in (path, query):
         text = part
         for _ in range(4):
-            if MARKER in text.lower():
+            lower = text.lower()
+            if MARKER in lower or ALIAS_MARKER in lower:
                 return _deny("label_in_url")
             decoded = unquote_plus(text)
             if decoded == text:
@@ -140,6 +170,19 @@ def check_target(path: str, query: str) -> Decision | None:
         else:
             return _deny("label_in_url")
     return None
+
+
+def _has_alias(lower: str) -> bool:
+    """The alias marker in lower-cased text, also percent-encoded."""
+    text = lower
+    for _ in range(4):
+        if ALIAS_MARKER in text:
+            return True
+        decoded = unquote_plus(text).lower()
+        if decoded == text:
+            return False
+        text = decoded
+    return True
 
 
 def _check_recipient(
@@ -151,7 +194,7 @@ def _check_recipient(
             return _deny("address_field_unexpected"), people
         label = _sole_label(value)
         if label is None:
-            if MARKER in value:
+            if MARKER in value.lower():
                 return _deny("label_mixed_with_text"), people
             denied = _plain_value(field, value, config)
             if denied:
@@ -172,7 +215,7 @@ def _check_sender(block: dict[str, object], config: RequestConfig) -> Decision |
             return _deny("address_field_unexpected")
         label = _sole_label(value)
         if label is None:
-            if MARKER in value:
+            if MARKER in value.lower():
                 return _deny("label_mixed_with_text")
             denied = _plain_value(field, value, config)
             if denied:

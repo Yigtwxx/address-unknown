@@ -99,16 +99,19 @@ def cmd_load(
     secrets = {KEY_ENV: api_key, **book.secrets()}
     groups = provider_groups(book, prefix or f"au-{service.id}")
 
-    def openshell(*args: str, env: dict[str, str] | None = None) -> bool:
-        # Output is captured and dropped: it must not reach a log or a terminal.
+    def call(*args: str, env: dict[str, str] | None = None) -> tuple[bool, str]:
+        # Output is captured, never printed: it must not reach a log or a terminal.
         done = run(
             ["openshell", *args],
-            env=env if env is not None else dict(os.environ),
+            env=env if env is not None else _without(os.environ, secrets),
             capture_output=True,
             text=True,
             check=False,
         )
-        return done.returncode == 0
+        return done.returncode == 0, done.stdout or ""
+
+    def openshell(*args: str, env: dict[str, str] | None = None) -> bool:
+        return call(*args, env=env)[0]
 
     file_arg = profile.as_posix()
     if not openshell("profile", "lint", "-f", file_arg):
@@ -142,9 +145,23 @@ def cmd_load(
         if not created:
             print(f"openshell provider create failed for {name}", file=sys.stderr)
             return 1
+        # Every credential is optional in the profile, so read the provider back.
+        ok, listing = call("provider", "get", name)
+        if not ok or stored_keys(listing) != set(labels):
+            print(f"provider {name} does not hold all its labels", file=sys.stderr)
+            return 1
     total = sum(len(labels) for labels in groups.values())
     print(f"{len(groups)} providers ({service.profile_id}) hold {total} labels")
     return 0
+
+
+def stored_keys(listing: str) -> set[str] | None:
+    """Credential key names from `openshell provider get` output."""
+    for line in listing.splitlines():
+        name, _, rest = line.strip().partition(":")
+        if name == "Credential keys":
+            return {key.strip() for key in rest.split(",") if key.strip()}
+    return None
 
 
 def cmd_providers(book: AddressBook, service_id: str, prefix: str | None) -> int:

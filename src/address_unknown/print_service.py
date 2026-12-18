@@ -59,6 +59,10 @@ _CARD_ID = re.compile(r"postcard_[A-Za-z0-9]{1,40}")
 _MERGE = re.compile(r"\{\{\s*(to|from)\.([A-Za-z0-9]+)\s*\}\}")
 _ZIP = re.compile(r"[0-9]{5}(?:-[0-9]{4})?")
 
+# Message markup must not fetch anything: a remote URL with a merged address
+# field would carry the address to another host when the card is opened.
+CARD_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+
 log = logging.getLogger("local-print")
 
 Reply = tuple[int, dict[str, object]]
@@ -136,7 +140,7 @@ class PrintShop:
             None if sender is None else _contact(sender, "from", "invalid_sender")
         )
         size = data.get("size")
-        if size not in SIZES:
+        if not isinstance(size, str) or size not in SIZES:
             raise _Refused(400, "invalid_size", f"size {size!r} is not offered.")
         sides = {name: data.get(name) for name in ("frontHTML", "backHTML")}
         if not all(isinstance(side, str) and side for side in sides.values()):
@@ -264,6 +268,7 @@ def _card(received: dict[str, object]) -> str:
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{CARD_CSP}">
 <title>{title}</title>
 <style>
   body {{ margin: 2rem; background: #ece7df; color: #1d1b18;
@@ -310,7 +315,12 @@ def make_server(host: str, port: int, shop: PrintShop) -> ThreadingHTTPServer:
                 if page is None:
                     self._send(404, b"not found", "text/plain")
                 else:
-                    self._send(200, page, "text/html; charset=utf-8")
+                    self._send(
+                        200,
+                        page,
+                        "text/html; charset=utf-8",
+                        {"Content-Security-Policy": CARD_CSP},
+                    )
             else:
                 self._answer(b"")
 
@@ -337,9 +347,17 @@ def make_server(host: str, port: int, shop: PrintShop) -> ThreadingHTTPServer:
             status, reply = shop.handle(self.command, route, headers, body)
             self._send(status, json.dumps(reply).encode(), "application/json")
 
-        def _send(self, status: int, body: bytes, content_type: str) -> None:
+        def _send(
+            self,
+            status: int,
+            body: bytes,
+            content_type: str,
+            extra: dict[str, str] | None = None,
+        ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
+            for name, value in (extra or {}).items():
+                self.send_header(name, value)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

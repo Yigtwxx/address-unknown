@@ -8,6 +8,7 @@ addresses, so the filter keeps an allowlist of fields instead.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
@@ -19,6 +20,9 @@ ERROR_FIELDS: frozenset[str] = frozenset({"type"})
 JSON_TYPES: frozenset[str] = frozenset({"application/json"})
 
 CONFIG_KEYS: frozenset[str] = frozenset({"reply_fields", "reply_objects"})
+# A kept string must look like an ID, a status word or a timestamp: no spaces,
+# so a service that writes an address into a kept field is blocked.
+TOKEN = re.compile(r"[A-Za-z0-9_.:+-]{1,64}")
 
 
 class ConfigError(ValueError):
@@ -82,6 +86,8 @@ def filter_reply(
     kept = {key: value for key, value in data.items() if key in config.fields}
     if any(isinstance(value, dict | list) for value in kept.values()):
         return _blocked("reply_unexpected_shape")
+    if not all(_plain(value) for value in kept.values()):
+        return _blocked("reply_value_unexpected")
     removed = sorted(key for key in data if key not in kept)
     return FilterResult(_dump(kept), "reply_filtered", removed)
 
@@ -94,11 +100,17 @@ def _filter_error(data: dict[str, object]) -> FilterResult:
     kept = {
         key: value
         for key, value in error.items()
-        if key in ERROR_FIELDS and isinstance(value, str)
+        if key in ERROR_FIELDS and _plain(value) and not isinstance(value, bool | int)
     }
     removed = sorted(f"error.{key}" for key in error if key not in kept)
     removed += sorted(key for key in data if key != "error")
     return FilterResult(_dump({"error": kept}), "reply_error_reduced", removed)
+
+
+def _plain(value: object) -> bool:
+    if isinstance(value, bool | int):
+        return True
+    return isinstance(value, str) and TOKEN.fullmatch(value) is not None
 
 
 def _blocked(reason_code: str) -> FilterResult:

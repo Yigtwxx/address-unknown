@@ -29,6 +29,9 @@ Names and postal addresses of the people on the list, and of the sender.
 | Sending Grandma's name to a made-up address | Plain text refused in both blocks |
 | Sending a label to another host or path | OpenShell refuses to fill it in |
 | Hiding a label in the URL of an allowed path | The request check refuses a label in the path or query, also percent-encoded |
+| Using OpenShell's second placeholder form (`x-OPENSHELL-RESOLVE-ENV-…`) in the message | Refused anywhere in the body and URL |
+| Merging an address field into a remote URL in the card (`<img src="https://…{{to.addressLine1}}">`) | Card text may not refer to remote resources; the local card page forbids them too |
+| Leaving out part of the address so the card goes astray | Both blocks need every label of their person |
 | Listing every stored order | Only the create and status paths are allowed |
 | Encoding the address to get it out | The agent never has it |
 | Stopping the middleware | Requests fail closed |

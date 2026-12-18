@@ -87,8 +87,9 @@ echo "cards printed: $before by the script, $((after - before)) by the checks"
 
 docker logs au-local-print > "$OUT/print_service.log" 2>&1
 docker rm -f au-local-print >/dev/null
+# The whole journal of the run, so unexpected lines are searched too.
 journalctl --user -u address-unknown-guard --since "$START" -o cat \
-  | grep -E 'refused|allowed|filtered' > "$OUT/middleware.log" || true
+  > "$OUT/middleware.log" || true
 
 echo "== check"
 uv run address-unknown check --cards "$CARDS" "$OUT"/*.txt "$OUT"/*.log \

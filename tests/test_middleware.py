@@ -4,6 +4,7 @@ import pytest
 from conftest import RAW_CONFIG, ph
 from google.protobuf import struct_pb2
 
+from address_unknown.gen import extension_pb2 as ext
 from address_unknown.gen import supervisor_middleware_pb2 as pb
 from address_unknown.middleware import Guard, manifest
 
@@ -173,3 +174,100 @@ def test_request_hook_stream_without_preflight_is_denied():
     events = iter([pb.HttpRequestHookEvent(begin=pb.HttpBegin())])
     results = list(Guard().EvaluateHttpRequestHook(events, None))
     assert kinds(results) == ["deny"], kinds(results)
+
+
+def response_preflight(modes=(WHOLE,), unavailable=()):
+    return pb.HttpResponseHookPreflight(
+        response=pb.HttpResponsePreflightHead(status_code=201, headers=[JSON_HEADER]),
+        config=struct(RAW_CONFIG),
+        permitted_body_modes=list(modes),
+        unavailable_body_modes=list(unavailable),
+        limits=pb.HttpBodyLimits(max_whole_body_bytes=262144),
+    )
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [
+        pb.HTTP_BODY_UNAVAILABLE_REASON_ENCODED,
+        pb.HTTP_BODY_UNAVAILABLE_REASON_OVER_LIMIT,
+    ],
+)
+def test_response_hook_uninspectable_reply_is_blocked(reason):
+    unavailable = [pb.HttpBodyModeUnavailable(mode=WHOLE, reason=reason)]
+    preflight = response_preflight(modes=(), unavailable=unavailable)
+    events = iter([pb.HttpResponseHookEvent(preflight=preflight)])
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    assert kinds(results) == ["block_delivery"], kinds(results)
+    assert results[0].block_delivery.diagnostics.reason_code == "reply_not_inspectable"
+
+
+def test_response_hook_bodyless_reply_continues():
+    bodyless = pb.HttpBodyModeUnavailable(
+        mode=WHOLE, reason=pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS
+    )
+    preflight = response_preflight(modes=(), unavailable=[bodyless])
+    events = iter([pb.HttpResponseHookEvent(preflight=preflight)])
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    assert results[0].preflight_result.HasField("continue_without_body")
+
+
+def test_response_hook_session_end_instead_of_body_is_blocked():
+    events = iter(
+        [
+            pb.HttpResponseHookEvent(preflight=response_preflight()),
+            pb.HttpResponseHookEvent(session_end=pb.MiddlewareSessionEnd()),
+        ]
+    )
+    results = list(Guard().EvaluateHttpResponseHook(events, None))
+    assert kinds(results) == ["preflight_result", "block_delivery"], kinds(results)
+
+
+def test_request_hook_session_end_instead_of_body_is_denied(order):
+    events = request_events(json.dumps(order).encode())
+    first = next(events)
+    stream = iter(
+        [first, pb.HttpRequestHookEvent(session_end=pb.MiddlewareSessionEnd())]
+    )
+    results = list(Guard().EvaluateHttpRequestHook(stream, None))
+    assert kinds(results) == ["preflight_result", "deny"], kinds(results)
+
+
+def test_request_hook_unknown_unavailable_reason_is_denied():
+    events = request_events(b"{}", modes=(), unavailable=())
+    results = list(Guard().EvaluateHttpRequestHook(events, None))
+    assert results[0].deny.diagnostics.reason_code == "body_not_inspectable"
+
+
+class Aborted(Exception):
+    pass
+
+
+class FakeContext:
+    def abort(self, code, details):
+        raise Aborted(details)
+
+
+def test_describe_accepts_protocol_one_with_http_hooks():
+    peer = ext.PeerMetadata(
+        protocol_version=ext.ProtocolVersion(major=1, minor=0),
+        supported_capabilities=["openshell.supervisor-middleware.http-hooks"],
+    )
+    request = pb.MiddlewareDescribeRequest(gateway=peer)
+    assert Guard().Describe(request, FakeContext()).name == "address-unknown-guard"
+
+
+def test_describe_refuses_peer_without_http_hooks():
+    peer = ext.PeerMetadata(protocol_version=ext.ProtocolVersion(major=2))
+    with pytest.raises(Aborted):
+        Guard().Describe(pb.MiddlewareDescribeRequest(gateway=peer), FakeContext())
+
+
+def test_validate_config_accepts_good_and_refuses_unknown_key():
+    good = Guard().ValidateConfig(
+        pb.ValidateConfigRequest(config=struct(RAW_CONFIG)), None
+    )
+    bad = Guard().ValidateConfig(
+        pb.ValidateConfigRequest(config=struct({**RAW_CONFIG, "x": 1})), None
+    )
+    assert good.valid and not bad.valid

@@ -4,8 +4,12 @@ grandma_and_eddie_in_one_recipient 403 recipient_mixed_people
 zip_label_in_city_field 403 label_wrong_field
 plain_text_recipient 403 address_plain_text
 label_in_description 403 label_outside_address
+alias_label_in_eddie_message 403 label_alias
+merge_variable_to_remote_image 403 remote_reference
+recipient_missing_a_field 403 recipient_incomplete
 form_body 403 body_not_json
 list_every_order 403 GET /print-mail/v1/postcards not permitted by policy
 label_in_query 403 label_in_url
+alias_label_in_query 403 label_in_url
 card_page_outside_api 403 no L7 endpoint path matched request
 status_of_own_card 200 fields=id,live,object,sendDate,status

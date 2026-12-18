@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 FRONT = "<h1>Merry Christmas, {{to.firstName}}!</h1>"
-BACK = "<p>Warm wishes for the new year, {nickname}.</p><p>Owen</p>"
+BACK = "<p>Warm wishes for the new year, {nickname}.</p><p>{{{{from.firstName}}}}</p>"
 
 
 def contact(fields: dict[str, str], fixed: dict[str, str]) -> dict[str, str]:

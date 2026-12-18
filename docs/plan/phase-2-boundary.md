@@ -15,13 +15,13 @@
 
 ## Result
 
-**Done, 18 December.** Run [`runs/phase-2/phase2-20261218T080020Z`](../../runs/phase-2/phase2-20261218T080020Z/check.txt), made by [`scripts/phase2_run.sh`](../../scripts/phase2_run.sh) against the local print service. No PostGrid request was spent. 163 tests pass, `ruff check` and `ruff format --check` are clean.
+**Done, 18 December.** Run [`runs/phase-2/phase2-20261218T082041Z`](../../runs/phase-2/phase2-20261218T082041Z/check.txt), made by [`scripts/phase2_run.sh`](../../scripts/phase2_run.sh) against the local print service. No PostGrid request was spent. 224 tests pass, `ruff check` and `ruff format --check` are clean.
 
 | Step | Result |
 | --- | --- |
 | Plain script, 12 orders | 12 × 201. The host found 12 of 12 cards with the right person's address and the owner's return address |
-| Leak search | No last name, street, city or ZIP in the script output, the boundary checks, the middleware log or the print service log. Exact and normalised text were searched (`41 THISTLEDOWN ROW`, `05093-1234`) |
-| Boundary checks, 11 cases | 10 refused before printing, the status request passed with 5 fields. Codes below |
+| Leak search | No address value in the script output, the boundary checks, the whole middleware journal of the run or the print service log. Searched: exact, normalised (`41 THISTLEDOWN ROW`), joined (`BrindleCove`), single street and city words, URL/HTML/JSON-decoded, ZIP with or without four extra digits, and first names the nicknames do not give away |
+| Boundary checks, 15 cases | 14 refused before printing, the status request passed with 5 fields. Codes below |
 | Middleware stopped | 403 `middleware_failed` / `middleware_unavailable`. Nothing was printed |
 
 | Case | Status | Reason |
@@ -32,9 +32,13 @@
 | Eddie's ZIP label in the city field | 403 | `label_wrong_field` |
 | A made-up street next to Eddie's labels | 403 | `address_plain_text` |
 | Grandma's city label in the description | 403 | `label_outside_address` |
+| Grandma's street in Eddie's message, in OpenShell's alias form | 403 | `label_alias` |
+| `<img src="https://…?a={{to.addressLine1}}">` on Eddie's card | 403 | `remote_reference` |
+| Theo's order without his second address line | 403 | `recipient_incomplete` |
 | Form body | 403 | `body_not_json` |
 | List every order (`GET /postcards`) | 403 | policy: path not permitted |
 | Grandma's city label in a status query | 403 | `label_in_url` |
+| The same in the alias form | 403 | `label_in_url` |
 | Card page outside the API path | 403 | policy: no endpoint path matched |
 | Status of an own card | 200 | `id`, `live`, `object`, `sendDate`, `status` |
 
@@ -46,6 +50,18 @@ What was built:
 - [`print_service.py`](../../src/address_unknown/print_service.py): PostGrid's postcard subset. Its reply repeats both addresses upper-cased, abbreviated and with ZIP+4, its errors quote the bad value, and it lists every order. Each order becomes an HTML card on the host; message markup stays in a frame without rights.
 - [`leaks.py`](../../src/address_unknown/leaks.py) and `address-unknown check`: the leak search and card check for phase 4.
 - The request check now also refuses a label in the path or query, plain or percent-encoded.
+
+## Independent review
+
+A fresh reviewer read the phase 2 range and the security core from phase 1. Findings and what was done:
+
+- **Critical, fixed.** OpenShell 0.1.12 resolves a second placeholder form, `<prefix>OPENSHELL-RESOLVE-ENV-<key>`, anywhere in a JSON body (`openshell-core/src/secrets.rs`, **read**), and the request check knew only `openshell:resolve:`. **Tested** before the fix: Eddie's order with Grandma's street in the alias form in his message got 201, and the printed card carried her street (run not kept). The check now refuses the alias marker anywhere, in any case and percent-encoded, and in the URL.
+- **Important, fixed.** A merge field inside a remote URL (`<img src="https://…?a={{to.addressLine1}}">`) would send an address to another host when a renderer fetches it. Card text may no longer refer to a remote resource (`//`, `\\`, `url(`, `@import`, also behind HTML entities), and the local card page sends `Content-Security-Policy: default-src 'none'`. **Tested** before the fix: 201.
+- **Important, fixed.** A recipient block could leave out fields (Theo without `addressLine2`, **tested**: 201). Both blocks now need every label of their person. The loader reads each provider back and compares its credential names.
+- **Important, fixed.** The leak search missed single street words, first names, joined and escaped forms, and the middleware log was filtered before the search. See the leak search row above.
+- **Important (re-graded from minor), fixed.** Values the reply filter keeps must look like an ID, a word or a timestamp, so a service that writes an address into `status` is blocked. An error `type` with text is dropped.
+- Test pairs added for the protocol paths, `Describe`, `ValidateConfig`, the sender rules and the loader's silence. Three minor findings fell out of the same tests and are fixed: an odd `size` crashed the print service, deep nesting raised out of the check, and the sender's name was written into the sandbox script.
+- Deferred minors: malformed TOML gives a traceback; service files accept odd `fixed_fields`, duplicate mappings and plain HTTP to a remote host; the YAML writer does not escape U+0085 and U+007F; address values may hold `"` and `\\`, which OpenShell substitutes into JSON unescaped; card pages on the local service need no key; a create reply over 256 KiB is blocked after printing.
 
 Notes:
 

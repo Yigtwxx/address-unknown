@@ -41,7 +41,7 @@ Notes from trial 2:
 Notes from trial 3:
 
 - The request hook runs before credentials, so it sees `openshell:resolve:env:v<n>_<LABEL>` and never a value. The policy entry maps label names to people and fields; values stay in the provider.
-- OpenShell finds placeholders in the raw JSON text (**read**, `l7/rest.rs`, v0.1.12). The check counts markers in the raw text and in the parsed body and refuses a mismatch, so escaped or duplicated keys cannot hide a label. Bodies other than JSON are refused, because OpenShell also decodes percent-encoded placeholders in form bodies.
+- OpenShell finds placeholders in the raw JSON text (**read**, `l7/rest.rs`, v0.1.12). It also resolves a second form, `<prefix>OPENSHELL-RESOLVE-ENV-<key>`, which this check missed until the phase 2 review. The check counts markers in the raw text and in the parsed body and refuses a mismatch, so escaped or duplicated keys cannot hide a label. Bodies other than JSON are refused, because OpenShell also decodes percent-encoded placeholders in form bodies.
 - Labels without placement also resolve in an `Authorization` header, which the middleware cannot see. That sends a value to the print service only, never back to the sandbox. Phase 2 should still decide whether to refuse it.
 
 Notes from trial 4:

@@ -128,3 +128,36 @@ def test_reply_config_bad_list_raises_config_error(raw):
 def test_reply_config_empty_mapping_uses_defaults():
     config = ReplyConfig.from_mapping({})
     assert config == ReplyConfig(), f"got {config}"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"status": "ready: mailed to 41 THISTLEDOWN ROW"},
+        {"id": "postcard_1 41 Thistledown"},
+        {"sendDate": "x" * 65},
+        {"status": None},
+    ],
+)
+def test_filter_reply_kept_value_with_unexpected_shape_is_blocked(change):
+    reply = {"id": "postcard_1", "object": "postcard", "status": "ready", **change}
+    result = filter_reply(json.dumps(reply).encode(), "application/json", ReplyConfig())
+    assert result.blocked and result.reason_code == "reply_value_unexpected"
+
+
+def test_filter_reply_iso_date_and_boolean_pass():
+    reply = {
+        "id": "postcard_9f2",
+        "object": "postcard",
+        "live": False,
+        "status": "ready",
+        "sendDate": "2026-12-18T07:59:18.000Z",
+    }
+    result = filter_reply(json.dumps(reply).encode(), "application/json", ReplyConfig())
+    assert json.loads(result.body) == reply
+
+
+def test_filter_reply_error_type_with_text_is_dropped():
+    reply = {"error": {"type": "Invalid address '41 Thistledown Row'"}}
+    result = filter_reply(json.dumps(reply).encode(), "application/json", ReplyConfig())
+    assert json.loads(result.body) == {"error": {}}
