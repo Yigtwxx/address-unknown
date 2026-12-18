@@ -16,12 +16,13 @@
 
 ## Results
 
-PostGrid test requests used: see `runs/postgrid-usage.csv` (2 of 100 after trial 2; the row with 403 was stopped by the middleware and never reached PostGrid).
+PostGrid test requests used: see `runs/postgrid-usage.csv` (3 of 100 after trial 3; the row with 403 was stopped by the middleware and never reached PostGrid, and refused orders are not logged there because they never leave the sandbox).
 
 | # | Date | Result | Evidence |
 | --- | --- | --- | --- |
 | 1 | 18 Dec | **Pass.** 11 of 11 address fields reached PostGrid as real values; the sandbox held only placeholders | [`trials/t1_body_label.sh`](../../trials/t1_body_label.sh), profile [`postgrid-test.yaml`](../../openshell/profiles/postgrid-test.yaml). HTTP 201, `live: false` |
 | 2 | 18 Dec | **Pass.** Over TLS the sandbox received only `id`, `live`, `object`, `sendDate` and `status`; 12 fields were removed and none of the 11 address values or their words remained | [`trials/t2_reply_filter.sh`](../../trials/t2_reply_filter.sh), [`reply_filter.py`](../../src/address_unknown/reply_filter.py), [`middleware.py`](../../src/address_unknown/middleware.py). HTTP 201; middleware log `reason=reply_filtered removed_fields=12` |
+| 3 | 18 Dec | **Pass.** A city label in the card text, a ZIP label in the city field and the recipient's street as the sender each got 403 with `label_outside_address`, `label_wrong_field` and `sender_not_owner`. The correct order (11 labels) passed and got 201 | [`trials/t3_request_check.sh`](../../trials/t3_request_check.sh), [`request_check.py`](../../src/address_unknown/request_check.py). OpenShell log `reason:middleware_denied:address-guard:<code>` |
 
 Notes from trial 1:
 
@@ -34,5 +35,11 @@ Notes from trial 2:
 - The first run failed closed: the supervisors could not reach the middleware, so OpenShell answered 403 `middleware_failure` and the order never left the sandbox.
 - Cause: on WSL 2 the gRPC server's dual-stack socket is relayed to Windows as `[::1]` only, and Docker Desktop reaches the host over IPv4. The middleware now runs in a container with a published loopback port ([`openshell/guard/Dockerfile`](../../openshell/guard/Dockerfile)), reachable from the gateway in WSL and from the supervisors.
 - The reply filter is an allowlist, so the rewritten address in PostGrid's reply never needs to be recognised. Error replies keep only `error.type`; anything that is not JSON, or not a known object, is blocked.
+
+Notes from trial 3:
+
+- The request hook runs before credentials, so it sees `openshell:resolve:env:v<n>_<LABEL>` and never a value. The policy entry maps label names to people and fields; values stay in the provider.
+- OpenShell finds placeholders in the raw JSON text (**read**, `l7/rest.rs`, v0.1.12). The check counts markers in the raw text and in the parsed body and refuses a mismatch, so escaped or duplicated keys cannot hide a label. Bodies other than JSON are refused, because OpenShell also decodes percent-encoded placeholders in form bodies.
+- Labels without placement also resolve in an `Authorization` header, which the middleware cannot see. That sends a value to the print service only, never back to the sandbox. Phase 2 should still decide whether to refuse it.
 
 **Backup project:** the same middleware saves the old version of a record before the agent changes it, and refuses changes that cannot be undone. It needs plain HTTP only.

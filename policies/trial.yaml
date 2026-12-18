@@ -19,6 +19,23 @@ network_middlewares:
     middleware: address-unknown-guard
     order: 10
     on_error: fail_closed
-    config: {}
+    # Label names only. Their values live in the OpenShell provider.
+    config:
+      fixed_fields:
+        countryCode: [US]
+      people:
+        mira:
+          firstName: AU_TO_FIRST
+          lastName: AU_TO_LAST
+          addressLine1: AU_TO_LINE1
+          city: AU_TO_CITY
+          provinceOrState: AU_TO_STATE
+          postalOrZip: AU_TO_ZIP
+      sender:
+        firstName: AU_FROM_FIRST
+        addressLine1: AU_FROM_LINE1
+        city: AU_FROM_CITY
+        provinceOrState: AU_FROM_STATE
+        postalOrZip: AU_FROM_ZIP
     endpoints:
       include: [api.postgrid.com]

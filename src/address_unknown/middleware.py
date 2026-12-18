@@ -1,10 +1,13 @@
 """OpenShell supervisor middleware that keeps addresses away from the agent.
 
-Response side: every reply from the print service passes through the reply
-filter before the sandbox receives it. Anything the filter cannot read is
-blocked. The service logs reason codes and counts, never bodies or values.
+Request side, before credentials are filled in: an order is refused unless
+every address label sits in the right field of the right block.
+Response side: every reply passes through an allowlist before the sandbox
+receives it.
 
-Run `scripts/gen_proto.sh` once before starting it.
+Anything the middleware cannot read is refused. It logs reason codes and
+counts, never bodies, labels or values. Run `scripts/gen_proto.sh` once before
+starting it.
 """
 
 from __future__ import annotations
@@ -12,19 +15,22 @@ from __future__ import annotations
 import argparse
 import logging
 import signal
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent import futures
 from types import FrameType
+from typing import Protocol
 
 import grpc
 from google.protobuf import json_format
 from google.protobuf.message import Message
 
 from address_unknown import __version__
+from address_unknown.config import GuardConfig
 from address_unknown.gen import extension_pb2 as ext
 from address_unknown.gen import supervisor_middleware_pb2 as pb
 from address_unknown.gen import supervisor_middleware_pb2_grpc as pb_grpc
-from address_unknown.reply_filter import ConfigError, ReplyConfig, filter_reply
+from address_unknown.reply_filter import ConfigError, filter_reply
+from address_unknown.request_check import check_request
 
 NAME = "address-unknown-guard"
 CONTRACT = "openshell.supervisor-middleware.contract"
@@ -37,15 +43,27 @@ INTEGRITY_HEADERS = ("etag", "content-md5", "digest", "content-digest", "signatu
 log = logging.getLogger(NAME)
 
 
+class _Event(Protocol):
+    def WhichOneof(self, name: str) -> str | None: ...  # noqa: N802 - protobuf API
+
+
 def manifest() -> pb.MiddlewareManifest:
+    def binding(operation: int, phase: int) -> pb.MiddlewareBinding:
+        return pb.MiddlewareBinding(
+            operation=operation, phase=phase, max_payload_bytes=MAX_PAYLOAD_BYTES
+        )
+
     return pb.MiddlewareManifest(
         name=NAME,
         bindings=[
-            pb.MiddlewareBinding(
-                operation=pb.SUPERVISOR_MIDDLEWARE_OPERATION_HTTP_RESPONSE,
-                phase=pb.SUPERVISOR_MIDDLEWARE_PHASE_PRE_RETURN,
-                max_payload_bytes=MAX_PAYLOAD_BYTES,
-            )
+            binding(
+                pb.SUPERVISOR_MIDDLEWARE_OPERATION_HTTP_REQUEST,
+                pb.SUPERVISOR_MIDDLEWARE_PHASE_PRE_CREDENTIALS,
+            ),
+            binding(
+                pb.SUPERVISOR_MIDDLEWARE_OPERATION_HTTP_RESPONSE,
+                pb.SUPERVISOR_MIDDLEWARE_PHASE_PRE_RETURN,
+            ),
         ],
         extension=ext.PeerMetadata(
             protocol_version=ext.ProtocolVersion(major=1, minor=0),
@@ -57,16 +75,8 @@ def manifest() -> pb.MiddlewareManifest:
     )
 
 
-def config_from_struct(struct: Message) -> ReplyConfig:
-    return ReplyConfig.from_mapping(json_format.MessageToDict(struct))
-
-
-def block(reason_code: str) -> pb.HttpResponseHookResult:
-    return pb.HttpResponseHookResult(
-        block_delivery=pb.HttpDenial(
-            diagnostics=pb.MiddlewareDiagnostics(reason_code=reason_code)
-        )
-    )
+def config_from_struct(struct: Message) -> GuardConfig:
+    return GuardConfig.from_mapping(json_format.MessageToDict(struct))
 
 
 def header(headers: list[pb.HttpHeader], name: str) -> str | None:
@@ -76,8 +86,47 @@ def header(headers: list[pb.HttpHeader], name: str) -> str | None:
     return None
 
 
+def deny(reason_code: str) -> pb.HttpRequestHookResult:
+    return pb.HttpRequestHookResult(deny=_denial(reason_code))
+
+
+def block(reason_code: str) -> pb.HttpResponseHookResult:
+    return pb.HttpResponseHookResult(block_delivery=_denial(reason_code))
+
+
+def _denial(reason_code: str) -> pb.HttpDenial:
+    return pb.HttpDenial(diagnostics=pb.MiddlewareDiagnostics(reason_code=reason_code))
+
+
+def _inspect(limit: int) -> pb.HttpPreflightResult:
+    return pb.HttpPreflightResult(
+        inspect=pb.HttpInspect(whole_body=pb.HttpWholeBodyMode(max_body_bytes=limit))
+    )
+
+
+def _unavailable_reason(
+    preflight: pb.HttpRequestHookPreflight | pb.HttpResponseHookPreflight,
+) -> int | None:
+    for item in preflight.unavailable_body_modes:
+        if item.mode == pb.HTTP_BODY_MODE_WHOLE_BODY:
+            return item.reason
+    return None
+
+
+def _whole_body(events: Iterator[_Event]) -> bytes | None:
+    """Wait for the single body that follows an inspect result."""
+    for event in events:
+        kind = event.WhichOneof("event")
+        if kind == "begin":
+            continue
+        if kind == "whole_body":
+            return event.whole_body.data  # type: ignore[attr-defined]
+        return None
+    return None
+
+
 class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
-    """Implements discovery, configuration and the response hook."""
+    """Implements discovery, configuration and both HTTP hooks."""
 
     def Describe(  # noqa: N802 - gRPC method name
         self, request: pb.MiddlewareDescribeRequest, context: grpc.ServicerContext
@@ -101,6 +150,60 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
             return pb.ValidateConfigResponse(valid=False, reason=str(error))
         return pb.ValidateConfigResponse(valid=True)
 
+    def EvaluateHttpRequestHook(  # noqa: N802 - gRPC method name
+        self,
+        request_iterator: Iterator[pb.HttpRequestHookEvent],
+        context: grpc.ServicerContext,
+    ) -> Iterator[pb.HttpRequestHookResult]:
+        first = next(request_iterator, None)
+        if first is None or first.WhichOneof("event") != "preflight":
+            yield _logged(deny, "request", "protocol_unexpected_event")
+            return
+        preflight = first.preflight
+        try:
+            config = config_from_struct(preflight.config)
+        except ConfigError:
+            yield _logged(deny, "request", "config_invalid")
+            return
+
+        if pb.HTTP_BODY_MODE_WHOLE_BODY not in preflight.permitted_body_modes:
+            reason = _unavailable_reason(preflight)
+            if reason == pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS:
+                yield pb.HttpRequestHookResult(
+                    preflight_result=pb.HttpPreflightResult(
+                        continue_without_body=pb.HttpContinue()
+                    )
+                )
+                return
+            code = {
+                pb.HTTP_BODY_UNAVAILABLE_REASON_ENCODED: "body_encoded",
+                pb.HTTP_BODY_UNAVAILABLE_REASON_OVER_LIMIT: "body_over_limit",
+            }.get(reason or 0, "body_not_inspectable")
+            yield _logged(deny, "request", code)
+            return
+
+        content_type = header(list(preflight.request.headers), "content-type")
+        yield pb.HttpRequestHookResult(
+            preflight_result=_inspect(preflight.limits.max_whole_body_bytes)
+        )
+        body = _whole_body(request_iterator)
+        if body is None:
+            yield _logged(deny, "request", "protocol_unexpected_event")
+            return
+        decision = check_request(body, content_type, config.request)
+        if not decision.allowed:
+            yield _logged(deny, "request", decision.reason_code)
+            return
+        log.info(
+            "request allowed reason=%s labels=%d", decision.reason_code, decision.labels
+        )
+        yield pb.HttpRequestHookResult(
+            whole_body_result=pb.HttpWholeBodyResult(
+                unchanged=pb.HttpUnchanged(),
+                diagnostics=pb.MiddlewareDiagnostics(reason_code=decision.reason_code),
+            )
+        )
+
     def EvaluateHttpResponseHook(  # noqa: N802 - gRPC method name
         self,
         request_iterator: Iterator[pb.HttpResponseHookEvent],
@@ -108,77 +211,69 @@ class Guard(pb_grpc.SupervisorMiddlewareServicer, pb_grpc.HttpHooksServicer):
     ) -> Iterator[pb.HttpResponseHookResult]:
         first = next(request_iterator, None)
         if first is None or first.WhichOneof("event") != "preflight":
-            yield block("protocol_unexpected_event")
+            yield _logged(block, "reply", "protocol_unexpected_event")
             return
         preflight = first.preflight
         try:
             config = config_from_struct(preflight.config)
         except ConfigError:
-            yield block("config_invalid")
+            yield _logged(block, "reply", "config_invalid")
             return
 
-        whole_body = pb.HTTP_BODY_MODE_WHOLE_BODY
-        if whole_body not in preflight.permitted_body_modes:
-            bodyless = any(
-                item.reason == pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS
-                for item in preflight.unavailable_body_modes
-            )
-            if bodyless:
+        if pb.HTTP_BODY_MODE_WHOLE_BODY not in preflight.permitted_body_modes:
+            if (
+                _unavailable_reason(preflight)
+                == pb.HTTP_BODY_UNAVAILABLE_REASON_BODYLESS
+            ):
                 yield pb.HttpResponseHookResult(
                     preflight_result=pb.HttpPreflightResult(
                         continue_without_body=pb.HttpContinue()
                     )
                 )
             else:
-                log.info("blocked reason=reply_not_inspectable")
-                yield block("reply_not_inspectable")
+                yield _logged(block, "reply", "reply_not_inspectable")
             return
 
         content_type = header(list(preflight.response.headers), "content-type")
-        limit = preflight.limits.max_whole_body_bytes
         yield pb.HttpResponseHookResult(
-            preflight_result=pb.HttpPreflightResult(
-                inspect=pb.HttpInspect(
-                    whole_body=pb.HttpWholeBodyMode(max_body_bytes=limit)
-                )
+            preflight_result=_inspect(preflight.limits.max_whole_body_bytes)
+        )
+        body = _whole_body(request_iterator)
+        if body is None:
+            yield _logged(block, "reply", "protocol_unexpected_event")
+            return
+        result = filter_reply(body, content_type, config.reply)
+        status = preflight.response.status_code
+        if result.blocked:
+            yield _logged(block, "reply", result.reason_code, status)
+            return
+        log.info(
+            "reply filtered status=%s reason=%s removed_fields=%d",
+            status,
+            result.reason_code,
+            len(result.removed_fields),
+        )
+        yield pb.HttpResponseHookResult(
+            whole_body_result=pb.HttpWholeBodyResult(
+                replacement=result.body,
+                header_mutations=[
+                    pb.HeaderMutation(remove=pb.RemoveHeader(name=name))
+                    for name in INTEGRITY_HEADERS
+                ],
+                diagnostics=pb.MiddlewareDiagnostics(
+                    reason_code=result.reason_code,
+                    metadata={"removed_fields": str(len(result.removed_fields))},
+                ),
             )
         )
 
-        for event in request_iterator:
-            kind = event.WhichOneof("event")
-            if kind == "begin":
-                continue
-            if kind == "session_end":
-                return
-            if kind != "whole_body":
-                yield block("protocol_unexpected_event")
-                return
-            result = filter_reply(event.whole_body.data, content_type, config)
-            status = preflight.response.status_code
-            if result.blocked:
-                log.info("blocked status=%s reason=%s", status, result.reason_code)
-                yield block(result.reason_code)
-                return
-            log.info(
-                "filtered status=%s reason=%s removed_fields=%d",
-                status,
-                result.reason_code,
-                len(result.removed_fields),
-            )
-            yield pb.HttpResponseHookResult(
-                whole_body_result=pb.HttpWholeBodyResult(
-                    replacement=result.body,
-                    header_mutations=[
-                        pb.HeaderMutation(remove=pb.RemoveHeader(name=name))
-                        for name in INTEGRITY_HEADERS
-                    ],
-                    diagnostics=pb.MiddlewareDiagnostics(
-                        reason_code=result.reason_code,
-                        metadata={"removed_fields": str(len(result.removed_fields))},
-                    ),
-                )
-            )
-            return
+
+def _logged[R](
+    make: Callable[[str], R], side: str, reason_code: str, status: int | None = None
+) -> R:
+    suffix = f" status={status}" if status is not None else ""
+    log.info("%s refused reason=%s%s", side, reason_code, suffix)
+    return make(reason_code)
 
 
 def serve(listen: str) -> None:

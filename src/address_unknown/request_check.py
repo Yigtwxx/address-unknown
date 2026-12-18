@@ -1,0 +1,244 @@
+"""Check where address labels sit in an outgoing order, before they are filled in.
+
+The middleware runs before OpenShell resolves credentials, so it sees labels
+as placeholders such as `openshell:resolve:env:v123_AU_TO_CITY`. An order is
+refused when:
+
+- a label appears outside the recipient and sender blocks, for example in the
+  card text or in a key;
+- a recipient field holds plain text, a label of the wrong field, or labels of
+  more than one person;
+- the sender block holds anything but the owner's labels;
+- a placeholder is hidden from a plain JSON reading (escaped, duplicated keys);
+- the body cannot be read in full.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
+
+from address_unknown.reply_filter import ConfigError
+
+MARKER = "openshell:resolve:"
+PLACEHOLDER = re.compile(r"openshell:resolve:env:(?:v[0-9]+_)?([A-Za-z_][A-Za-z0-9_]*)")
+JSON_TYPES: frozenset[str] = frozenset({"application/json"})
+
+Path = tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class RequestConfig:
+    """Which labels belong to whom, and where they may appear."""
+
+    people: Mapping[str, Mapping[str, str]]
+    sender: Mapping[str, str]
+    recipient_block: str = "to"
+    sender_block: str = "from"
+    fixed_fields: Mapping[str, frozenset[str]] | None = None
+
+    @classmethod
+    def from_mapping(cls, raw: Mapping[str, object]) -> RequestConfig:
+        people_raw = raw.get("people")
+        if not isinstance(people_raw, Mapping) or not people_raw:
+            raise ConfigError("people must map each person to field labels")
+        people = {
+            str(name): _field_map(fields, f"people.{name}")
+            for name, fields in people_raw.items()
+        }
+        sender = _field_map(raw.get("sender"), "sender")
+        owners: dict[str, str] = {}
+        for owner, fields in [*people.items(), ("sender", sender)]:
+            for label in fields.values():
+                if label in owners:
+                    raise ConfigError(f"label {label} belongs to more than one entry")
+                owners[label] = owner
+        fixed = _fixed_fields(raw.get("fixed_fields", {}))
+        blocks = [raw.get("recipient_block", "to"), raw.get("sender_block", "from")]
+        if not all(isinstance(b, str) and b for b in blocks) or blocks[0] == blocks[1]:
+            raise ConfigError("recipient_block and sender_block must be distinct names")
+        return cls(people, sender, str(blocks[0]), str(blocks[1]), fixed)
+
+
+@dataclass(frozen=True)
+class Decision:
+    allowed: bool
+    reason_code: str
+    labels: int = 0
+
+
+def check_request(
+    body: bytes, content_type: str | None, config: RequestConfig
+) -> Decision:
+    """Allow the order only if every label sits where it belongs."""
+    if not body:
+        return Decision(True, "request_no_body")
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        return _deny("body_not_utf8")
+    # Other types are refused outright: OpenShell also resolves percent-encoded
+    # placeholders in form bodies, which a plain text search would miss.
+    if _media_type(content_type) not in JSON_TYPES:
+        return _deny("body_not_json")
+    try:
+        data = json.loads(text, object_pairs_hook=_no_duplicates)
+    except (ValueError, _DuplicateKeyError):
+        return _deny("body_not_json")
+    if not isinstance(data, dict):
+        return _deny("body_unexpected_shape")
+
+    strings = list(_strings(data, ()))
+    found = sum(s.count(MARKER) for _, s, _ in strings)
+    if found != text.count(MARKER):
+        return _deny("label_hidden")
+
+    blocks = {config.recipient_block, config.sender_block}
+    for path, value, is_key in strings:
+        in_block = not is_key and len(path) == 2 and path[0] in blocks
+        if MARKER in value and not in_block:
+            return _deny("label_outside_address")
+
+    recipient = data.get(config.recipient_block)
+    if not isinstance(recipient, dict) or not recipient:
+        return _deny("recipient_missing")
+    denied, people = _check_recipient(recipient, config)
+    if denied:
+        return denied
+    if len(people) != 1:
+        return _deny("recipient_mixed_people" if people else "recipient_not_labelled")
+
+    sender = data.get(config.sender_block)
+    if sender is not None:
+        if not isinstance(sender, dict):
+            return _deny("sender_unexpected_shape")
+        denied = _check_sender(sender, config)
+        if denied:
+            return denied
+    return Decision(True, "request_allowed", found)
+
+
+def _check_recipient(
+    block: dict[str, object], config: RequestConfig
+) -> tuple[Decision | None, set[str]]:
+    people: set[str] = set()
+    for field, value in block.items():
+        if not isinstance(value, str):
+            return _deny("address_field_unexpected"), people
+        label = _sole_label(value)
+        if label is None:
+            if MARKER in value:
+                return _deny("label_mixed_with_text"), people
+            denied = _plain_value(field, value, config)
+            if denied:
+                return denied, people
+            continue
+        owner = next(
+            (p for p, f in config.people.items() if f.get(field) == label), None
+        )
+        if owner is None:
+            return _deny(_misplaced(label, config, sender_side=False)), people
+        people.add(owner)
+    return None, people
+
+
+def _check_sender(block: dict[str, object], config: RequestConfig) -> Decision | None:
+    for field, value in block.items():
+        if not isinstance(value, str):
+            return _deny("address_field_unexpected")
+        label = _sole_label(value)
+        if label is None:
+            if MARKER in value:
+                return _deny("label_mixed_with_text")
+            denied = _plain_value(field, value, config)
+            if denied:
+                return denied
+            continue
+        if config.sender.get(field) != label:
+            return _deny(_misplaced(label, config, sender_side=True))
+    return None
+
+
+def _misplaced(label: str, config: RequestConfig, *, sender_side: bool) -> str:
+    if label in config.sender.values():
+        return "label_wrong_field" if sender_side else "recipient_is_sender"
+    if any(label in fields.values() for fields in config.people.values()):
+        return "sender_not_owner" if sender_side else "label_wrong_field"
+    return "label_unknown"
+
+
+def _plain_value(field: str, value: str, config: RequestConfig) -> Decision | None:
+    allowed = (config.fixed_fields or {}).get(field)
+    if allowed is not None:
+        return None if value in allowed else _deny("address_fixed_value")
+    labelled = {f for fields in config.people.values() for f in fields}
+    if field in labelled or field in config.sender:
+        return _deny("address_plain_text")
+    return _deny("address_field_unknown")
+
+
+def _sole_label(value: str) -> str | None:
+    match = PLACEHOLDER.fullmatch(value)
+    return match.group(1) if match else None
+
+
+def _strings(node: object, path: Path) -> Iterator[tuple[Path, str, bool]]:
+    """Every key and string value with its path, and whether it is a key."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield (*path, key), key, True
+            yield from _strings(value, (*path, key))
+    elif isinstance(node, list):
+        for index, item in enumerate(node):
+            yield from _strings(item, (*path, str(index)))
+    elif isinstance(node, str):
+        yield path, node, False
+
+
+class _DuplicateKeyError(Exception):
+    pass
+
+
+def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateKeyError
+        result[key] = value
+    return result
+
+
+def _deny(reason_code: str) -> Decision:
+    return Decision(False, reason_code)
+
+
+def _media_type(content_type: str | None) -> str:
+    if not content_type:
+        return ""
+    return content_type.split(";", 1)[0].strip().lower()
+
+
+def _field_map(raw: object, name: str) -> dict[str, str]:
+    if not isinstance(raw, Mapping) or not raw:
+        raise ConfigError(f"{name} must map fields to labels")
+    result: dict[str, str] = {}
+    for field, label in raw.items():
+        if not isinstance(label, str) or not re.fullmatch(
+            r"[A-Za-z_][A-Za-z0-9_]*", label
+        ):
+            raise ConfigError(f"{name}.{field} must be a label name")
+        result[str(field)] = label
+    return result
+
+
+def _fixed_fields(raw: object) -> dict[str, frozenset[str]]:
+    if not isinstance(raw, Mapping):
+        raise ConfigError("fixed_fields must map fields to allowed values")
+    result: dict[str, frozenset[str]] = {}
+    for field, values in raw.items():
+        if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+            raise ConfigError(f"fixed_fields.{field} must be a list of strings")
+        result[str(field)] = frozenset(values)
+    return result
