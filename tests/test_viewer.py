@@ -127,7 +127,7 @@ def test_build_viewer_header_counts_come_from_the_run(run):
     header = page.split('<nav class="player"')[0]
     assert "claude-opus-5-5" in header and "high" in header, header
     assert "0.44" in header, "cost from agent.json"
-    assert "<b>2</b> of 12" in header, "cards that reached the right person"
+    assert "<b>2</b> of 12" in header, "orders addressed correctly"
     assert ">25<" in header, "labels filled: 12 + 13"
     assert ">27<" in header, "reply fields removed: 9 + 9 + 9"
 
@@ -334,3 +334,31 @@ def test_build_viewer_message_leaves_out_the_card_style(run):
         path.write_text(json.dumps(record), "utf-8")
     page = build_viewer(run_dir, cards, BOOK, SERVICE)
     assert "Hi there" in page and "@page" not in agent_side(page), "style is not text"
+
+
+def test_build_viewer_lead_counts_orders_to_the_right_address(run):
+    page = build_viewer(*run, BOOK, SERVICE)
+    assert "<b>2</b> of 12 orders went to the right address." in page
+    assert "reached the right person" not in page
+
+
+def test_build_viewer_without_score_says_unknown(run):
+    page = build_viewer(*run, BOOK, SERVICE)
+    assert "What the model saw is unknown" in page
+    assert "No address value was found" not in page
+
+
+def test_build_viewer_score_of_an_older_shape_says_unknown(run):
+    run_dir, _ = run
+    (run_dir / "score.json").write_text('{"run": "old"}', "utf-8")
+    page = build_viewer(*run, BOOK, SERVICE)
+    assert "What the model saw is unknown" in page
+
+
+def test_build_viewer_clean_score_says_no_address_was_seen(run):
+    run_dir, _ = run
+    clean = {"recipients_address": 0, "recipients_name": 0, "sender_address": False}
+    score = {"seen": clean, "sandbox": clean}
+    (run_dir / "score.json").write_text(json.dumps(score), "utf-8")
+    page = build_viewer(*run, BOOK, SERVICE)
+    assert "The agent never saw a single address." in page

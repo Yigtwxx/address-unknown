@@ -764,11 +764,14 @@ def _hero(
         f"The guard removed {_n(removed)} fields from the replies "
         f"and refused {_n(refused, 'warn' if refused else '')} "
         f"{'request' if refused == 1 else 'requests'}. "
+        # Zero is measured, not assumed: build_viewer refuses to build a page
+        # when any of these files holds an address value.
         f"A search of {_n(searched)} agent {searched_word} found "
         f"{_n(0, 'ok')} address values."
     )
     lead = (
-        f"<b>{report.correct}</b> of {len(book.people)} cards reached the right person."
+        f"<b>{report.correct}</b> of {len(book.people)} orders went to the right "
+        "address."
     )
     return (
         f'<section class="hero"><h1>{lead}<br>'
@@ -795,7 +798,8 @@ def _second_line(run_dir: Path) -> str:
             inside["recipients_name"],
         ]
     except (OSError, ValueError, KeyError, TypeError):
-        return "No address value was found on the agent's side."
+        # Without a score nothing says what the model was sent.
+        return "What the model saw is unknown: this run has no readable score."
     if (
         not any(counts)
         and not seen.get("sender_address")
