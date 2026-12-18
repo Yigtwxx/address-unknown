@@ -1,0 +1,37 @@
+# PostGrid print and mail API, test mode. Field names follow its postcard
+# endpoint. The right-hand side of each field is an address book field.
+id = "postgrid"
+display_name = "PostGrid (test mode)"
+scheme = "https"
+host = "api.postgrid.com"
+port = 443
+create_path = "/print-mail/v1/postcards"
+status_path = "/print-mail/v1/postcards/*"
+key_header = "x-api-key"
+recipient_block = "to"
+sender_block = "from"
+
+[recipient_fields]
+firstName = "first"
+lastName = "last"
+addressLine1 = "line1"
+addressLine2 = "line2"
+city = "city"
+provinceOrState = "state"
+postalOrZip = "zip"
+
+[sender_fields]
+firstName = "first"
+lastName = "last"
+addressLine1 = "line1"
+addressLine2 = "line2"
+city = "city"
+provinceOrState = "state"
+postalOrZip = "zip"
+
+[fixed_fields]
+countryCode = ["US"]
+
+[reply]
+fields = ["id", "object", "status", "live", "sendDate"]
+objects = ["postcard"]

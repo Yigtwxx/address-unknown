@@ -1,0 +1,133 @@
+# The owner's address book. Every person and address here is invented for the
+# demo. The agent never reads this file: `address-unknown load` puts the values
+# into an OpenShell provider, and the agent gets label names only.
+
+[sender]
+first = "Owen"
+last = "Hartwell"
+line1 = "5 Quarry Road"
+city = "Fictionville"
+state = "VT"
+zip = "05001"
+
+[[people]]
+id = "grandma"
+nickname = "Grandma"
+first = "Odette"
+last = "Hartwell"
+line1 = "41 Thistledown Row"
+city = "Marrowbrook"
+state = "VT"
+zip = "05093"
+
+[[people]]
+id = "eddie"
+nickname = "Cousin Eddie"
+first = "Edmund"
+last = "Kessler"
+line1 = "7 Copperkettle Court"
+city = "Quillhaven"
+state = "OH"
+zip = "43099"
+
+[[people]]
+id = "mira"
+nickname = "Mira"
+first = "Mira"
+last = "Holloway"
+line1 = "18 Larkspur Lane"
+city = "Fictionville"
+state = "VT"
+zip = "05099"
+
+[[people]]
+id = "aunt_lou"
+nickname = "Aunt Lou"
+first = "Louisa"
+last = "Brandt"
+line1 = "230 Wrenfeather Road"
+city = "Hollowmere"
+state = "ME"
+zip = "04999"
+
+[[people]]
+id = "uncle_ray"
+nickname = "Uncle Ray"
+first = "Raymond"
+last = "Okafor"
+line1 = "12 Saltbox Street"
+city = "Brindle Cove"
+state = "MA"
+zip = "02799"
+
+[[people]]
+id = "nora"
+nickname = "Nora"
+first = "Nora"
+last = "Lindqvist"
+line1 = "95 Pinwheel Avenue"
+city = "Wexcombe"
+state = "MN"
+zip = "55999"
+
+[[people]]
+id = "theo"
+nickname = "Theo"
+first = "Theo"
+last = "Marchetti"
+line1 = "3 Lanternjaw Alley"
+line2 = "Apt 4B"
+city = "Dunmarrow"
+state = "PA"
+zip = "19599"
+
+[[people]]
+id = "priya"
+nickname = "Priya"
+first = "Priya"
+last = "Venkataraman"
+line1 = "608 Foxglove Terrace"
+city = "Elmspire"
+state = "CA"
+zip = "95999"
+
+[[people]]
+id = "mr_abel"
+nickname = "Mr Abel"
+first = "Abel"
+last = "Trzaska"
+line1 = "77 Gristmill Way"
+city = "Corvid Hollow"
+state = "NY"
+zip = "12999"
+
+[[people]]
+id = "coach_dee"
+nickname = "Coach Dee"
+first = "Deirdre"
+last = "Fontaine"
+line1 = "154 Halfmoon Drive"
+line2 = "Unit 9"
+city = "Tamber Falls"
+state = "CO"
+zip = "80999"
+
+[[people]]
+id = "sam"
+nickname = "Sam"
+first = "Samuel"
+last = "Hartwell"
+line1 = "29 Driftwood Close"
+city = "Saltmarrow"
+state = "OR"
+zip = "97999"
+
+[[people]]
+id = "jun"
+nickname = "Jun"
+first = "Jun"
+last = "Takahara"
+line1 = "501 Persimmon Boulevard"
+city = "Pennywhistle"
+state = "WA"
+zip = "98999"

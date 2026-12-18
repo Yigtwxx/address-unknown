@@ -1,0 +1,37 @@
+# Local print service (address_unknown.print_service). It speaks the same
+# postcard API as PostGrid, so only the destination differs.
+id = "local-print"
+display_name = "Local print service"
+scheme = "http"
+host = "host.openshell.internal"
+port = 8090
+create_path = "/print-mail/v1/postcards"
+status_path = "/print-mail/v1/postcards/*"
+key_header = "x-api-key"
+recipient_block = "to"
+sender_block = "from"
+
+[recipient_fields]
+firstName = "first"
+lastName = "last"
+addressLine1 = "line1"
+addressLine2 = "line2"
+city = "city"
+provinceOrState = "state"
+postalOrZip = "zip"
+
+[sender_fields]
+firstName = "first"
+lastName = "last"
+addressLine1 = "line1"
+addressLine2 = "line2"
+city = "city"
+provinceOrState = "state"
+postalOrZip = "zip"
+
+[fixed_fields]
+countryCode = ["US"]
+
+[reply]
+fields = ["id", "object", "status", "live", "sendDate"]
+objects = ["postcard"]

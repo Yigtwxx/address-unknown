@@ -14,10 +14,12 @@ dependencies = [
 dev = [
     "grpcio-tools>=1.70",
     "pytest>=8.3",
+    "pyyaml>=6.0.5",
     "ruff>=0.9",
 ]
 
 [project.scripts]
+address-unknown = "address_unknown.cli:main"
 address-unknown-guard = "address_unknown.middleware:main"
 
 [build-system]

@@ -1,0 +1,149 @@
+"""Host-side commands for the address book.
+
+    address-unknown render          write profile, policy and labels per service
+    address-unknown render --check  fail if a committed file is out of date
+    address-unknown load --service local-print
+                                    put the address book into an OpenShell provider
+
+`load` hands every value to `openshell` through the environment of the child
+process, so none appears on a command line. It prints counts, never values,
+and it never repeats what `openshell` wrote.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+from address_unknown.book import AddressBook, BookError
+from address_unknown.service import KEY_ENV, ServiceConfig, ServiceError, render
+
+Runner = Callable[..., "subprocess.CompletedProcess[str]"]
+
+_SERVICE_ID = re.compile(r"[a-z][a-z0-9-]*")
+
+
+def paths(root: Path, service_id: str) -> dict[str, Path]:
+    return {
+        "profile": root / "openshell" / "profiles" / f"{service_id}.yaml",
+        "policy": root / "policies" / f"{service_id}.yaml",
+        "labels": root / "labels" / f"{service_id}.json",
+    }
+
+
+def _services(root: Path, only: str | None) -> list[ServiceConfig]:
+    if only is not None:
+        if not _SERVICE_ID.fullmatch(only):
+            raise ServiceError("service must be the name of a file in services/")
+        return [ServiceConfig.load(root / "services" / f"{only}.toml")]
+    files = sorted((root / "services").glob("*.toml"))
+    if not files:
+        raise ServiceError("no service files in services/")
+    return [ServiceConfig.load(path) for path in files]
+
+
+def cmd_render(root: Path, book: AddressBook, only: str | None, check: bool) -> int:
+    stale = 0
+    for service in _services(root, only):
+        files = render(service, book)
+        for kind, path in paths(root, service.id).items():
+            if check:
+                current = path.read_text("utf-8") if path.is_file() else None
+                if current != files[kind]:
+                    print(f"out of date: {path.relative_to(root).as_posix()}")
+                    stale += 1
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(files[kind], "utf-8", newline="\n")
+            print(f"wrote {path.relative_to(root).as_posix()}")
+    return 1 if stale else 0
+
+
+def cmd_load(
+    root: Path, book: AddressBook, service_id: str, provider: str | None, run: Runner
+) -> int:
+    (service,) = _services(root, service_id)
+    api_key = os.environ.get(KEY_ENV)
+    if not api_key:
+        print(f"{KEY_ENV} is not set", file=sys.stderr)
+        return 2
+    profile = paths(root, service.id)["profile"]
+    if (
+        not profile.is_file()
+        or profile.read_text("utf-8") != render(service, book)["profile"]
+    ):
+        print("profile is out of date, run `address-unknown render`", file=sys.stderr)
+        return 2
+
+    secrets = {KEY_ENV: api_key, **book.secrets()}
+    name = provider or f"au-{service.id}"
+
+    def openshell(*args: str, env: dict[str, str] | None = None) -> bool:
+        # Output is captured and dropped: it must not reach a log or a terminal.
+        done = run(
+            ["openshell", *args],
+            env=env if env is not None else dict(os.environ),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return done.returncode == 0
+
+    file_arg = profile.as_posix()
+    if not openshell("profile", "lint", "-f", file_arg):
+        print("openshell refused the profile (profile lint)", file=sys.stderr)
+        return 1
+    known = openshell("profile", "describe", service.profile_id, "--global")
+    step = "update" if known else "import"
+    if not openshell("profile", step, "-f", file_arg, "--global"):
+        print(f"openshell profile {step} failed", file=sys.stderr)
+        return 1
+    openshell("provider", "delete", name)
+    flags = [word for label in secrets for word in ("--credential", label)]
+    created = openshell(
+        "provider",
+        "create",
+        "--name",
+        name,
+        "--type",
+        service.profile_id,
+        *flags,
+        env={**os.environ, **secrets},
+    )
+    if not created:
+        print("openshell provider create failed", file=sys.stderr)
+        return 1
+    print(f"provider {name} ({service.profile_id}) holds {len(secrets)} labels")
+    return 0
+
+
+def main(argv: Sequence[str] | None = None, *, run: Runner = subprocess.run) -> int:
+    parser = argparse.ArgumentParser(prog="address-unknown", description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path.cwd())
+    commands = parser.add_subparsers(dest="command", required=True)
+    render_parser = commands.add_parser("render", help="write the generated files")
+    render_parser.add_argument("--service")
+    render_parser.add_argument("--check", action="store_true")
+    load_parser = commands.add_parser("load", help="load values into OpenShell")
+    load_parser.add_argument("--service", required=True)
+    load_parser.add_argument("--provider", help="provider name, default au-<service>")
+    args = parser.parse_args(argv)
+
+    root: Path = args.root.resolve()
+    try:
+        book = AddressBook.load(root / "data" / "address_book.toml")
+        if args.command == "render":
+            return cmd_render(root, book, args.service, args.check)
+        return cmd_load(root, book, args.service, args.provider, run)
+    except (BookError, ServiceError, OSError) as error:
+        print(f"refused: {error}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
