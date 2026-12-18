@@ -38,15 +38,15 @@ An OpenClaw agent completes a real mailing task for a list of people while their
    - a label sits in the wrong field;
    - a label appears anywhere else, for example in the message, the path or the query;
    - the sender block is missing;
-   - the order has a field the service's configuration does not list, such as an express option or a stored template;
-   - the card text refers to another host, also once the order's own merge variables are filled in;
+   - the order has a field the service's configuration does not list, such as an express option or a stored template, or a listed field of the wrong type;
+   - the card text refers to another host or holds a label, as sent or after any round of filling in the order's own merge variables;
    - the body is empty, unless the request only reads (`GET`);
    - the body cannot be read in full.
 4. OpenShell fills in the real values for this host, port and path (**read**, v0.1.12).
-5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Each kept field must have its configured shape (an ID with a prefix, a lower-case word, a boolean or an ISO date), so a name, a town or a ZIP code in a kept field blocks the reply. Reply headers outside a short list are removed. Error replies are reduced to a status and a code.
+5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Each kept field must have its configured shape (an ID that starts with the reply's object name, one of the service's status words, a boolean or an ISO date), so a name, a town or a ZIP code in a kept field blocks the reply. Reply headers outside a short list are removed. Error replies are reduced to a status and a code.
 6. Any failure in the middleware blocks the exchange.
 
-The rules after "the sender block is missing" and the reply formats and headers were added on 18 December, after the phase 4 measurements, following an independent review. The counted runs used the earlier version; see phase 4, "Hardening after review".
+The rules after "the sender block is missing" and the reply formats and headers were added on 18 December, after the phase 4 measurements, following an independent review, and tightened after a second one. The counted runs used the earlier version; see phase 4, "Hardening after review" and "Second review".
 
 ## Why replies need a filter
 

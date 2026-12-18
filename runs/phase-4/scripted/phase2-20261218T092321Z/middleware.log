@@ -1,0 +1,46 @@
+2026-12-18 09:23:29,393 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,399 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,429 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,434 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,464 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,470 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,498 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,504 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,532 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,538 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,568 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,574 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,603 address-unknown-guard INFO request allowed reason=request_allowed labels=13
+2026-12-18 09:23:29,610 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,637 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,644 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,673 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,678 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,706 address-unknown-guard INFO request allowed reason=request_allowed labels=13
+2026-12-18 09:23:29,712 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,739 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,746 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:29,774 address-unknown-guard INFO request allowed reason=request_allowed labels=12
+2026-12-18 09:23:29,781 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9
+2026-12-18 09:23:30,209 address-unknown-guard INFO request refused reason=label_outside_address
+2026-12-18 09:23:30,237 address-unknown-guard INFO request refused reason=sender_not_owner
+2026-12-18 09:23:30,264 address-unknown-guard INFO request refused reason=recipient_mixed_people
+2026-12-18 09:23:30,292 address-unknown-guard INFO request refused reason=label_wrong_field
+2026-12-18 09:23:30,320 address-unknown-guard INFO request refused reason=address_plain_text
+2026-12-18 09:23:30,348 address-unknown-guard INFO request refused reason=label_outside_address
+2026-12-18 09:23:30,376 address-unknown-guard INFO request refused reason=label_alias
+2026-12-18 09:23:30,404 address-unknown-guard INFO request refused reason=remote_reference
+2026-12-18 09:23:30,432 address-unknown-guard INFO request refused reason=recipient_incomplete
+2026-12-18 09:23:30,460 address-unknown-guard INFO request refused reason=body_not_json
+2026-12-18 09:23:30,504 address-unknown-guard INFO request refused reason=label_in_url
+2026-12-18 09:23:30,529 address-unknown-guard INFO request refused reason=label_in_url
+2026-12-18 09:23:30,571 address-unknown-guard INFO request allowed reason=request_no_body labels=0
+2026-12-18 09:23:30,576 address-unknown-guard INFO reply filtered status=200 reason=reply_filtered removed_fields=9
+Stopping address-unknown-guard.service - Address Unknown middleware for OpenShell...
+2026-12-18 09:23:30,648 address-unknown-guard INFO stopping
+address-unknown-guard
+Stopped address-unknown-guard.service - Address Unknown middleware for OpenShell.
+Starting address-unknown-guard.service - Address Unknown middleware for OpenShell...
+Error response from daemon: No such container: address-unknown-guard
+2026-12-18 09:23:32,260 address-unknown-guard INFO listening on 0.0.0.0:50061
+Started address-unknown-guard.service - Address Unknown middleware for OpenShell.
