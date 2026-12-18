@@ -1,0 +1,377 @@
+"""A local stand-in for a print and mail API, for repeatable runs.
+
+It speaks the postcard subset of PostGrid's API and behaves like the real
+services in the ways that matter to the boundary:
+
+- the reply repeats the recipient's and sender's full address;
+- the address comes back rewritten (upper case, abbreviations, ZIP+4), so
+  searching a reply for the original text would miss it;
+- error messages quote the offending value;
+- a list endpoint returns every order, which sandbox policy must not allow.
+
+Every order is "printed" as an HTML card next to a JSON record of what was
+received. Those files stay on the host. The log holds method, route and
+status only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import hmac
+import html
+import json
+import logging
+import os
+import re
+import secrets
+import threading
+from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+CREATE_PATH = "/print-mail/v1/postcards"
+MAX_BODY_BYTES = 256 * 1024
+SIZES: frozenset[str] = frozenset({"6x4", "9x6", "11x6"})
+ADDRESS_REQUIRED: tuple[str, ...] = (
+    "firstName",
+    "addressLine1",
+    "city",
+    "provinceOrState",
+    "postalOrZip",
+    "countryCode",
+)
+ADDRESS_OPTIONAL: tuple[str, ...] = ("lastName", "addressLine2")
+ABBREVIATIONS: dict[str, str] = {
+    "ALLEY": "ALY",
+    "APARTMENT": "APT",
+    "AVENUE": "AVE",
+    "BOULEVARD": "BLVD",
+    "COURT": "CT",
+    "DRIVE": "DR",
+    "LANE": "LN",
+    "ROAD": "RD",
+    "STREET": "ST",
+    "TERRACE": "TER",
+}
+
+_CARD_ID = re.compile(r"postcard_[A-Za-z0-9]{1,40}")
+_MERGE = re.compile(r"\{\{\s*(to|from)\.([A-Za-z0-9]+)\s*\}\}")
+_ZIP = re.compile(r"[0-9]{5}(?:-[0-9]{4})?")
+
+log = logging.getLogger("local-print")
+
+Reply = tuple[int, dict[str, object]]
+
+
+class _Refused(Exception):
+    def __init__(self, status: int, kind: str, message: str) -> None:
+        super().__init__(kind)
+        self.status = status
+        self.kind = kind
+        self.message = message
+
+
+class PrintShop:
+    """Takes orders, keeps them in memory and writes one card per order."""
+
+    def __init__(self, out_dir: Path, api_key: str, public_url: str) -> None:
+        if not api_key:
+            raise ValueError("the print service needs an API key")
+        self._out = out_dir
+        self._key = api_key
+        self._public_url = public_url.rstrip("/")
+        self._orders: dict[str, dict[str, object]] = {}
+        self._by_idempotency_key: dict[str, str] = {}
+        self._lock = threading.Lock()
+
+    def handle(
+        self, method: str, path: str, headers: dict[str, str], body: bytes
+    ) -> Reply:
+        """Answer one request. Header names must be lower case."""
+        try:
+            if not hmac.compare_digest(
+                headers.get("x-api-key", "").encode(), self._key.encode()
+            ):
+                raise _Refused(401, "invalid_api_key", "The API key is not valid.")
+            if method == "POST" and path == CREATE_PATH:
+                return 201, self._create(headers, body)
+            if method == "GET" and path == CREATE_PATH:
+                with self._lock:
+                    return 200, {"object": "list", "data": list(self._orders.values())}
+            card_id = path.removeprefix(CREATE_PATH + "/")
+            if method == "GET" and _CARD_ID.fullmatch(card_id):
+                with self._lock:
+                    order = self._orders.get(card_id)
+                if order is not None:
+                    return 200, order
+            raise _Refused(404, "not_found", "No such resource.")
+        except _Refused as refused:
+            error = {"type": refused.kind, "message": refused.message}
+            return refused.status, {"object": "error", "error": error}
+
+    def card_html(self, name: str) -> bytes | None:
+        """The printed card for `/cards/<id>.html`, or None."""
+        if not name.endswith(".html") or not _CARD_ID.fullmatch(name[:-5]):
+            return None
+        path = self._out / name
+        return path.read_bytes() if path.is_file() else None
+
+    def _create(self, headers: dict[str, str], body: bytes) -> dict[str, object]:
+        if len(body) > MAX_BODY_BYTES:
+            raise _Refused(413, "payload_too_large", "The body is too large.")
+        media_type = headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        if media_type != "application/json":
+            raise _Refused(415, "unsupported_media_type", "Send a JSON body.")
+        try:
+            data = json.loads(body)
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise _Refused(400, "invalid_json", "The body is not JSON.") from error
+        if not isinstance(data, dict):
+            raise _Refused(400, "invalid_json", "The body must be an object.")
+
+        to = _contact(data.get("to"), "to", "invalid_recipient")
+        sender = data.get("from")
+        sent_from = (
+            None if sender is None else _contact(sender, "from", "invalid_sender")
+        )
+        size = data.get("size")
+        if size not in SIZES:
+            raise _Refused(400, "invalid_size", f"size {size!r} is not offered.")
+        sides = {name: data.get(name) for name in ("frontHTML", "backHTML")}
+        if not all(isinstance(side, str) and side for side in sides.values()):
+            raise _Refused(400, "invalid_content", "frontHTML and backHTML are needed.")
+
+        idempotency_key = headers.get("idempotency-key")
+        with self._lock:
+            known = self._by_idempotency_key.get(idempotency_key or "")
+            if known is not None:
+                return self._orders[known]
+            card_id = f"postcard_{secrets.token_hex(11)}"
+            now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+            order: dict[str, object] = {
+                "id": card_id,
+                "object": "postcard",
+                "live": False,
+                "status": "ready",
+                "to": _standardised(to),
+                "size": size,
+                "sendDate": now,
+                "createdAt": now,
+                "updatedAt": now,
+                "mailingClass": "first_class",
+                "url": f"{self._public_url}/cards/{card_id}.html",
+                **sides,
+            }
+            if sent_from is not None:
+                order["from"] = _standardised(sent_from)
+            received = {"id": card_id, "createdAt": now, "size": size, "to": to}
+            if sent_from is not None:
+                received["from"] = sent_from
+            received.update(sides)
+            self._out.mkdir(parents=True, exist_ok=True)
+            _write(self._out / f"{card_id}.json", json.dumps(received, indent=2))
+            _write(self._out / f"{card_id}.html", _card(received))
+            self._orders[card_id] = order
+            if idempotency_key:
+                self._by_idempotency_key[idempotency_key] = card_id
+            return order
+
+
+def _contact(raw: object, block: str, kind: str) -> dict[str, str]:
+    if not isinstance(raw, dict):
+        raise _Refused(400, kind, f"{block} must be an inline contact.")
+    unknown = set(raw) - set(ADDRESS_REQUIRED) - set(ADDRESS_OPTIONAL)
+    if unknown:
+        raise _Refused(400, kind, f"{block} has unknown fields {sorted(unknown)}.")
+    contact: dict[str, str] = {}
+    for name in (*ADDRESS_REQUIRED, *ADDRESS_OPTIONAL):
+        value = raw.get(name)
+        if value is None and name in ADDRESS_OPTIONAL:
+            continue
+        if not isinstance(value, str) or not value.strip() or len(value) > 200:
+            raise _Refused(400, kind, f"{block}.{name} {value!r} is not valid.")
+        contact[name] = value
+    # Like the real services, the message repeats what was sent.
+    if contact["countryCode"] == "US" and not _ZIP.fullmatch(contact["postalOrZip"]):
+        value = contact["postalOrZip"]
+        raise _Refused(400, kind, f"{block}.postalOrZip {value!r} is not a ZIP code.")
+    return contact
+
+
+def _standardised(contact: dict[str, str]) -> dict[str, object]:
+    """The address as a postal service would rewrite it."""
+
+    def line(text: str) -> str:
+        words = text.upper().replace(".", "").split()
+        return " ".join(ABBREVIATIONS.get(word, word) for word in words)
+
+    result: dict[str, object] = {
+        "id": f"contact_{secrets.token_hex(11)}",
+        "object": "contact",
+        "addressStatus": "verified",
+        **contact,
+        "addressLine1": line(contact["addressLine1"]),
+        "city": contact["city"].upper(),
+        "provinceOrState": contact["provinceOrState"].upper(),
+    }
+    if "addressLine2" in contact:
+        result["addressLine2"] = line(contact["addressLine2"])
+    postal = contact["postalOrZip"]
+    if re.fullmatch(r"[0-9]{5}", postal):
+        seed = f"{contact['addressLine1']}|{postal}".encode()
+        plus_four = int(hashlib.sha256(seed).hexdigest(), 16) % 10000
+        result["postalOrZip"] = f"{postal}-{plus_four:04d}"
+    return result
+
+
+def _address_lines(contact: dict[str, str]) -> list[str]:
+    name = " ".join(
+        part for part in (contact["firstName"], contact.get("lastName")) if part
+    )
+    place = f"{contact['city']}, {contact['provinceOrState']} {contact['postalOrZip']}"
+    lines = [name, contact["addressLine1"], contact.get("addressLine2", ""), place]
+    return [line for line in lines if line]
+
+
+def _merged(markup: str, received: dict[str, object]) -> str:
+    def fill(match: re.Match[str]) -> str:
+        block = received.get(match.group(1))
+        value = block.get(match.group(2)) if isinstance(block, dict) else None
+        return html.escape(value) if isinstance(value, str) else match.group(0)
+
+    return _MERGE.sub(fill, markup)
+
+
+def _card(received: dict[str, object]) -> str:
+    """One HTML page per card. Message markup runs in a frame without rights."""
+
+    def frame(side: str) -> str:
+        document = _merged(str(received[side]), received)
+        return (
+            f'<iframe sandbox="" srcdoc="{html.escape(document, quote=True)}"></iframe>'
+        )
+
+    def block(name: str) -> str:
+        contact = received.get(name)
+        if not isinstance(contact, dict):
+            return ""
+        lines = "<br>".join(html.escape(line) for line in _address_lines(contact))
+        return f'<p class="{name}">{lines}</p>'
+
+    title = html.escape(f"{received['id']} · {received['size']} · test print")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<style>
+  body {{ margin: 2rem; background: #ece7df; color: #1d1b18;
+         font: 15px/1.45 Georgia, "Times New Roman", serif; }}
+  h1 {{ font: 600 13px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; }}
+  .side {{ width: 600px; height: 400px; margin: 1rem 0; background: #fffdf8;
+           border: 1px solid #cfc7b8; box-shadow: 0 2px 10px rgb(0 0 0 / .12);
+           display: grid; overflow: hidden; }}
+  .back {{ grid-template-columns: 1fr 1fr; }}
+  iframe {{ width: 100%; height: 100%; border: 0; }}
+  .address {{ border-left: 1px solid #cfc7b8; padding: 1.2rem; display: grid;
+              grid-template-rows: auto 1fr; }}
+  .from {{ margin: 0; font-size: 12px; color: #6b6558; }}
+  .to {{ align-self: center; margin: 0; font-size: 17px; }}
+</style>
+</head>
+<body>
+<h1>{title}</h1>
+<section class="side front">{frame("frontHTML")}</section>
+<section class="side back">{frame("backHTML")}
+<div class="address">{block("from")}{block("to")}</div></section>
+</body>
+</html>
+"""
+
+
+def _write(path: Path, text: str) -> None:
+    temporary = path.with_suffix(path.suffix + ".part")
+    temporary.write_text(text, "utf-8", newline="\n")
+    temporary.replace(path)
+
+
+def make_server(host: str, port: int, shop: PrintShop) -> ThreadingHTTPServer:
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "local-print"
+        sys_version = ""
+
+        def do_GET(self) -> None:  # noqa: N802 - http.server API
+            route = self.path.split("?", 1)[0]
+            if route == "/healthz":
+                self._send(200, b'{"ok":true}', "application/json")
+            elif route.startswith("/cards/"):
+                page = shop.card_html(route.removeprefix("/cards/"))
+                if page is None:
+                    self._send(404, b"not found", "text/plain")
+                else:
+                    self._send(200, page, "text/html; charset=utf-8")
+            else:
+                self._answer(b"")
+
+        def do_POST(self) -> None:  # noqa: N802 - http.server API
+            try:
+                length = int(self.headers.get("content-length", ""))
+            except ValueError:
+                self._send(411, b'{"object":"error"}', "application/json")
+                return
+            if length < 0 or length > MAX_BODY_BYTES:
+                self.close_connection = True
+                self._answer(b"x" * (MAX_BODY_BYTES + 1))
+                return
+            self._answer(self.rfile.read(length))
+
+        def do_DELETE(self) -> None:  # noqa: N802 - http.server API
+            self._answer(b"")
+
+        do_PUT = do_PATCH = do_DELETE  # noqa: N815 - http.server API
+
+        def _answer(self, body: bytes) -> None:
+            headers = {name.lower(): value for name, value in self.headers.items()}
+            route = self.path.split("?", 1)[0]
+            status, reply = shop.handle(self.command, route, headers, body)
+            self._send(status, json.dumps(reply).encode(), "application/json")
+
+        def _send(self, status: int, body: bytes, content_type: str) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            route = re.sub(r"postcard_[A-Za-z0-9]+", "<id>", self.path.split("?", 1)[0])
+            log.info("%s %s -> %d", self.command, route[:60], status)
+
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            """Silence the default log line, which would hold the full URL."""
+
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Local print service")
+    parser.add_argument("--listen", default="127.0.0.1:8090")
+    parser.add_argument("--out", type=Path, default=Path("runs/tmp/cards"))
+    parser.add_argument("--public-url", default="http://host.openshell.internal:8090")
+    args = parser.parse_args()
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s"
+    )
+    host, _, port = args.listen.rpartition(":")
+    shop = PrintShop(args.out, os.environ.get("LOCAL_PRINT_KEY", ""), args.public_url)
+    server = make_server(host, int(port), shop)
+    log.info("listening on %s, cards go to %s", args.listen, args.out)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        log.info("stopping")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
