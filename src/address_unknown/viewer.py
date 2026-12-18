@@ -108,7 +108,7 @@ def build_viewer(
             f'data-index="{index}">'
             f'<div class="col agent">{agent}</div>'
             f'<div class="col edge">{edge}</div>'
-            f'<div class="col printed"><h2><span class="step-n">3</span>Printed</h2>'
+            f'<div class="col printed"><h2>Printed</h2>'
             f'<div class="paper"><iframe sandbox="" tabindex="-1" '
             f'title="{html.escape(card_id)}" '
             f'srcdoc="{html.escape(page, quote=True)}"></iframe></div>'
@@ -194,7 +194,7 @@ def _agent_column(
     service: ServiceConfig,
     kept: list[dict[str, object]],
 ) -> str:
-    title = '<h2><span class="step-n">1</span>What the agent wrote</h2>'
+    title = "<h2>What the agent wrote</h2>"
     if person is None:
         return title + '<p class="none">This card matches nobody on the list.</p>'
     rows = "".join(
@@ -227,28 +227,28 @@ def _agent_column(
 
 
 def _edge_column(event: GuardEvent | None, creates: int, cards: int) -> str:
-    title = '<h2><span class="step-n">2</span>The boundary</h2>'
+    title = "<h2>At the boundary</h2>"
     if event is None:
         return (
             f'{title}<p class="none">Guard journal not paired with this order: '
             f"{creates} orders in the journal, {cards} cards.</p>"
         )
     out = (
-        '<div class="hop out"><span class="arrow">→</span><div>'
+        '<div class="hop out"><p class="dir">On the way out</p><div>'
         f"<b>Guard</b> checked the labels: one person, right fields."
         f"<br><b>OpenShell</b> filled {event.labels} labels on the way out, "
         "inside the TLS connection.</div></div>"
     )
     if event.reply_blocked:
         back = (
-            '<div class="hop back blocked"><span class="arrow">←</span><div>'
+            '<div class="hop back blocked"><p class="dir">On the way back</p><div>'
             f"<b>Guard</b> blocked the reply: <code>{html.escape(event.reply_blocked)}"
             "</code></div></div>"
         )
     else:
         status = f"{event.status}, " if event.status else ""
         back = (
-            '<div class="hop back"><span class="arrow">←</span><div>'
+            '<div class="hop back"><p class="dir">On the way back</p><div>'
             f"<b>Service</b> answered {status}repeating both addresses."
             f"<br><b>Guard</b> removed {event.removed} reply fields and kept "
             "<code>id</code> <code>object</code> <code>status</code> "
