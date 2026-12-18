@@ -21,6 +21,8 @@ dist/
 gen/
 build/
 runs/tmp/
+# Print-ready decks hold the addresses (address-unknown deck)
+deck.html
 # scripts/demo.sh output
 runs/demo/
 # scripts/agent_run.sh output; saved runs are copied out of it

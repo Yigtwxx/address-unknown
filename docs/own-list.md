@@ -21,10 +21,11 @@ Where things are kept: the book under `~/.local/share/address-unknown/books/NAME
 The local print service only pretends to print. To send the cards for real, print them at home: each run writes `<book>/runs/NAME/tmp/deck.html`, and `deck` lays out any folder of printed cards:
 
 ```bash
-uv run address-unknown deck --cards <book>/runs/christmas/tmp/cards --out deck.html --paper a4
+uv run address-unknown deck --cards <book>/runs/christmas/tmp/cards \
+  --out <book>/runs/christmas/tmp/deck.html --paper a4
 ```
 
-Open the page in a browser and print it at 100% (actual size), with no margins, background graphics on, on both sides and flipping on the long edge; with a one-sided printer, print the odd pages, put the stack back face down and print the even pages. Each sheet holds two 6×4 cards with crop marks; the back has a box for a stamp in place of the test print's. "Save as PDF" as the printer gives a file ([example](media/example-deck.pdf)). The page holds the addresses, so keep it with the book.
+`<book>` is `~/.local/share/address-unknown/books/NAME`; the file is readable by you only, and Git ignores any `deck.html`. Open the page in a browser and print it at 100% (actual size), with no margins, background graphics on, on both sides and flipping on the long edge. Print one sheet first: its front and back must carry the same "sheet 1 of N". With a one-sided printer, print the odd pages, put the stack back in and print the even pages; if the backs come out in the wrong order, print the even pages in reverse. Each sheet holds two 6×4 cards with crop marks; the back has a box for a stamp in place of the test print's. "Save as PDF" as the printer gives a file ([example](media/example-deck.pdf)). The page holds the addresses, so keep it with the book.
 
 ## What the report means
 

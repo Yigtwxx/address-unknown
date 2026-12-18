@@ -539,8 +539,13 @@ def cmd_approvals(root: Path, book: AddressBook, release: str | None) -> int:
 def cmd_deck(cards: Path, out: Path, paper: str) -> int:
     records = read_cards(cards)
     page = build_deck(records, paper)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page, "utf-8", newline="\n")
+    # The page holds the addresses: readable by the owner only, as the book is.
+    out.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(page)
+    if os.name == "posix":
+        os.chmod(out, 0o600)
     sheets = sheet_count(records)
     print(f"wrote {out.as_posix()}: {len(records)} cards on {sheets} sheets")
     print("open it in a browser and print both sides, flipping on the long edge")

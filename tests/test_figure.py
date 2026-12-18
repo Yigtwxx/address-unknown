@@ -88,3 +88,26 @@ def test_card_for_refuses_when_the_person_has_no_card() -> None:
 def test_card_for_refuses_two_cards_for_one_person() -> None:
     with pytest.raises(FigureError, match="2 cards"):
         card_for([printed(GRANDMA, 1), printed(GRANDMA, 2)], GRANDMA, SERVICE)
+
+
+def test_the_figure_refuses_markup_that_holds_an_address() -> None:
+    card = printed(GRANDMA, 1)
+    card["backHTML"] = "<p>Greetings to 41 Thistledown Row</p>"
+
+    with pytest.raises(FigureError, match="address"):
+        before_after(card, GRANDMA, BOOK, SERVICE)
+
+
+def test_the_figure_refuses_an_address_cut_by_the_excerpt() -> None:
+    card = printed(GRANDMA, 1)
+    card["backHTML"] = "<p>" + "x" * 20 + " 41 Thistledown Row</p>"
+
+    with pytest.raises(FigureError, match="address"):
+        before_after(card, GRANDMA, BOOK, SERVICE)
+
+
+def test_the_order_is_marked_as_abridged() -> None:
+    sent, _ = halves(before_after(printed(GRANDMA, 1), GRANDMA, BOOK, SERVICE))
+
+    assert sent.rstrip().count('<span class="dim">…</span>\n}') == 1
+    assert "Abridged" in sent

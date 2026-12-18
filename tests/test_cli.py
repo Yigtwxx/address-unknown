@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -458,3 +459,19 @@ def test_deck_refuses_a_folder_without_cards(tmp_path, capsys):
     assert code == 2
     assert "refused: no cards" in capsys.readouterr().err
     assert not out.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX file modes")
+def test_deck_is_written_for_the_owner_only(tmp_path, capsys):
+    cards = tmp_path / "cards"
+    _deck_card(cards, 1)
+    out = tmp_path / "print" / "deck.html"
+
+    assert (
+        main(
+            ["--root", str(tmp_path), "deck", "--cards", str(cards), "--out", str(out)]
+        )
+        == 0
+    )
+
+    assert out.stat().st_mode & 0o777 == 0o600

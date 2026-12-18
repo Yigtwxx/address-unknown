@@ -35,7 +35,7 @@ def read_cards(cards: Path) -> list[dict[str, object]]:
     """The card records in a folder, in the order they were made."""
     if not cards.is_dir():
         raise DeckError(f"{cards.as_posix()} is not a folder")
-    found: list[tuple[str, str, dict[str, object]]] = []
+    found: list[tuple[tuple[str, int, str], dict[str, object]]] = []
     for path in sorted(cards.glob("postcard_*.json")):
         try:
             record = json.loads(path.read_text("utf-8"))
@@ -48,14 +48,17 @@ def read_cards(cards: Path) -> list[dict[str, object]]:
         sides = (record.get("frontHTML"), record.get("backHTML"))
         if not all(isinstance(side, str) and side for side in sides):
             raise DeckError(f"{path.name}: a card needs both sides")
-        if not isinstance(record.get("to"), dict):
+        to = record.get("to")
+        if not isinstance(to, dict) or not all(isinstance(v, str) for v in to.values()):
             raise DeckError(f"{path.name}: the card has no recipient")
         record.setdefault("id", path.stem)
-        found.append((str(record.get("createdAt", "")), path.stem, record))
+        # Times are to the second; the file's own time orders cards made in one.
+        made = (str(record.get("createdAt", "")), path.stat().st_mtime_ns, path.stem)
+        found.append((made, record))
     if not found:
         raise DeckError(f"no cards in {cards.as_posix()}")
-    found.sort(key=lambda item: item[:2])
-    return [record for _, _, record in found]
+    found.sort(key=lambda item: item[0])
+    return [record for _, record in found]
 
 
 def sheet_count(records: list[dict[str, object]]) -> int:
@@ -92,9 +95,11 @@ def build_deck(records: list[dict[str, object]], paper: str = "letter") -> str:
   <h1>{html.escape(title)} · {sheets} sheet{"s" if sheets != 1 else ""}</h1>
   <p>Print with paper <b>{name}</b>, scale <b>100%</b> (actual size), margins
   <b>none</b> and background graphics on. Print on <b>both sides, flipping on the
-  long edge</b>; with a one-sided printer, print the odd pages, put the stack
-  back in face down and print the even pages. Cut along the marks. Choose
-  “Save as PDF” as the printer for a file.</p>
+  long edge</b>. Print one sheet first: its front and back must carry the same
+  “sheet 1 of {sheets}”. With a one-sided printer, print the odd pages, put the
+  stack back in and print the even pages; if the backs come out in the wrong
+  order, print the even pages in reverse. Cut along the marks. Choose “Save as
+  PDF” as the printer for a file.</p>
 </header>
 {"".join(pages)}
 </body>

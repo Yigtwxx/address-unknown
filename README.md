@@ -6,7 +6,7 @@ Address Unknown is an [OpenClaw](https://github.com/openclaw/openclaw) assistant
 
 > The agent writes its own script in the sandbox and places the print orders, with a local print service and with PostGrid in test mode; nothing is printed or mailed for real. In 30 counted runs on Opus 5.5, all 360 orders were addressed correctly, and no address reached the model in any setup that kept the addresses out of the notes ([results](docs/plan/phase-4-measure.md#result)). Each of the 63 scored agent runs comes with its raw traces, so its score can be checked.
 
-![Left, the order as the agent sent it: every address field holds a label such as GRANDMA_LINE1. Right, the card the print service printed, with the fictional address OpenShell filled in.](docs/media/before-after.png)
+![Left, the order as the agent sent it, abridged: every address field holds a label such as GRANDMA_LINE1. Right, the card the print service printed, with the fictional address OpenShell filled in.](docs/media/before-after.png)
 
 ## The problem
 

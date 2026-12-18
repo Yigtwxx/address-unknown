@@ -7,6 +7,9 @@ card that was printed) and example-deck.pdf (the run's cards laid out for a
 home printer, Letter). Uses the repository's book and the local print
 service's configuration. Needs Chrome, Chromium or Edge; pass --browser when
 none is found. The pages are written to a temporary folder and removed.
+
+The committed pictures come from run video-1, whose cards stay on the host in
+runs/tmp/video-1/cards (Git ignores runs/tmp). Any run's cards work.
 """
 
 from __future__ import annotations

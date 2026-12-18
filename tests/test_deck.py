@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from address_unknown.deck import DeckError, build_deck, read_cards
+from address_unknown.print_service import CARD_CSP
 
 ADDRESS = {
     "firstName": "Odette",
@@ -163,3 +164,35 @@ def test_backs_leave_room_for_a_real_stamp_without_the_test_postmark() -> None:
     assert 'class="stamp-box"' in deck, "no box for the owner's stamp"
     assert "postmark" not in deck.split("</style>", 1)[1], "test postmark printed"
     assert 'class="stamp"' not in deck, "the test print's stamp drawing is printed"
+
+
+def test_each_back_sits_in_the_same_slot_as_its_front() -> None:
+    deck = build_deck([record(1), record(2), record(3)])
+
+    slots = re.findall(r'<div class="slot (first|second)" data-card="(\w+)"', deck)
+    assert slots[0:2] == slots[2:4], "the first sheet's backs moved"
+    assert slots[4] == slots[5] == ("first", f"postcard_{3:022d}")
+
+
+def test_deck_uses_the_card_policy_and_sandboxes_every_frame() -> None:
+    deck = build_deck([record(1), record(2)])
+
+    policy = re.search(r'Content-Security-Policy" content="([^"]*)"', deck)
+    assert policy is not None and policy.group(1) == CARD_CSP
+    assert deck.count("<iframe") == deck.count('<iframe sandbox=""') == 4
+
+
+def test_read_cards_refuses_a_recipient_with_values_that_are_not_text(
+    tmp_path: Path,
+) -> None:
+    write(tmp_path, record(1, to={"firstName": ["Odette"]}))
+
+    with pytest.raises(DeckError, match="postcard_.*recipient"):
+        read_cards(tmp_path)
+
+
+def test_one_sided_printing_says_how_to_check_the_order() -> None:
+    deck = build_deck([record(1)])
+
+    assert "one sheet first" in deck
+    assert "sheet 1 of 1" in deck

@@ -59,8 +59,11 @@ def before_after(
 ) -> str:
     """The whole picture as one HTML page, WIDTH by HEIGHT."""
     sent = _order(record, entry, book, service)
+    # Excerpts are cut and escaped, so look in the whole markup they come from.
+    sources = [sent, *(str(record.get(side, "")) for side in ("frontHTML", "backHTML"))]
+    texts = [form for text in sources for form in (text, html.unescape(text))]
     for value in book.private_values().values():
-        if value in sent or html.escape(value) in sent:
+        if any(value in text for text in texts):
             raise FigureError("an address value would be on the agent's side")
     card = render_side(record, "back").replace(
         "</head>",
@@ -107,7 +110,8 @@ def _order(
         f"  {_key('frontHTML')}: {_text(_start(record.get('frontHTML'), 15))},"
     )
     lines.append(f"  {_key('backHTML')}: {_text(_words(record.get('backHTML'), 28))},")
-    lines.append(f"  {_key('size')}: {_text(str(record.get('size', '')))}")
+    lines.append(f"  {_key('size')}: {_text(str(record.get('size', '')))},")
+    lines.append('  <span class="dim">…</span>')
     lines.append("}")
     return "\n".join(lines)
 
@@ -162,16 +166,16 @@ PAGE = """<!doctype html>
   .printed .half {{ padding: 44px 48px 36px 40px; }}
   h2 {{ margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.015em; }}
   .where {{ margin: 4px 0 0; color: var(--dim); font-size: 16px; }}
-  pre {{ margin: 26px 0 0; padding: 18px 22px; background: var(--panel);
+  pre {{ margin: 26px 0 14px; padding: 18px 22px; background: var(--panel);
          border: 1px solid var(--line); border-radius: 10px; color: var(--dim);
-         font: 14.5px/1.56 "JetBrains Mono", ui-monospace, Consolas, monospace; }}
+         font: 14.5px/1.5 "JetBrains Mono", ui-monospace, Consolas, monospace; }}
   .key, .str {{ color: var(--soft); }}
   .verb {{ color: var(--text); font-weight: 600; }}
   .dim {{ color: #5d626b; }}
   .label {{ color: var(--ok); background: rgb(188 255 47 / .1); border-radius: 4px;
             padding: 1px 4px; }}
   .note {{ margin: auto 0 0; color: var(--dim); font-size: 13px; }}
-  .note code {{ color: var(--soft);
+  .note code {{ color: var(--soft); white-space: nowrap;
                font: 12.5px "JetBrains Mono", ui-monospace, Consolas, monospace; }}
   .boundary {{ position: relative; z-index: 1;
                background: repeating-linear-gradient(var(--line-2) 0 8px,
@@ -194,7 +198,8 @@ PAGE = """<!doctype html>
 <h2>What the agent sent</h2>
 <p class="where">Inside the OpenShell sandbox: labels, no address</p>
 <pre>{sent}</pre>
-<p class="note">Each label is a placeholder, such as <code>{example}</code></p>
+<p class="note">Abridged. Labels are placeholders:
+<code>{example}</code></p>
 </section></div>
 <div class="boundary"><span><svg width="14" height="14" viewBox="0 0 16 16"
 aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="#bcff2f"
