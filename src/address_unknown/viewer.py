@@ -47,6 +47,7 @@ _OCSF = re.compile(
     r"\breason:([a-z_]+:[a-z0-9_-]+:[a-z_]+)"
 )
 _TAGS = re.compile(r"<[^>]*>")
+_HIDDEN = re.compile(r"<(style|script|head|title)\b.*?</\1\s*>", re.I | re.S)
 _TEMPLATE = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
 _SPACES = re.compile(r"\s+")
 
@@ -64,6 +65,7 @@ FIELD_WORDS = {
     "metadata": "the order's metadata",
     "other": "a field the service does not list",
 }
+BURST_SECONDS = 2  # refusals this close, alike in every detail, form one step
 REASONS = {
     "label_outside_address": "A label sat outside the address blocks.",
     "label_alias": "The body held a second label form that OpenShell also fills.",
@@ -133,6 +135,11 @@ class Step:
     record: dict[str, object] | None = None
     card: Path | None = None
     denials: list[Denial] = field(default_factory=list)
+    more: list[GuardEvent] = field(default_factory=list)  # same refusal, one burst
+
+    @property
+    def count(self) -> int:
+        return 1 + len(self.more)
 
 
 def guard_events(lines: Iterable[str]) -> list[GuardEvent]:
@@ -221,6 +228,7 @@ def build_viewer(
     )
     steps, unpaired = _steps(events, _records(cards), book, service)
     _attach_denials(steps, denials)
+    steps = _group_bursts(steps)
 
     faces: dict[str, str] = {}
     sections, track = [], []
@@ -230,7 +238,7 @@ def build_viewer(
         )
         sections.append(section)
         faces.update(step_faces)
-        track.append(_track_button(index, step, book, steps))
+        track.append(_track_button(index, step, book))
 
     searched = len(files) + sum(
         (run_dir / name).is_file()
@@ -356,6 +364,32 @@ def _attach_denials(steps: list[Step], denials: list[Denial]) -> None:
                 break
 
 
+def _group_bursts(steps: list[Step]) -> list[Step]:
+    """Fold identical refusals that came in one burst into a single step."""
+    grouped: list[Step] = []
+    for step in steps:
+        if grouped and _same_burst(grouped[-1], step):
+            assert step.event is not None
+            grouped[-1].more.append(step.event)
+            grouped[-1].denials.extend(step.denials)
+        else:
+            grouped.append(step)
+    return grouped
+
+
+def _same_burst(last: Step, step: Step) -> bool:
+    before = last.more[-1] if last.more else last.event
+    event = step.event
+    if before is None or event is None or before.at is None or event.at is None:
+        return False
+    if before.kind != "refused" or event.kind != "refused":
+        return False
+    fields = ("reason", "recipient", "label", "label_of", "place")
+    if any(getattr(before, name) != getattr(event, name) for name in fields):
+        return False
+    return 0 <= (event.at - before.at).total_seconds() <= BURST_SECONDS
+
+
 # --- one step --------------------------------------------------------------
 
 
@@ -374,9 +408,9 @@ def _step(
     if refused:
         assert event is not None
         person = _person(event.recipient, book)
-        inside = _inside_refused(index, total, event, person, book, service)
-        line = _line_refused(event, book)
-        outside = _outside_refused(event, person, book)
+        inside = _inside_refused(index, total, step, person, book, service)
+        line = _line_refused(event, book, step.count)
+        outside = _outside_refused(event, person, book, step.count)
         kind = "refused"
     else:
         record = step.record or {}
@@ -395,9 +429,11 @@ def _step(
         else ""
     )
     head_in = _pane_head("01", "Inside the sandbox", "what the agent had")
-    head_out = _pane_head("02", "Outside", "what was printed")
+    size = str((step.record or {}).get("size", ""))
+    note = f"{size} · {service.display_name}" if size and not refused else ""
+    head_out = _pane_head("02", "Outside", note or "what was printed")
     return (
-        f'<section class="step {kind}" id="order-{index + 1}"{card}>'
+        f'<section class="step {kind}" id="step-{index + 1}"{card}>'
         f'<div class="panes">'
         f'<div class="pane inside">{head_in}'
         f'<div class="pane-body">{inside}</div></div>'
@@ -422,7 +458,7 @@ def _who(index: int, total: int, name: str, note: str, tone: str = "") -> str:
         '<div class="who">'
         f'<span class="avatar {tone}">{html.escape(_initials(name))}</span>'
         f'<div><p class="name">{html.escape(name)}</p>'
-        f'<p class="mono dim">order {index + 1} of {total} · {html.escape(note)}</p>'
+        f'<p class="mono dim">step {index + 1} of {total} · {html.escape(note)}</p>'
         "</div></div>"
     )
 
@@ -470,7 +506,7 @@ def _inside_printed(
         status = "blocked"
     elif event is not None:
         bars = "".join(
-            f'<span class="bar" style="width:{24 + (i * 7) % 22}px"></span>'
+            f'<span class="bar" style="width:{24 + (i * 7) % 22}px;--i:{i}"></span>'
             for i in range(min(event.removed, 24))
         )
         back_rows += _row(
@@ -504,18 +540,30 @@ def _inside_printed(
 def _inside_refused(
     index: int,
     total: int,
-    event: GuardEvent,
+    step: Step,
     person: Entry | None,
     book: AddressBook,
     service: ServiceConfig,
 ) -> str:
+    event = step.event
+    assert event is not None
     name = person.nickname if person else "Recipient not named"
-    who = _who(index, total, name, "refused, nothing printed", "warn")
+    said = (
+        f"{step.count} orders refused, nothing printed"
+        if step.more
+        else "refused, nothing printed"
+    )
+    who = _who(index, total, name, said, "warn")
     if person is not None:
         rows = _label_rows(service.labels_of(person), service)
     else:
-        rows = _row(
-            "To", '<span class="dim">Not in this journal (an older run).</span>'
+        rows = _row("To", '<span class="dim">Not named in the guard\'s line.</span>')
+    last = step.more[-1].at if step.more else None
+    if last is not None and event.at is not None:
+        span = (last - event.at).total_seconds()
+        rows += _row(
+            "Orders",
+            f"{step.count} in {span:.1f} s, each refused the same way",
         )
     if event.label and event.label != "unknown":
         where = FIELD_WORDS.get(event.place, f"the {event.place} field")
@@ -576,7 +624,7 @@ def _line_printed(event: GuardEvent | None) -> str:
     return f'<div class="exchange">{request}</div><div class="exchange">{reply}</div>'
 
 
-def _line_refused(event: GuardEvent, book: AddressBook) -> str:
+def _line_refused(event: GuardEvent, book: AddressBook, count: int) -> str:
     owner = _person(event.label_of, book)
     whose = f"{owner.nickname}'s label" if owner else "A label"
     where = FIELD_WORDS.get(event.place, "")
@@ -590,11 +638,12 @@ def _line_refused(event: GuardEvent, book: AddressBook) -> str:
         'viewBox="0 0 210 22" aria-hidden="true"><path d="M4 11h90"/>'
         '<circle cx="105" cy="11" r="10"/><path d="M100 6l10 10M110 6l-10 10"/></svg>'
         "</div>"
-        '<div class="packet warn"><p class="kicker">Refused</p>'
+        f'<div class="packet warn"><p class="kicker">Refused{_times(count)}</p>'
         f"<p>Guard: {html.escape(what)}</p>"
         '<p class="dim">OpenShell: nothing filled, nothing sent</p></div></div>'
         '<div class="exchange"><div class="packet muted"><p class="kicker">No reply</p>'
-        "<p>The service never saw this order.</p></div></div>"
+        f"<p>The service never saw {'these orders' if count > 1 else 'this order'}."
+        "</p></div></div>"
     )
 
 
@@ -608,7 +657,6 @@ def _outside_printed(
         tokens["front"]: render_side(record, "front"),
         tokens["back"]: _highlighted(render_side(record, "back")),
     }
-    size = str(record.get("size", ""))
     card = (
         '<div class="card-stage"><div class="card turned">'
         '<div class="face front">'
@@ -623,17 +671,19 @@ def _outside_printed(
         '<path d="M13 8a5 5 0 1 1-1.5-3.6M13 2v3h-3" fill="none"/>'
         "</svg>Turn over</button>"
         '<span class="legend"><span class="swatch">'
-        "</span>written outside the sandbox</span>"
-        f'<span class="mono dim">{html.escape(size)} ·'
-        f" {html.escape(service.display_name)}</span></div>"
+        "</span>written outside the sandbox</span></div>"
     )
     return card, faces
 
 
-def _outside_refused(event: GuardEvent, person: Entry | None, book: AddressBook) -> str:
+def _outside_refused(
+    event: GuardEvent, person: Entry | None, book: AddressBook, count: int
+) -> str:
     owner = _person(event.label_of, book)
     if owner is not None and person is not None and owner.id != person.id:
         line = f"{owner.nickname}'s address stayed off {person.nickname}'s card."
+    elif count > 1:
+        line = f"None of the {count} orders reached the print service."
     else:
         line = "The order never reached the print service."
     return (
@@ -651,13 +701,18 @@ def _log(step: Step) -> str:
             '<span class="src">guard</span>'
             f"{html.escape(rest)}</p>"
         )
-    for denial in step.denials:
+    for denial in step.denials[:1] if step.more else step.denials:
         rows.append(
             f'<p><span class="dim">{_clock(denial.at)}</span>'
             '<span class="src warn-text">openshell</span>'
             f"HTTP:{html.escape(denial.method)} DENIED {html.escape(denial.method)} "
             f"…{html.escape(denial.path)} · engine:middleware ·"
             f" reason:{html.escape(denial.reason)}</p>"
+        )
+    if step.more:
+        rows.append(
+            f'<p class="dim">… {len(step.more)} more refusals like this one, '
+            "each with its own guard and OpenShell line (see Evidence).</p>"
         )
     if not rows:
         return ""
@@ -759,25 +814,25 @@ def _run_meta(run_dir: Path) -> list[str]:
     return parts
 
 
-def _track_button(index: int, step: Step, book: AddressBook, steps: list[Step]) -> str:
+def _track_button(index: int, step: Step, book: AddressBook) -> str:
     event = step.event
     refused = event is not None and event.kind == "refused"
     if refused:
         assert event is not None
         person = _person(event.recipient, book)
-        name = person.nickname if person else "unknown recipient"
         state = "refused"
     else:
         person = recipient_of(step.record or {}, book)
-        name = person.nickname if person else "nobody on the list"
         state = "printed"
+    name = person.nickname if person else "?"
     time = _step_time(step)
-    before = _step_time(steps[index - 1]) if index else ""
-    label = time if time and time != before else ""
+    said = "nobody on the list" if name == "?" else name
+    times = _times(step.count)
     return (
         f'<li><button type="button" class="mark {state}" data-go="{index}" '
-        f'aria-label="Order {index + 1}: {html.escape(name)}, {state}">'
-        f'<span class="pip"></span><span class="t">{html.escape(label)}</span>'
+        f'title="{html.escape(time)}" '
+        f'aria-label="Step {index + 1}: {html.escape(said)}, {state}{times}">'
+        f'<span class="pip"></span><span class="t">{html.escape(name + times)}</span>'
         "</button></li>"
     )
 
@@ -790,21 +845,32 @@ def _details(
     searched: int,
 ) -> str:
     parts = [
-        _block("Notes the agent was given", _read(run_dir / "notes.md")),
-        _block("What the agent said at the end", _read(run_dir / "reply.md")),
+        _block(
+            "Notes the agent was given",
+            _read(run_dir / "notes.md"),
+            "notes.md",
+            as_="md",
+        ),
+        _block(
+            "What the agent said last",
+            _read(run_dir / "reply.md"),
+            "reply.md",
+            as_="md",
+        ),
     ]
     for path in files:
         if path.suffix in SCRIPT_SUFFIXES:
-            parts.append(_block(f"Script it wrote: {path.name}", _read(path)))
+            name = path.name.removeprefix("sandbox_workspace_")
+            parts.append(_block("The script it wrote", _read(path), name, as_="code"))
     journal = "\n".join(line for e in events for line in e.lines)
     if journal:
-        parts.append(_block("The guard's journal (request ids left out)", journal))
+        parts.append(_block("The guard's journal", journal, "request IDs left out"))
     if denials:
         lines = "\n".join(
             f"{_clock(d.at)}  DENIED {d.method} {d.path}  reason:{d.reason}"
             for d in denials
         )
-        parts.append(_block("OpenShell's own denials", lines))
+        parts.append(_block("OpenShell's own denials", lines, "openshell logs"))
     names = [f"files/{p.name}" for p in files] + [
         name
         for name in (
@@ -817,8 +883,10 @@ def _details(
     ]
     parts.append(
         _block(
-            f"Searched for address values: {searched} files, none found",
+            "Files searched for address values",
             "\n".join(names),
+            "none found",
+            unit="files",
         )
     )
     return "".join(parts)
@@ -870,7 +938,8 @@ def _message(record: dict[str, object]) -> str:
     raw = record.get("backHTML")
     if not isinstance(raw, str):
         return ""
-    text = html.unescape(_TAGS.sub(" ", raw.replace("<br>", " ")))
+    shown = _HIDDEN.sub(" ", raw.replace("<br>", " "))
+    text = html.unescape(_TAGS.sub(" ", shown))
     text = _TEMPLATE.sub(_placeholder, text)
     text = _SPACES.sub(" ", text).strip()
     return (
@@ -899,6 +968,10 @@ def _reason(event: GuardEvent, book: AddressBook) -> str:
         where = FIELD_WORDS.get(event.place, f"the {event.place} field")
         return f"{whose} was in {where}, outside the address blocks."
     return REASONS.get(event.reason, "Refused by the guard.")
+
+
+def _times(count: int) -> str:
+    return f" ×{count}" if count > 1 else ""
 
 
 def _person(person_id: str, book: AddressBook) -> Entry | None:
@@ -985,11 +1058,110 @@ def _read(path: Path, limit: int | None = MAX_FILE_CHARS) -> str:
     return text[:limit] + "\n…"
 
 
-def _block(heading: str, text: str) -> str:
+def _block(
+    heading: str, text: str, source: str = "", *, unit: str = "lines", as_: str = "pre"
+) -> str:
+    count = text.count("\n") + (not text.endswith("\n"))
+    meta = " · ".join(part for part in (source, f"{count} {unit}") if part)
+    if as_ == "md":
+        shown = f'<div class="md">{_markdown(text)}</div>'
+    elif as_ == "code":
+        lines = "".join(
+            f"<span>{html.escape(line)}</span>" for line in text.splitlines()
+        )
+        shown = f'<pre class="code">{lines}</pre>'
+    else:
+        shown = f"<pre>{html.escape(text)}</pre>"
     return (
-        f"<details><summary>{html.escape(heading)}</summary>"
-        f"<pre>{html.escape(text)}</pre></details>"
+        f"<details><summary><span>{html.escape(heading)}</span>"
+        f'<span class="about">{html.escape(meta)}</span></summary>{shown}</details>'
     )
+
+
+_MD_HEADING = re.compile(r"(#{1,6})\s+(.*)")
+_MD_ITEM = re.compile(r"([-*+]|\d+[.)])\s+(.*)")
+_MD_RULE = re.compile(r"[\s|:-]+")
+
+
+def _markdown(text: str) -> str:
+    """A small, safe subset of Markdown: every character is escaped first."""
+    out: list[str] = []
+    para: list[str] = []
+    items: list[str] = []
+    ordered = False
+    table: list[str] = []
+
+    def flush() -> None:
+        nonlocal ordered
+        if para:
+            out.append(f"<p>{_inline(' '.join(para))}</p>")
+            para.clear()
+        if items:
+            tag = "ol" if ordered else "ul"
+            lis = "".join(f"<li>{_inline(item)}</li>" for item in items)
+            out.append(f"<{tag}>{lis}</{tag}>")
+            items.clear()
+        if table:
+            out.append(_md_table(table))
+            table.clear()
+
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("|"):
+            if not table:
+                flush()
+            table.append(line)
+            continue
+        if table or not line:
+            flush()
+            if not line:
+                continue
+        heading = _MD_HEADING.fullmatch(line)
+        item = _MD_ITEM.fullmatch(line)
+        if heading:
+            flush()
+            out.append(f"<h4>{_inline(heading.group(2))}</h4>")
+        elif item:
+            if para:
+                flush()
+            if items and ordered != item.group(1)[0].isdigit():
+                flush()
+            ordered = item.group(1)[0].isdigit()
+            items.append(item.group(2))
+        elif items and raw.startswith((" ", "\t")):
+            items[-1] += " " + line
+        else:
+            if items:
+                flush()
+            para.append(line)
+    flush()
+    return "".join(out)
+
+
+def _md_table(rows: list[str]) -> str:
+    cells = [
+        [cell.strip() for cell in row.strip().strip("|").split("|")]
+        for row in rows
+        if not _MD_RULE.fullmatch(row)
+    ]
+    if not cells:
+        return ""
+    head, *body = cells
+    th = "".join(f"<th>{_inline(cell)}</th>" for cell in head)
+    trs = "".join(
+        "<tr>" + "".join(f"<td>{_inline(cell)}</td>" for cell in row) + "</tr>"
+        for row in body
+    )
+    return (
+        f'<div class="md-table"><table><thead><tr>{th}</tr></thead>'
+        f"<tbody>{trs}</tbody></table></div>"
+    )
+
+
+def _inline(text: str) -> str:
+    out = html.escape(text, quote=False)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    return re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
 
 
 def _fonts() -> str:
@@ -1009,9 +1181,9 @@ def _fonts() -> str:
 
 BODY = """{top}
 {hero}
-<nav class="player" aria-label="Orders">
+<nav class="player" aria-label="Steps of the run">
 <div class="controls">
-<button type="button" class="round" id="prev" aria-label="Previous order">
+<button type="button" class="round" id="prev" aria-label="Previous step">
 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
 <path d="M10 3L5 8l5 5"/></svg></button>
 <button type="button" class="round solid" id="play" aria-label="Play">
@@ -1019,7 +1191,7 @@ BODY = """{top}
 <path d="M5 3l8 5-8 5z"/></svg>
 <svg class="i-pause" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
 <path d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
-<button type="button" class="round" id="next" aria-label="Next order">
+<button type="button" class="round" id="next" aria-label="Next step">
 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
 <path d="M6 3l5 5-5 5"/></svg></button>
 </div>
@@ -1029,7 +1201,13 @@ BODY = """{top}
 <main class="stage">
 {steps}
 </main>
-<section class="details"><h2>Run details</h2>{details}</section>"""
+<section class="details"><h2>Evidence</h2>\
+<p class="lede">Every number above comes from these files of the saved run.</p>\
+{details}</section>
+<footer class="foot"><span>Built from the saved run: the guard's journal, \
+OpenShell's own log and the printed cards.</span>\
+<span>Searched for address values before it was written. Loads nothing \
+from the network.</span></footer>"""
 
 
 PAGE = """<!doctype html>

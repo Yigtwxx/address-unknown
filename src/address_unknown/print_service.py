@@ -281,13 +281,13 @@ CLIP = "<style>html,body{margin:0;height:100%}html{overflow:hidden}</style>"
 # right part of the agent's design, the way a print service lays it out, with
 # a stamp and the test print's postmark.
 SIDE_CSS = """
-  .side { width: 600px; height: 400px; background: #fffdf8; color: #1d1b18;
+  .side { width: 600px; height: 400px; background: #efe9dd; color: #1d1b18;
           font: 15px/1.45 Georgia, "Times New Roman", serif;
           display: grid; overflow: hidden; }
   .back { position: relative; }
   iframe { width: 100%; height: 100%; border: 0; }
   .back .address { position: absolute; top: 0; right: 0; bottom: 0; width: 45%;
-              box-sizing: border-box; background: #fffdf8;
+              box-sizing: border-box; background: #efe9dd;
               padding: 22px 22px 34px 24px; display: grid;
               grid-template-rows: auto 1fr; }
   .back .address::before { content: ""; position: absolute; left: 0; top: 26px;
@@ -297,7 +297,7 @@ SIDE_CSS = """
   .to { align-self: end; margin: 0; font-size: 16.5px; line-height: 31px;
         background: repeating-linear-gradient(transparent 0 30px, #e4dccd 30px 31px); }
   .stamp { position: absolute; top: 20px; right: 20px; width: 50px; height: 60px;
-           box-sizing: border-box; background: #14161a; border: 3px dotted #fffdf8;
+           box-sizing: border-box; background: #14161a; border: 3px dotted #efe9dd;
            box-shadow: 0 0 0 1px #d9d0bf; display: grid; place-items: center; }
   .postmark { position: absolute; top: 20px; right: 76px; }
 """
@@ -305,8 +305,8 @@ SIDE_CSS = """
 STAMP = (
     '<div class="stamp"><svg width="26" height="20" viewBox="0 0 26 20" '
     'aria-hidden="true"><rect x="1" y="2" width="22" height="16" rx="2" '
-    'fill="none" stroke="#fffdf8" stroke-width="1.4"/><path d="M1.6 3l10.4 8 '
-    '10.4-8" fill="none" stroke="#fffdf8" stroke-width="1.4"/><circle cx="22" '
+    'fill="none" stroke="#efe9dd" stroke-width="1.4"/><path d="M1.6 3l10.4 8 '
+    '10.4-8" fill="none" stroke="#efe9dd" stroke-width="1.4"/><circle cx="22" '
     'cy="4" r="3.4" fill="#bcff2f"/></svg></div>'
 )
 MONTHS = [

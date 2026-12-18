@@ -1,12 +1,27 @@
 (() => {
   const root = document.documentElement;
   root.classList.replace("no-js", "js");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // The headline numbers count up once, from zero to the measured value.
+  if (!still.matches) {
+    document.querySelectorAll(".stat dd").forEach((dd) => {
+      const end = Number(dd.textContent);
+      if (!Number.isInteger(end) || end <= 0) return;
+      const start = performance.now();
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / 1100);
+        dd.textContent = String(Math.round(end * (1 - Math.pow(1 - t, 3))));
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      dd.textContent = "0";
+      requestAnimationFrame(tick);
+    });
+  }
   const steps = [...document.querySelectorAll(".step")];
   const marks = [...document.querySelectorAll("[data-go]")];
   const counter = document.getElementById("at");
   const play = document.getElementById("play");
   if (!steps.length || !play) return;
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   let at = 0;
   let timer = null;
   let turning = null;
@@ -17,16 +32,28 @@
         face.style.setProperty("--s", String(face.clientWidth / 600));
     });
   }
+  // Leave the flat resting state without animating, then turn in 3D.
+  function turn(card, to) {
+    if (card.classList.contains("rest")) {
+      card.classList.add("snap");
+      card.classList.remove("rest");
+      void card.offsetWidth;
+      card.classList.remove("snap");
+    }
+    card.classList.toggle("turned", to);
+    if (still.matches) card.classList.add("rest");
+  }
   function reveal(step, animate) {
     clearTimeout(turning);
     const card = step.querySelector(".card");
     if (!card) return;
+    card.classList.add("rest");
     if (!animate || still.matches) {
       card.classList.add("turned");
       return;
     }
     card.classList.remove("turned");
-    turning = setTimeout(() => card.classList.add("turned"), 1200);
+    turning = setTimeout(() => turn(card, true), 1200);
   }
   function show(n, animate = true) {
     at = (n + steps.length) % steps.length;
@@ -76,7 +103,14 @@
   document.querySelectorAll(".turn").forEach((button) =>
     button.addEventListener("click", () => {
       clearTimeout(turning);
-      button.closest(".step").querySelector(".card").classList.toggle("turned");
+      const card = button.closest(".step").querySelector(".card");
+      turn(card, !card.classList.contains("turned"));
+    }),
+  );
+  document.querySelectorAll(".card").forEach((card) =>
+    card.addEventListener("transitionend", (event) => {
+      if (event.target === card && event.propertyName === "transform")
+        card.classList.add("rest");
     }),
   );
   document.addEventListener("keydown", (event) => {

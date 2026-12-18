@@ -287,3 +287,50 @@ def test_build_viewer_message_names_whose_placeholder_it_is(run):
     (cards / "postcard_b1.json").write_text(json.dumps(record), "utf-8")
     first = orders(build_viewer(run_dir, cards, BOOK, SERVICE))[0]
     assert "Dear [their first name], love [owner&#x27;s first name]" in first, first
+
+
+def test_build_viewer_agent_markdown_is_formatted_and_still_escaped(run):
+    run_dir, cards = run
+    reply = "Done.\n\n| Person | Card |\n|---|---|\n| Sam | **sent** `x<y>` |\n"
+    (run_dir / "reply.md").write_text(reply, "utf-8")
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    assert "<th>Person</th>" in page and "<strong>sent</strong>" in page, "formatted"
+    assert "<code>x&lt;y&gt;</code>" in page, "markup inside stays text"
+
+
+def remote(stamp: str, extra: str = "") -> str:
+    head = f"2026-12-18 08:48:{stamp} address-unknown-guard INFO "
+    return head + "request refused reason=remote_reference" + extra + "\n"
+
+
+def test_build_viewer_folds_a_burst_of_identical_refusals(run):
+    run_dir, cards = run
+    with (run_dir / "middleware.log").open("a", encoding="utf-8") as log:
+        log.writelines(remote(f"06,{ms:03d}") for ms in (100, 130, 160))
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    refused = [o for o in orders(page) if 'class="step refused' in o]
+    assert len(refused) == 1, "three alike refusals in a burst are one step"
+    assert "Refused ×3" in refused[0] and "3 orders refused" in refused[0]
+    assert "older run" not in page, "the guard simply did not name a recipient"
+
+
+def test_build_viewer_keeps_refusals_apart_when_they_differ(run):
+    run_dir, cards = run
+    with (run_dir / "middleware.log").open("a", encoding="utf-8") as log:
+        log.write(remote("06,100"))
+        log.write(remote("06,130", " recipient=eddie"))
+        log.write(remote("09,000", " recipient=eddie"))
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    refused = [o for o in orders(page) if 'class="step refused' in o]
+    assert len(refused) == 3, "other person or a later time is a step of its own"
+    assert "×" not in "".join(refused), "nothing was folded"
+
+
+def test_build_viewer_message_leaves_out_the_card_style(run):
+    run_dir, cards = run
+    for path in cards.glob("*.json"):
+        record = json.loads(path.read_text("utf-8"))
+        record["backHTML"] = "<style>@page { size: 6in; }</style><p>Hi there</p>"
+        path.write_text(json.dumps(record), "utf-8")
+    page = build_viewer(run_dir, cards, BOOK, SERVICE)
+    assert "Hi there" in page and "@page" not in agent_side(page), "style is not text"
