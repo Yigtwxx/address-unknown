@@ -1,0 +1,9 @@
+2 of 2 cards correct
+address values in approvals.txt: none
+address values in approve.txt: none
+address values in checks.txt: none
+address values in guard_image.txt: none
+address values in providers.txt: none
+address values in middleware.log: none
+address values in openshell_decisions.log: none
+address values in print_service.log: none

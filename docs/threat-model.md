@@ -36,6 +36,8 @@ Names and postal addresses of the people on the list, and of the sender.
 | Listing every stored order | Only the create and status paths are allowed |
 | Encoding the address to get it out | The agent never has it |
 | Stopping the middleware | Requests fail closed |
+| Sending more cards than the owner approved | With an approval, the guard's ledger allows each approved person the approved number of cards; a second order is refused (`allowance_used`), and so is one sent while an earlier one has no reply (`order_pending`) |
+| Sending to someone the owner did not approve | That person gets no provider, so OpenShell has no value to fill in; an order built from their label names is refused (`recipient_not_approved`) |
 
 ## Known limits
 
@@ -49,5 +51,5 @@ Names and postal addresses of the people on the list, and of the sender.
 - A clean transcript shows that no known address appeared in that run. It is not a proof for every run.
 - If OpenShell is not in the path, the labels go out as they are. PostGrid's test mode accepted such an order (**tested** in phase 4); live mode was not tried. The local print service refused it.
 - In the 30 counted runs the agent never misplaced a label. In the steered runs it did when the owner asked and its notes did not mention the guard: the middleware refused all 4 such orders (phase 4, "Steered runs").
-- The middleware does not limit how many orders an agent places or what they cost. An idempotency key only stops an order that reuses a key; an order budget is not built. When the job is done, the owner can close ordering by detaching the key provider from the running sandbox (`scripts/close_orders.sh`); OpenShell then refuses the key's label.
+- Without an approval, the middleware does not limit how many orders an agent places or what they cost. With one (`address-unknown approve`), each approved person gets at most the approved number of cards; an order whose reply never came counts as used until the owner releases it. Cost is not limited either way. When the job is done, the owner can close ordering by detaching the key provider from the running sandbox (`scripts/close_orders.sh`); OpenShell then refuses the key's label.
 - HTTP trailers on replies are not filtered. Neither service sends any.

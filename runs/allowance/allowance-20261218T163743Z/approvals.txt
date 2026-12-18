@@ -1,0 +1,14 @@
+batch 20261218T163743Z-9a37aea1, 1 card(s) each
+ID        NICKNAME                  APPROVED  SENT  PENDING  UNKNOWN
+grandma   Grandma                   yes       1     0        0
+eddie     Cousin Eddie              yes       1     0        0
+mira      Mira                      no        0     0        0
+aunt_lou  Aunt Lou                  no        0     0        0
+uncle_ray Uncle Ray                 no        0     0        0
+nora      Nora                      no        0     0        0
+theo      Theo                      no        0     0        0
+priya     Priya                     no        0     0        0
+mr_abel   Mr Abel                   no        0     0        0
+coach_dee Coach Dee                 no        0     0        0
+sam       Sam                       no        0     0        0
+jun       Jun                       no        0     0        0
