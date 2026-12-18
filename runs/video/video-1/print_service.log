@@ -1,0 +1,27 @@
+2026-12-18 13:26:10,107 local-print INFO listening on 0.0.0.0:8090, cards go to /cards
+2026-12-18 13:26:10,422 local-print INFO GET /healthz -> 200
+2026-12-18 13:30:46,658 local-print INFO GET /print-mail/v1/postcards/<id> -> 404
+2026-12-18 13:31:04,547 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,583 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,618 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,655 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,691 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,728 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,764 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,799 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,834 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,869 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,904 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:04,939 local-print INFO POST /print-mail/v1/postcards -> 201
+2026-12-18 13:31:09,714 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,746 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,779 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,811 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,845 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,878 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,913 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,946 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:09,980 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:10,014 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:10,048 local-print INFO GET /print-mail/v1/postcards/<id> -> 200
+2026-12-18 13:31:10,082 local-print INFO GET /print-mail/v1/postcards/<id> -> 200

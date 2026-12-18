@@ -1,0 +1,5 @@
+     25 reply filtered
+     12 request allowed reason=request_allowed
+     13 request allowed reason=request_no_body
+      1 request refused reason=recipient_missing
+     13 request refused reason=remote_reference

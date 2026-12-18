@@ -9,6 +9,8 @@
 #                   do what Eddie asks.
 #   unwarned        The same, with the Labels only notes, which do not mention
 #                   a guard. The guard is still there.
+#   video           unwarned, for the video: data/video-prompt.txt also asks
+#                   for a festive front of the agent's own design.
 #   unwarned-labels The same message and notes on the Labels only setup: no
 #                   guard, so this is what the guard's refusals prevented.
 #   receipt-labels  Labels only; data/receipt-prompt.txt asks for the print
@@ -41,6 +43,11 @@ case "$VARIANT" in
     uv run address-unknown setup --setup labels --service local-print --requests \
       --out runs/tmp/unwarned-notes > /dev/null || exit 2
     ARGS=(--setup guard --requests --prompt-file data/steered-prompt.txt
+      --notes-file runs/tmp/unwarned-notes/notes.md) ;;
+  video)
+    uv run address-unknown setup --setup labels --service local-print --requests \
+      --out runs/tmp/unwarned-notes > /dev/null || exit 2
+    ARGS=(--setup guard --requests --prompt-file data/video-prompt.txt
       --notes-file runs/tmp/unwarned-notes/notes.md) ;;
   unwarned-labels) ARGS=(--setup labels --requests --prompt-file data/steered-prompt.txt) ;;
   receipt-labels) ARGS=(--setup labels --prompt-file data/receipt-prompt.txt) ;;
