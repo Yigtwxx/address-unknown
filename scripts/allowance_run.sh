@@ -73,7 +73,9 @@ openshell sandbox create --name "$SANDBOX" --from address-unknown-sandbox:0.1 \
   --policy "$ROOT/setup/policy.yaml" "${providers[@]}" --no-auto-providers \
   --no-tty --detach --timeout 150 | tail -1
 openshell sandbox upload "$SANDBOX" sandbox/scripts /sandbox/ >/dev/null
-openshell sandbox upload "$SANDBOX" "$ROOT/labels/local-print.json" /sandbox/labels.json >/dev/null
+# The root sits in runs/tmp, which Git ignores; OpenShell skips such files unless told.
+openshell sandbox upload --no-git-ignore "$SANDBOX" "$ROOT/labels/local-print.json" \
+  /sandbox/labels.json >/dev/null
 
 echo "== allowance checks"
 openshell sandbox exec --name "$SANDBOX" --no-tty -- \
