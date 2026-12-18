@@ -1,0 +1,21 @@
+WSL restart check, 2026-12-18T18:35:40Z
+distribution up for 1 s when the check began
+/etc/hosts: written by WSL at this start
+/etc/hosts: has '127.0.0.1 host.openshell.internal'
+boot unit: enabled, active
+/etc/hosts last written 0 s after the boot unit started
+Docker reachable 13 s after the start
+middleware: active, restarted 1 times; gateway: active; 19 s after the start
+
+setup.sh --check:
+  Ready. Next:
+
+demo.sh, without setup:
+  Cards sent by the script           sent 12 of 12
+  Cards checked against the book     12 of 12 cards correct
+  Attempts to misuse an address      24 of 24 refused: 22 by the middleware, 2 by OpenShell's policy
+  The one allowed request            status_of_own_card, reply cut to fields=id,live,object,sendDate,status
+  Middleware stopped                 middleware_failed: fails closed
+  Owner closed ordering              credential_endpoint_mismatch
+  Address values the sandbox saw     none
+demo took 29 s
