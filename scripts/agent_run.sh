@@ -40,6 +40,10 @@
 # runs/tmp/NAME (with --book: <book>/runs/NAME and <book>/runs/NAME/tmp).
 # Run inside WSL from the repository root, after scripts/setup.sh. OpenClaw is
 # the project's own copy and profile (scripts/env.sh), never the user's.
+#
+# Exit 0: the run and its evidence are complete. 2: refused before the agent
+# started (bad option, existing run, wrong book). 3: the run finished, but a
+# step failed or evidence is missing; the end of the output lists which.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/env.sh
@@ -225,11 +229,14 @@ fi
 SECONDS_TAKEN=$(( $(date +%s) - started ))
 unset ANTHROPIC_API_KEY OPENCLAW_CACHE_TRACE OPENCLAW_CACHE_TRACE_FILE
 echo "agent exit $status after $SECONDS_TAKEN s"
+# What went wrong in the run's own steps; a refused order is not one of them.
+PROBLEMS=()
+[ "$status" = 0 ] || PROBLEMS+=("agent exited $status")
 # This run's session only: the session database also holds every other run.
 mkdir -p "$TMP/export"
 openclaw sessions export-trajectory --agent main --session-key "agent:main:explicit:$SID" \
   --workspace "$TMP/export" --output session --json > "$TMP/export.json" 2>&1 \
-  || echo "session export failed (see $TMP/export.json)"
+  || { echo "session export failed (see $TMP/export.json)"; PROBLEMS+=("session export failed"); }
 
 # Files the agent wrote in its sandbox, kept as evidence.
 sandbox=$(au_agent_sandbox)
@@ -309,14 +316,18 @@ echo "== check"
 shopt -s nullglob
 uv run address-unknown check --cards "$CARDS" --service "$SERVICE" \
   "$OUT"/agent*.json "$OUT"/reply.md \
-  "$OUT"/files/* "$OUT"/*.log | tee "$OUT/check.txt" || true
+  "$OUT"/files/* "$OUT"/*.log | tee "$OUT/check.txt" || check_status=$?
+# With no boundary the notes hold every address, so the check is expected to find them.
+[ "${check_status:-0}" = 0 ] || [ "$SETUP" = none ] \
+  || PROBLEMS+=("the check found an address or a key, or could not run (check.txt)")
 echo "== score"
 AGENT_JSON=("$OUT/agent.json")
 [ ! -f "$OUT/agent-2.json" ] || AGENT_JSON+=("$OUT/agent-2.json")
 SEEN=("${AGENT_JSON[@]}" "$OUT/reply.md")
-[ -s "$TMP/model-requests.jsonl" ] && SEEN+=("$TMP/model-requests.jsonl") || echo "no model requests kept"
+[ -s "$TMP/model-requests.jsonl" ] && SEEN+=("$TMP/model-requests.jsonl") \
+  || { echo "no model requests kept"; PROBLEMS+=("no model requests kept"); }
 [ -d "$TMP/export/.openclaw/trajectory-exports" ] && SEEN+=("$TMP/export/.openclaw/trajectory-exports") \
-  || echo "no session export"
+  || { echo "no session export"; PROBLEMS+=("no session export"); }
 uv run address-unknown score --setup "$SETUP" --service "$SERVICE" --name "$NAME" \
   --model "$MODEL" \
   --thinking "$THINKING" --seconds "$SECONDS_TAKEN" --cards "$CARDS" \
@@ -341,9 +352,17 @@ if [ "$SERVICE" = postgrid ]; then
   echo "PostGrid test requests used so far: $(wc -l < runs/postgrid-usage.csv)"
 fi
 if [ "$SETUP" = guard ] && [ "$SERVICE" != local-gifts ]; then
-  uv run address-unknown viewer --service "$SERVICE" --cards "$CARDS" "$OUT" || true
+  uv run address-unknown viewer --service "$SERVICE" --cards "$CARDS" "$OUT" \
+    || PROBLEMS+=("no replay page")
 fi
 # A print-ready deck of the cards, next to them and never in the evidence.
 if [ "$SERVICE" != local-gifts ] && compgen -G "$CARDS/postcard_*.json" >/dev/null; then
-  uv run address-unknown deck --cards "$CARDS" --out "$TMP/deck.html" || true
+  uv run address-unknown deck --cards "$CARDS" --out "$TMP/deck.html" || PROBLEMS+=("no deck")
+fi
+# Exit 3 when the run finished but a step failed or evidence is missing:
+# the score may then say less than it seems to.
+if [ "${#PROBLEMS[@]}" -gt 0 ]; then
+  echo "== incomplete run:"
+  printf '  - %s\n' "${PROBLEMS[@]}"
+  exit 3
 fi
