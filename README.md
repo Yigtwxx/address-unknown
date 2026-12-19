@@ -4,6 +4,8 @@
 
 Address Unknown is an [OpenClaw](https://github.com/openclaw/openclaw) assistant that sends a Christmas card to everyone on your list without learning where anyone lives. It writes each card, places the print order and tells you what went out. The street addresses stay on your machine, outside the agent's sandbox, held by [NVIDIA OpenShell](https://github.com/ai-openshell/openshell). Custom OpenShell middleware checks every order on its way out and every reply on its way back.
 
+[Demo video (99 s)](https://youtu.be/yV3Sp4D-jkE) · [Write-up on DEV](https://dev.to/yigtwx/address-unknown-my-agent-sent-the-christmas-cards-and-never-learned-where-anyone-lives-al9) · [Replay of the run in the video](https://yigtwxx.github.io/address-unknown/runs/continue/continue-2/viewer.html)
+
 ![Left, the order as the agent sent it, abridged: every address field holds a label such as GRANDMA_LINE1. Right, the card the print service printed, with the fictional address OpenShell filled in.](docs/media/before-after.png)
 
 ## Your own list, three commands
