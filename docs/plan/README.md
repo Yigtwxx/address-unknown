@@ -9,8 +9,8 @@ Deadline: 24 December 2026, 10:59 Istanbul time (23 December, 23:59 Pacific). Th
 | [2. Boundary](phase-2-boundary.md) | Done 18 Dec | Middleware and policy work without an agent |
 | [3. Agent](phase-3-agent.md) | Done 18 Dec | Full run from the owner's message to the printed card |
 | [4. Measure](phase-4-measure.md) | Done 18 Dec, then added to | Results table from saved runs; later runs and reviews below it |
-| [5. Video and post](phase-5-video-and-post.md) | 21–22 Dec | Demo and draft ready |
-| [6. Submit](phase-6-submit.md) | 22 Dec evening | Survey sent, entry published |
+| [5. Video and post](phase-5-video-and-post.md) | 19–22 Dec | Demo and draft ready |
+| [6. Submit](phase-6-submit.md) | 22 Dec evening at the latest | Survey sent, entry published |
 
 ## Rules
 

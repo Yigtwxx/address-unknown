@@ -869,7 +869,7 @@ def _run_meta(run_dir: Path) -> list[str]:
         parts.append(f"{len(metas)} turns")
     durations = [m.get("durationMs") for m in metas]
     if all(isinstance(d, int) for d in durations):
-        parts.append(f"{round(sum(durations) / 1000)} s")  # type: ignore[arg-type]
+        parts.append(f"{round(sum(durations) / 1000)} s in OpenClaw")  # type: ignore[arg-type]
     costs = [
         (((m.get("agentMeta") or {}).get("usage") or {}).get("cost") or {}).get("total")
         for m in metas

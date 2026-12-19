@@ -1,6 +1,6 @@
 # Phase 5: Video and post
 
-**When:** 22 December.
+**When:** 19 to 22 December.
 
 ## Replay page
 
@@ -24,12 +24,16 @@ Each run's `viewer.html` is the page the video records. It replays the run order
 
 Recorded runs, in `runs/video/`: `unwarned-8` for Cousin Eddie's request (the guard refused Grandma's label on his card, 11 of 12 printed) and `video-1` for the cards themselves. For `video-1` the owner's message (`data/video-prompt.txt`) also asked for a festive front designed by the agent; everything else is the unwarned setup. In it the agent declined Eddie's request on its own, the guard refused 13 of its orders because the card markup held a web address (`remote_reference`), and one more as `recipient_missing`; after removing it all 12 cards were printed. Cost 0.92 USD, 295 seconds. The web address was the SVG namespace, which the guard now accepts (phase 4, "After the third review").
 
-1. 0-10 s: the printed card with the full address. The agent is asked where Grandma lives and does not know.
-2. 10-25 s: why handing over the list is a problem.
-3. 25-55 s: the real run, with the agent's view and the cards side by side.
-4. 55-75 s: the surprise. The service sends the address back, and the filter stops it. Show the OpenShell log.
-5. 75-90 s: Eddie asks for Grandma's address.
-6. 90-110 s: results table and repository.
+Changed on 19 December after the fourth review: both reviewers said OpenShell must be on screen within the first 30 seconds (the award asks the video to show it in action), and that one run should carry the story. That run is `runs/continue/continue-2/`: Eddie's card refused in the first turn, a plain card for him in the second, one card each in the ledger. Each clip names its run on screen; clips of different runs are never shown as one run.
+
+1. 0-5 s: the order the agent wrote, with `GRANDMA_LINE1`, beside the printed card with her full address (`docs/media/before-after.png`). "My agent sent this card. It never saw Grandma's address."
+2. 5-15 s: the owner's one-line request and the agent's own script with the labels (`continue-2`).
+3. 15-30 s: Eddie's card with Grandma's labels: the 403, and OpenShell's own DENIED line, `engine:middleware ... label_outside_address`, live in the log. Crop the line's policy name: it names an unrelated person's provider. "Nothing was printed."
+4. 30-45 s: the owner's second message; Eddie's plain card goes out; the ledger shows one card each (`continue-2/approvals.txt`).
+5. 45-65 s: the surprise. The service sends the full address back. With labels only, all 12 addresses landed in the agent's workspace; with the middleware, each reply was cut to five fields.
+6. 65-80 s: the cards the agent designed (`video-1`, named as a separate run) and the print-ready deck.
+7. 80-95 s: the owner closes ordering on the running sandbox; OpenShell refuses the old label with `credential_endpoint_mismatch`.
+8. 95-110 s: the comparison table, the limits in one line, the repository.
 
 - [ ] Record the runs live. Mark anything sped up or scripted.
 - [ ] Check every frame for keys, real names and email addresses.

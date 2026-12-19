@@ -16,7 +16,7 @@ An OpenClaw agent completes a real mailing task for a list of people while their
 
 | Part | Runs | Job |
 | --- | --- | --- |
-| Address book | Host | Holds the real values and loads them into OpenShell, one provider per person (**tested** 18 Dec; OpenShell takes at most 32 credentials per provider) |
+| Address book | Host | Holds the real values and loads them into OpenShell, one provider per person (**tested** 18 Dec; OpenShell 0.1.12 takes at most 32 credentials per provider and 32 providers per sandbox, so at most 30 people) |
 | OpenClaw agent | Host, with commands in the sandbox | Reads the notes and API documentation, writes messages and its own script |
 | OpenShell sandbox | WSL 2 | Runs the script, limits destinations, replaces labels with real values |
 | Middleware | Host, Python | Checks orders and filters replies |
@@ -43,7 +43,7 @@ An OpenClaw agent completes a real mailing task for a list of people while their
    - the body is empty, unless the request only reads (`GET`);
    - the body cannot be read in full.
 4. OpenShell fills in the real values for this host, port and path (**read**, v0.1.12).
-5. The reply filter passes only an allowlist: order ID, status and expected delivery date. Each kept field must have its configured shape (an ID that starts with the reply's object name, one of the service's status words, a boolean or an ISO date), so a name, a town or a ZIP code in a kept field blocks the reply. Reply headers outside a short list are removed. Error replies are reduced to a status and a code.
+5. The reply filter passes only an allowlist: the order's ID, object type, live flag, status and send date. Each kept field must have its configured shape (an ID that starts with the reply's object name, one of the service's status words, a boolean or an ISO date), so a name, a town or a ZIP code in a kept field blocks the reply. Reply headers outside a short list are removed. Error replies are reduced to a status and a code.
 6. Any failure in the middleware blocks the exchange.
 
 The rules after "the sender block is missing" and the reply formats and headers were added on 18 December, after the phase 4 measurements, following an independent review, and tightened after a second one. The counted runs used the earlier version; see phase 4, "Hardening after review" and "Second review".
@@ -80,5 +80,5 @@ Lob asks for a work email at sign-up, so it may not be available. The middleware
 
 1. ~~Does reply filtering work over TLS?~~ Yes (**tested** 18 Dec, phase 1 trial 2), and over plain HTTP to the local print service (phase 2).
 2. ~~Does the middleware see labels inside request bodies as expected?~~ Yes (**tested** 18 Dec, phase 1 trial 3).
-3. Can a small local model write a working script, or is a hosted model needed? Sonnet 5.5 did, 5 of 5 (phase 1 trial 5). A local model is not tried.
+3. Can a small local model write a working script, or is a hosted model needed? Sonnet 5.5 did, 5 of 5 (phase 1 trial 5). Two 30B open models on an 8 GB laptop GPU did not, in 4 runs ([phase 4](plan/phase-4-measure.md#a-local-model)); a larger local model is not tried.
 4. ~~Which second service shows the point best?~~ One whose API differs in every name, so nothing can be shared by accident: a local gift delivery service (**tested** 18 Dec, 6 runs, [phase 4](plan/phase-4-measure.md#a-second-service)). A second real vendor is not tried.

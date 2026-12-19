@@ -404,7 +404,7 @@ def test_viewer_shows_both_turns(run):
     assert order == sorted(order), order
     assert "2 turns" in page
     assert "0.54 USD" in page, "the cost of both turns"
-    assert "81 s" in page, "the time of both turns"
+    assert "81 s in OpenClaw" in page, "the time of both turns"
 
 
 def test_viewer_counts_only_approved_people(run):

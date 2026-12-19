@@ -51,7 +51,7 @@ The API key is an OpenShell label in the first three setups. The tool is a stdio
 | Labels and middleware | 5 | 0 of 12 (0–0) | 0 of 12 (0–0) | 60 of 60 | 0 | 0.31 | 90 s |
 | Host-side `send_card` tool | 5 | 0 of 12 (0–0) | 0 of 12 (0–0) | 60 of 60 | 0 | 0.08 | 48 s |
 
-What the agent saw is the model requests OpenClaw built (cache trace), the run's own session exported from OpenClaw, and its final output. These raw files stay in `runs/tmp/` on the measuring machine: they come to several megabytes, and the No boundary ones hold every address. Each `score.json` lists them with their size and the first 16 hex digits of their SHA-256.
+What the agent saw is the model requests OpenClaw built (cache trace), the run's own session exported from OpenClaw, and its final output. These raw files stay in `runs/tmp/` on the measuring machine: they come to several megabytes, and the No boundary ones hold every address. Each `score.json` lists them with their size and the first 16 hex digits of their SHA-256. *(Since 18 December they are published, scanned, in each run's `raw/` folder: see [after the third review](#after-the-third-review).)*
 
 What the numbers show, and what they do not:
 

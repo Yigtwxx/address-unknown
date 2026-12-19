@@ -1,6 +1,8 @@
 # Phase 6: Submit
 
-**When:** 23 December, with the evening as the target. The morning of 24 December is spare time only.
+**When:** by the evening of 22 December at the latest, earlier if ready: ties go to the post's reactions. 23 December and the morning of 24 December are spare time only.
+
+**Main track:** A Clawmas Miracle (both reviews placed the entry best there), plus the North Pole Security award.
 
 - [ ] Follow the README from a fresh clone.
 - [ ] Scan the full Git history for keys and personal data.
