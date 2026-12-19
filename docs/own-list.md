@@ -3,13 +3,13 @@
 Your Google Contacts become a private book, you approve who gets a card and how many, and the agent sends them. Inside WSL, after `scripts/setup.sh`:
 
 ```bash
-uv run address-unknown import contacts.csv --sender "First Last" --name family
+uv run address-unknown import /mnt/c/Users/YOU/Downloads/contacts.csv --sender "First Last" --name family
 uv run address-unknown approve --book family --all --per-person 1
 bash scripts/agent_run.sh christmas --book family
 uv run address-unknown approvals --book family
 ```
 
-- **`import`** reads a Google Contacts export ("Google CSV", the current or the older column names). It reads only names, nicknames, addresses and, with `--notes`, the Notes column. The sender is the row whose first and last name match `--sender`. People get IDs `p01`, `p02` and so on, so no label carries a name. The report names row numbers and reason codes (below), never a value. `--force` replaces a book and its approval and keeps its runs.
+- **`import`** reads a Google Contacts export ("Google CSV", the current or the older column names). It reads only names, nicknames, addresses and, with `--notes`, the Notes column. The sender is the row whose first and last name match `--sender`. People get IDs `p01`, `p02` and so on, so no label carries a name. The report names row numbers and reason codes (below), never a value, and ends with the export row each ID came from (`p01: row 3`), so you can choose whom to approve from your own file. `--force` replaces a book and its approval and keeps its runs.
 - **`approve`** names the people who may get a card (`--all` or `--people p01,p03`) and how many each (`--per-person`). Only approved people get labels and notes, and the guard refuses any card beyond the approval. Approving again starts a new batch.
 - **`agent_run.sh --book`** runs the agent against the book. The run, its cards, its replay page and `deck.html` go to the book's `runs/`, not to the repository's.
 - **`approvals`** shows the cards sent, pending and unknown for each person. An order whose reply never came stays pending, and one with a 5xx reply counts as unknown. Each still counts as used, because the card may have been printed. If you know it was not, `--release p03` frees that person's pending and unknown cards.

@@ -494,6 +494,11 @@ def cmd_import(
     people = imported.book["people"]
     count = len(people) if isinstance(people, list) else 0
     print(f"imported {count} people into {directory}")
+    # Which row each ID came from, so the owner can choose whom to approve
+    # by looking at their own export; no value is printed.
+    for person_id, number in imported.rows:
+        print(f"{person_id}: row {number}")
+    print("approve with --all, or --people p01,p02,...")
     return 0
 
 

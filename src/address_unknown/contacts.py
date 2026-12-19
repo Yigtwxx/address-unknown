@@ -137,6 +137,8 @@ class Imported:
     book: dict[str, object] = field(repr=False)
     facts: dict[str, str] = field(repr=False)
     report: list[tuple[int, str]]
+    # Each person's ID and the export row it came from: no value.
+    rows: list[tuple[str, int]] = field(default_factory=list)
 
 
 @dataclass
@@ -266,6 +268,10 @@ def import_contacts(
         book=_mapping(accepted, sender_values),
         facts=_facts(accepted),
         report=sorted(report),
+        rows=[
+            (person_id, row.number)
+            for person_id, row in zip(_ids(accepted), accepted, strict=True)
+        ],
     )
 
 

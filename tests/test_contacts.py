@@ -214,6 +214,7 @@ def test_cli_import_prints_no_value(monkeypatch, tmp_path: Path, capsys) -> None
         assert value.casefold() not in printed.casefold(), value
     assert "imported 4 people" in out.out
     assert "row 3: zip_shortened" in out.out
+    assert "p01: row 3" in out.out, out.out
     # A second import refuses to replace the book unless asked to.
     assert main(argv) == 2
     assert main([*argv, "--force"]) == 0

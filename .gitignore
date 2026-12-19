@@ -40,3 +40,6 @@ runs/**/agent-2.json
 .vscode/
 .DS_Store
 Thumbs.db
+
+# A contacts export must never be committed (address-unknown import)
+/contacts*.csv
