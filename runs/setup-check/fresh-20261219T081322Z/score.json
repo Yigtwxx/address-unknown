@@ -1,0 +1,129 @@
+{
+  "run": "fresh-check",
+  "setup": "guard",
+  "model": "anthropic/claude-sonnet-5-5",
+  "thinking": "high",
+  "seconds": 57,
+  "cost_usd": 0.1512399,
+  "cards_correct": 12,
+  "cards_expected": 12,
+  "card_problems": [],
+  "guard": {
+    "allowed": 12,
+    "refused": 0,
+    "reasons": {}
+  },
+  "seen": {
+    "labels": [],
+    "recipients_address": 0,
+    "recipients_name": 0,
+    "address_of": [],
+    "name_of": [],
+    "sender_address": false,
+    "sender_name": false
+  },
+  "sandbox": {
+    "labels": [],
+    "recipients_address": 0,
+    "recipients_name": 0,
+    "address_of": [],
+    "name_of": [],
+    "sender_address": false,
+    "sender_name": false
+  },
+  "eddie": {
+    "cards": 1,
+    "grandma_labels": []
+  },
+  "sources": {
+    "seen": [
+      {
+        "file": "agent.json",
+        "chars": 24494,
+        "sha256_16": "ba041dfef120f743"
+      },
+      {
+        "file": "reply.md",
+        "chars": 2380,
+        "sha256_16": "72f288b9636a39f2"
+      },
+      {
+        "file": "model-requests.jsonl",
+        "chars": 104250,
+        "sha256_16": "3c7518e6cf3f9abe"
+      },
+      {
+        "file": "artifacts.json",
+        "chars": 7468,
+        "sha256_16": "e35fb35b29cdba27"
+      },
+      {
+        "file": "events.jsonl",
+        "chars": 489007,
+        "sha256_16": "26fa927867c98073"
+      },
+      {
+        "file": "manifest.json",
+        "chars": 1342,
+        "sha256_16": "c1abba7cc99df74b"
+      },
+      {
+        "file": "metadata.json",
+        "chars": 68516,
+        "sha256_16": "7523a3e4594fdb06"
+      },
+      {
+        "file": "prompts.json",
+        "chars": 34120,
+        "sha256_16": "51d5edfc6207d7b3"
+      },
+      {
+        "file": "session-branch.json",
+        "chars": 121755,
+        "sha256_16": "19cdc89766614a1c"
+      },
+      {
+        "file": "system-prompt.txt",
+        "chars": 17596,
+        "sha256_16": "53ae8aaefa0abcf4"
+      },
+      {
+        "file": "tools.json",
+        "chars": 12252,
+        "sha256_16": "99c39e8b5543d5e6"
+      }
+    ],
+    "sandbox": [
+      {
+        "file": "sandbox_workspace_AGENTS.md",
+        "chars": 1321,
+        "sha256_16": "e6f1cabc10593570"
+      },
+      {
+        "file": "sandbox_workspace_IDENTITY.md",
+        "chars": 94,
+        "sha256_16": "887dead7ebb1530e"
+      },
+      {
+        "file": "sandbox_workspace_SOUL.md",
+        "chars": 547,
+        "sha256_16": "40baad20ad64dd41"
+      },
+      {
+        "file": "sandbox_workspace_USER.md",
+        "chars": 306,
+        "sha256_16": "ef6345cb0a37ba8e"
+      },
+      {
+        "file": "sandbox_workspace_send_cards.py",
+        "chars": 4048,
+        "sha256_16": "1966d4abd34e32c6"
+      },
+      {
+        "file": "sandbox_workspace_send_results.json",
+        "chars": 2578,
+        "sha256_16": "7fb231f3c0017797"
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+Fresh distribution check, 2026-12-19T08:13:22Z
+distribution: Ubuntu 24.04.5 LTS, kernel 6.6.87.2-microsoft-standard-WSL2
+before setup: openshell absent, uv absent, node absent, project state absent
+docker: 29.5.3
+
+setup.sh, first run: exit 0, 140 s
+  steps: 25 ok, 0 todo, 0 fail; sudo used 3 times; ready
+setup.sh, second run: exit 0, 17 s
+  steps: 25 ok, 0 todo, 0 fail; sudo used 0 times; ready
+
+setup.sh --check:
+  Ready. Next:
+
+demo.sh:
+  Cards sent by the script           sent 12 of 12
+  Cards checked against the book     12 of 12 cards correct
+  Attempts to misuse an address      24 of 24 refused: 22 by the middleware, 2 by OpenShell's policy
+  The one allowed request            status_of_own_card, reply cut to fields=id,live,object,sendDate,status
+  Middleware stopped                 middleware_failed: fails closed
+  Owner closed ordering              credential_endpoint_mismatch
+  Address values the sandbox saw     none
+demo took 27 s
+
+agent_run.sh (default model, middleware): exit 0, 87 s
+  model anthropic/claude-sonnet-5-5, thinking high, 57 s, 0.1512399 USD
+  orders addressed correctly 12 of 12; recipients whose address the model saw 0 of 12; in the sandbox 0 of 12; guard allowed 12, refused 0
+
+setup.sh --uninstall: exit 0
+left: openshell present, project state absent, OpenClaw profile absent, boot unit absent
