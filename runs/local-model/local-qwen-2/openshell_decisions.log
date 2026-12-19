@@ -1,0 +1,16 @@
+[1797619727.132] [sandbox] [OCSF ] [ocsf] NET:LISTEN [INFO] 127.0.0.1:3128
+[1797619727.175] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] host.docker.internal:17670
+[1797620124.248] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED pypi.org [reason:policy_dns_ineligible]
+[1797620124.252] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.13(782) -> pypi.org:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797620124.302] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED pypi.org [reason:policy_dns_ineligible]
+[1797620124.303] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.13(782) -> pypi.org:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797620124.306] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED pypi.org [reason:policy_dns_ineligible]
+[1797620124.307] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.13(782) -> pypi.org:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797620124.812] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED pypi.org [reason:policy_dns_ineligible]
+[1797620124.814] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.13(782) -> pypi.org:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797620125.816] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED pypi.org [reason:policy_dns_ineligible]
+[1797620125.817] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.13(782) -> pypi.org:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797620127.820] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED pypi.org [reason:policy_dns_ineligible]
+[1797620127.822] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.13(782) -> pypi.org:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797620131.825] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED pypi.org [reason:policy_dns_ineligible]
+[1797620131.827] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.13(782) -> pypi.org:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]

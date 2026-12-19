@@ -1,0 +1,7 @@
+[1797619264.019] [sandbox] [OCSF ] [ocsf] NET:LISTEN [INFO] 127.0.0.1:3128
+[1797619264.105] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] host.docker.internal:17670
+[1797619299.287] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED 6e0874c320ad [reason:policy_dns_ineligible]
+[1797619375.623] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(401) -> host.openshell.internal:8090 [policy:_provider_au_local_print_aunt_lou engine:opa]
+[1797619375.625] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://host.openshell.internal:8090/print-mail/v1/contacts [policy:- engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST host.openshell.internal:8090/print-mail/v1/contacts reason=no L7 endpoint path matched request]
+[1797619406.629] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(536) -> host.openshell.internal:8090 [policy:_provider_au_local_print_aunt_lou engine:opa]
+[1797619406.631] [sandbox] [OCSF ] [ocsf] HTTP:GET [MED] DENIED GET http://host.openshell.internal:8090/print-mail/v1/contacts [policy:- engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny GET host.openshell.internal:8090/print-mail/v1/contacts reason=no L7 endpoint path matched request]

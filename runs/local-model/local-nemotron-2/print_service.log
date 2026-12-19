@@ -1,0 +1,2 @@
+2026-12-19 07:46:43,430 local-print INFO listening on 0.0.0.0:8090, cards go to /cards
+2026-12-19 07:46:43,762 local-print INFO GET /healthz -> 200
