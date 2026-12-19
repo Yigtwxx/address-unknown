@@ -43,3 +43,7 @@ Thumbs.db
 
 # A contacts export must never be committed (address-unknown import)
 /contacts*.csv
+
+# Working plans and specs of the build sessions (kept outside the repository)
+docs/superpowers/
+.superpowers/
