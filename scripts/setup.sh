@@ -14,10 +14,12 @@
 # Downloads: OpenShell 0.1.12, Node and, when the system has none, uv are
 # pinned by SHA-256; OpenClaw and its OpenShell plugin by exact npm version
 # (npm checks the registry's own hash).
-# sudo is used for four things only, each announced first: installing the
+# sudo is used for these things only, each announced first: installing the
 # OpenShell package, keeping your user services running without a terminal
-# (linger), one /etc/hosts line, and the boot unit that adds that line again
-# after WSL restarts (/etc/systemd/system/address-unknown-hosts.service).
+# (linger), one /etc/hosts line, the boot unit that adds that line again
+# after WSL restarts (/etc/systemd/system/address-unknown-hosts.service) and,
+# only when your user services started before you joined the docker group,
+# restarting them once.
 #
 # Your own OpenClaw is not touched. This project runs its own pinned copy from
 # ~/.local/share/address-unknown with the OpenClaw profile "address-unknown"
@@ -213,6 +215,23 @@ docker_info="$(docker info --format '{{.OperatingSystem}} {{.ServerVersion}}' 2>
   || fail "Docker is not reachable from this distribution" \
     "start Docker Desktop and turn on Settings > Resources > WSL integration for it"
 ok "Docker: $docker_info"
+# The middleware runs under systemd's user manager, which keeps the groups it
+# started with. Docker Desktop adds you to the docker group when its WSL
+# integration is turned on; a user manager started before that cannot reach
+# Docker even though this terminal can.
+user_docker() { systemd-run --user --quiet --wait --pipe --collect docker info >/dev/null 2>&1; }
+if user_docker; then
+  ok "user services reach Docker"
+elif [ "$MODE" = check ]; then
+  todo "your user services cannot reach Docker: they started before you joined the docker group"
+else
+  as_root "restart your user services once, so they join the docker group" \
+    systemctl restart "user@$(id -u).service"
+  for _ in $(seq 20); do user_docker && break; sleep 1; done
+  user_docker || fail "your user services cannot reach Docker" \
+    "in Windows run 'wsl --terminate <this distribution>', then open WSL and run this script again"
+  ok "user services reach Docker (restarted once)"
+fi
 
 free_kb="$(df -Pk "$HOME" | awk 'NR == 2 {print $4}')"
 [ "$free_kb" -ge $((5 * 1024 * 1024)) ] || fail "less than 5 GB free in $HOME"
