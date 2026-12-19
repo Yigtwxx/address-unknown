@@ -497,3 +497,8 @@ fi
 echo "  Ready. Next:"
 echo "    bash scripts/demo.sh                      no model, no key, about a minute"
 echo "    bash scripts/agent_run.sh my-first-run    the agent itself; needs MODEL_API_KEY"
+# README's `uv run address-unknown ...` commands need uv in your own shell.
+if [ "$(command -v uv)" = "$AU_HOME/bin/uv" ]; then
+  echo "  uv was installed for this project only; for the uv commands in README, first run:"
+  echo "    export PATH=\"$AU_HOME/bin:\$PATH\""
+fi

@@ -38,6 +38,11 @@ for entry in "${RUNS[@]}"; do
   if [ "$started" = 0 ]; then
     [ "$name" = "$start" ] && started=1 || continue
   fi
+  # A saved run is evidence in Git: never replaced unless asked (REPLACE=1).
+  if [ -e "$DEST/$name" ] && [ "${REPLACE:-0}" != 1 ]; then
+    echo "$DEST/$name exists: a saved run is not replaced (set REPLACE=1 to do so)" >&2
+    exit 2
+  fi
   echo "=== $name ($setup${extra:+ $extra}) $(date '+%H:%M:%S')"
   bash scripts/agent_run.sh "$name" --setup "$setup" $extra \
     --model anthropic/claude-opus-5-5 > "runs/tmp/$name.out" 2>&1

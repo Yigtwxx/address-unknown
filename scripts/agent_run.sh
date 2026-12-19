@@ -78,11 +78,25 @@ if [ -n "$BOOK" ]; then
     echo "run: uv run address-unknown approve --book $BOOK --all" >&2
     exit 2
   fi
+  # A real list only ever runs with the labels and the middleware: the other
+  # setups exist to measure against, and "none" gives the agent the addresses.
+  if [ "$SETUP" != guard ]; then
+    echo "--book runs only with --setup guard (the labels and the middleware)" >&2
+    exit 2
+  fi
+  case "$NAME" in
+    "" | [!A-Za-z0-9]* | *[!A-Za-z0-9_-]*) echo "bad run name: $NAME" >&2; exit 2 ;;
+  esac
   # Everything this run writes about the owner's people stays in the book.
   umask 077
   export ADDRESS_UNKNOWN_ROOT="$BOOK_DIR"
   OUT="$BOOK_DIR/runs/$NAME"
   TMP="$BOOK_DIR/runs/$NAME/tmp"
+  # An earlier run's cards and deck are the owner's record: never replaced.
+  if [ -e "$OUT" ]; then
+    echo "book $BOOK already has a run named $NAME; choose another name" >&2
+    exit 2
+  fi
 else
   OUT="$PWD/runs/agent/$NAME"
   TMP="$PWD/runs/tmp/$NAME"
@@ -138,6 +152,7 @@ if [ "$SERVICE" = postgrid ]; then
   export PRINT_API_KEY
 else
   KEY_FILE=runs/tmp/local-print.key
+  mkdir -p runs/tmp
   if [ ! -s "$KEY_FILE" ]; then
     (umask 077 && python3 -c 'import secrets; print(secrets.token_hex(24))' > "$KEY_FILE")
   fi

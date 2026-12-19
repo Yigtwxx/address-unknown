@@ -161,6 +161,11 @@ fi
 
 for n in $(seq "$FIRST" $((FIRST + RUNS - 1))); do
   name="$VARIANT-$n"
+  # A saved run is evidence in Git: never replaced unless asked (REPLACE=1).
+  if [ -e "$DEST/$name" ] && [ "${REPLACE:-0}" != 1 ]; then
+    echo "$DEST/$name exists: a saved run is not replaced (set REPLACE=1 to do so)" >&2
+    exit 2
+  fi
   echo "=== $name $(date '+%H:%M:%S')"
   if [ -n "${APPROVE+x}" ]; then
     uv run address-unknown approve "${APPROVE[@]}" > /dev/null || exit 2

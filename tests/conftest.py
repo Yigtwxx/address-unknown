@@ -1,6 +1,46 @@
+import re
+from pathlib import Path
+
 import pytest
 
-from address_unknown.request_check import RequestConfig
+ROOT = Path(__file__).resolve().parents[1]
+GEN = ROOT / "src" / "address_unknown" / "gen"
+
+
+def _generate_stubs() -> None:
+    """Build the gRPC stubs that scripts/gen_proto.sh builds (Git ignores
+    them), so that a fresh clone can run the tests without WSL or setup."""
+    from importlib.resources import files
+
+    from grpc_tools import protoc
+
+    GEN.mkdir(parents=True, exist_ok=True)
+    # `python -m grpc_tools.protoc` adds the well-known types; main() does not.
+    well_known = files("grpc_tools") / "_proto"
+    code = protoc.main(
+        [
+            "protoc",
+            f"-I{ROOT / 'proto'}",
+            f"-I{well_known}",
+            f"--python_out={GEN}",
+            f"--grpc_python_out={GEN}",
+            "extension.proto",
+            "supervisor_middleware.proto",
+        ]
+    )
+    if code != 0:
+        raise RuntimeError(f"protoc failed with exit code {code}")
+    flat = re.compile(r"^import (extension_pb2|supervisor_middleware_pb2) as", re.M)
+    for path in GEN.glob("*.py"):
+        text = path.read_text("utf-8")
+        path.write_text(flat.sub(r"from . import \1 as", text), "utf-8", newline="\n")
+    (GEN / "__init__.py").touch()
+
+
+if not (GEN / "__init__.py").is_file():
+    _generate_stubs()
+
+from address_unknown.request_check import RequestConfig  # noqa: E402
 
 PREFIX = "openshell:resolve:env:v17_"
 
