@@ -18,6 +18,13 @@ AU_HOME="${AU_HOME:-$HOME/.local/share/address-unknown}"
 AU_PROFILE=address-unknown
 OC_STATE="$HOME/.openclaw-$AU_PROFILE"
 
+# OpenClaw's OpenShell plugin refuses a sandbox policy file that another user
+# could write, or whose folder another user could write. Under umask 002 (as in
+# systemd-run --user) every run's policy would be refused and the agent could
+# run nothing, so group and other write are always taken out; a stricter umask
+# stays as it is.
+umask "$(printf '%04o' $(( 8#$(umask) | 8#022 )))"
+
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export PATH="$AU_HOME/bin:$HOME/.local/bin:$PATH"
 

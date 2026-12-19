@@ -48,9 +48,9 @@ else
     | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split()))')
 fi
 
-# OpenClaw's OpenShell plugin refuses a policy file that others can write, as
-# under umask 002 (systemd-run --user): the agent then cannot run anything.
-chmod go-w "$policy"
+# OpenClaw's OpenShell plugin refuses a policy file that another user could
+# write, or whose folder another user could write (see the umask in env.sh).
+chmod go-w "$policy" "$(dirname "$policy")"
 batch=$(mktemp)
 trap 'rm -f "$batch"' EXIT
 cat > "$batch" <<JSON
