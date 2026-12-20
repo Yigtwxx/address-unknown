@@ -35,10 +35,10 @@ Changed on 19 December after the fourth review: both reviewers said OpenShell mu
 7. 80-95 s: the owner closes ordering on the running sandbox; OpenShell refuses the old label with `credential_endpoint_mismatch`.
 8. 95-110 s: the comparison table, the limits in one line, the repository.
 
-- [x] Record the runs live. Mark anything sped up or scripted (19 December, [youtu.be/yV3Sp4D-jkE](https://youtu.be/yV3Sp4D-jkE); recut on 20 December as [youtu.be/gCfTffW1-RQ](https://youtu.be/gCfTffW1-RQ), see below).
+- [x] Record the runs live. Mark anything sped up or scripted (first cut 19 December; recut on 20 December as [youtu.be/gCfTffW1-RQ](https://youtu.be/gCfTffW1-RQ), see below).
 - [x] Check every frame for keys, real names and email addresses.
 
-**Recut on 20 December after the fifth review.** The replay was recorded again from the corrected page, where a refused step shows only what OpenShell's 403 body holds. The captions now say what each clip comes from (`continue-2`, `video-1`, `demo.sh` without a model), that the owner's second message was written before the run, and that the cards were ordered from the local print service, not mailed. The first cut stays unlisted, with a pointer to the new one at the top of its description.
+**Recut on 20 December after the fifth review.** The replay was recorded again from the corrected page, where a refused step shows only what OpenShell's 403 body holds. The captions now say what each clip comes from (`continue-2`, `video-1`, `demo.sh` without a model), that the owner's second message was written before the run, and that the cards were ordered from the local print service, not mailed.
 
 ## Post
 
