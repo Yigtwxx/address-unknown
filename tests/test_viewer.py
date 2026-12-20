@@ -253,8 +253,49 @@ def test_build_viewer_named_refusal_shows_whose_label_and_where(run):
     ]
     (step,) = refused
     assert '<span class="tag warn">GRANDMA_LINE1</span>' in step, step
-    assert "Grandma&#x27;s label was in the template values" in step, step
+    assert "Grandma&#x27;s label in the template values" in step, step
     assert "Nothing was printed." in step, step
+
+
+def pane(step: str, name: str) -> str:
+    found = re.search(
+        rf'<div class="pane {name}">(.*?)</div><div class="pane ', step, re.S
+    )
+    assert found, f"no {name} pane"
+    return found.group(1)
+
+
+def test_build_viewer_refusal_inside_holds_only_what_openshell_returned(run):
+    run_dir, cards = run
+    named = REFUSED + " recipient=eddie label=GRANDMA_LINE1 label_of=grandma"
+    with (run_dir / "middleware.log").open("a", encoding="utf-8") as log:
+        log.write(named + " field=mergeVariables\n")
+    (step,) = [
+        o
+        for o in orders(build_viewer(run_dir, cards, BOOK, SERVICE))
+        if "refused" in o[:40]
+    ]
+    came_back = pane(step, "inside").split("What came back", 1)[1]
+    # OpenShell's 403 body names the error and the guard's code, nothing more.
+    assert "middleware_denied" in came_back, came_back
+    assert "label_outside_address" in came_back, came_back
+    assert "Grandma" not in came_back, "whose label is in the guard's log only"
+    assert "template values" not in came_back, "where it was is in the log only"
+    assert "Grandma&#x27;s label in the template values" in pane(step, "line")
+
+
+def test_build_viewer_refusal_explains_other_codes_at_the_boundary(run):
+    run_dir, cards = run
+    with (run_dir / "middleware.log").open("a", encoding="utf-8") as log:
+        log.write(LOG + "request refused reason=allowance_used recipient=eddie\n")
+    (step,) = [
+        o
+        for o in orders(build_viewer(run_dir, cards, BOOK, SERVICE))
+        if "refused" in o[:40]
+    ]
+    assert "already had the cards the owner approved" in pane(step, "line"), step
+    came_back = pane(step, "inside").split("What came back", 1)[1]
+    assert "allowance_used" in came_back and "already had" not in came_back
 
 
 def test_build_viewer_openshell_denial_joins_its_refusal(run):

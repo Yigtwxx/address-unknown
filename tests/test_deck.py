@@ -127,6 +127,24 @@ def test_read_cards_refuses_a_card_of_another_size(tmp_path: Path) -> None:
         read_cards(tmp_path)
 
 
+def test_read_cards_can_leave_out_other_sizes_by_file_name(tmp_path: Path) -> None:
+    write(tmp_path, record(1))
+    write(tmp_path, record(2, size="41 Thistledown Row"))
+    left_out: list[str] = []
+
+    cards = read_cards(tmp_path, left_out)
+
+    assert [c["id"] for c in cards] == [record(1)["id"]], cards
+    assert left_out == [f"{record(2)['id']}.json"], left_out
+
+
+def test_read_cards_with_only_other_sizes_is_refused(tmp_path: Path) -> None:
+    write(tmp_path, record(1, size="11x6"))
+
+    with pytest.raises(DeckError, match="no 6x4 cards"):
+        read_cards(tmp_path, [])
+
+
 def test_read_cards_refuses_a_card_without_a_side(tmp_path: Path) -> None:
     card = record(1)
     del card["backHTML"]

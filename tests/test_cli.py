@@ -396,11 +396,11 @@ def test_providers_follow_the_approval(root, capsys):
     ]
 
 
-def _deck_card(folder: Path, n: int) -> None:
+def _deck_card(folder: Path, n: int, size: str = "6x4") -> None:
     card = {
         "id": f"postcard_{n:022d}",
         "createdAt": f"2026-12-18T10:00:{n:02d}.000Z",
-        "size": "6x4",
+        "size": size,
         "to": {"firstName": "Odette", "addressLine1": "41 Thistledown Row"},
         "frontHTML": "<p>front</p>",
         "backHTML": "<p>back</p>",
@@ -424,6 +424,23 @@ def test_deck_writes_a_print_page_without_a_book(tmp_path, capsys):
     assert "41 Thistledown Row" in out.read_text("utf-8")
     assert "3 cards on 2 sheets" in printed
     assert "Thistledown" not in printed
+
+
+def test_deck_leaves_out_a_card_of_another_size_and_names_it(tmp_path, capsys):
+    cards = tmp_path / "cards"
+    _deck_card(cards, 1)
+    _deck_card(cards, 2, size="9x6")
+    out = tmp_path / "deck.html"
+
+    code = main(
+        ["--root", str(tmp_path), "deck", "--cards", str(cards), "--out", str(out)]
+    )
+
+    printed = capsys.readouterr().out
+    assert code == 0, printed
+    assert "1 cards on 1 sheets" in printed, printed
+    assert f"left out postcard_{2:022d}.json" in printed, printed
+    assert "postcard_" + f"{2:022d}" not in out.read_text("utf-8"), "not laid out"
 
 
 def test_deck_takes_a4(tmp_path, capsys):

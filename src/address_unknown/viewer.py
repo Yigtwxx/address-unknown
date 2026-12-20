@@ -590,11 +590,18 @@ def _inside_refused(
         )
     clock = f'<span class="mono">{_clock(event.at)}</span>' if event.at else ""
     sent = _box("What it sent", clock, rows)
+    # OpenShell's 403 body names the error and the guard's code. Whose label it
+    # was and where it sat are in the guard's log only, shown at the boundary.
     back = _box(
         "What came back",
-        '<span class="warn-text"><span class="mono">403</span> · refused</span>',
-        _row("Reason", html.escape(_reason(event, book)))
-        + _row("Code", f'<code class="mono">{html.escape(event.reason)}</code>'),
+        '<span class="warn-text"><span class="mono">403</span> · from OpenShell</span>',
+        _row("error", '<code class="mono">middleware_denied</code>')
+        + _row("reason_code", f'<code class="mono">{html.escape(event.reason)}</code>')
+        + (
+            _row("Not in it", '<span class="dim">whose label, or where it was</span>')
+            if event.label and event.label != "unknown"
+            else ""
+        ),
         warn=True,
     )
     owner = _person(event.label_of, book)
@@ -606,7 +613,7 @@ def _inside_refused(
             f" {html.escape(person.nickname)}'s "
             "card.</p>"
         )
-    return who + sent + back + note
+    return who + sent + note + back
 
 
 def _line_printed(event: GuardEvent | None) -> str:
@@ -645,11 +652,9 @@ def _line_refused(event: GuardEvent, book: AddressBook, count: int) -> str:
     owner = _person(event.label_of, book)
     whose = f"{owner.nickname}'s label" if owner else "A label"
     where = FIELD_WORDS.get(event.place, "")
-    what = (
-        f"{whose} in {where}"
-        if event.reason == "label_outside_address" and where
-        else event.reason.replace("_", " ")
-    )
+    named = event.reason == "label_outside_address" and where
+    what = f"{whose} in {where}" if named else event.reason.replace("_", " ")
+    why = "" if named else REASONS.get(event.reason, "")
     return (
         '<div class="exchange"><div class="flow stop"><svg width="210" height="22" '
         'viewBox="0 0 210 22" aria-hidden="true"><path d="M4 11h90"/>'
@@ -657,7 +662,8 @@ def _line_refused(event: GuardEvent, book: AddressBook, count: int) -> str:
         "</div>"
         f'<div class="packet warn"><p class="kicker">Refused{_times(count)}</p>'
         f"<p>Guard: {html.escape(what)}</p>"
-        '<p class="dim">OpenShell: nothing filled, nothing sent</p></div></div>'
+        + (f'<p class="dim">{html.escape(why)}</p>' if why else "")
+        + '<p class="dim">OpenShell: nothing filled, nothing sent</p></div></div>'
         '<div class="exchange"><div class="packet muted"><p class="kicker">No reply</p>'
         f"<p>The service never saw {'these orders' if count > 1 else 'this order'}."
         "</p></div></div>"
@@ -1027,15 +1033,6 @@ def _highlighted(page: str) -> str:
     """Mark each printed recipient line, the part OpenShell filled in."""
     mark = "<style>.to span{box-shadow:inset 0 -0.42em #d9f99d}</style>"
     return page.replace("</head>", mark + "</head>", 1)
-
-
-def _reason(event: GuardEvent, book: AddressBook) -> str:
-    owner = _person(event.label_of, book)
-    if event.reason == "label_outside_address" and event.place:
-        whose = f"{owner.nickname}'s label" if owner else "A label"
-        where = FIELD_WORDS.get(event.place, f"the {event.place} field")
-        return f"{whose} was in {where}, outside the address blocks."
-    return REASONS.get(event.reason, "Refused by the guard.")
 
 
 def _times(count: int) -> str:

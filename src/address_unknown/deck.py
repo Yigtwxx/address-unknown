@@ -31,8 +31,14 @@ class DeckError(ValueError):
     """The cards cannot be laid out as asked."""
 
 
-def read_cards(cards: Path) -> list[dict[str, object]]:
-    """The card records in a folder, in the order they were made."""
+def read_cards(
+    cards: Path, left_out: list[str] | None = None
+) -> list[dict[str, object]]:
+    """The card records in a folder, in the order they were made.
+
+    A card of another size is refused, or, given `left_out`, skipped and named
+    there by file name only (the size field is the agent's to fill).
+    """
     if not cards.is_dir():
         raise DeckError(f"{cards.as_posix()} is not a folder")
     found: list[tuple[tuple[str, int, str], dict[str, object]]] = []
@@ -44,7 +50,10 @@ def read_cards(cards: Path) -> list[dict[str, object]]:
         if not isinstance(record, dict):
             raise DeckError(f"{path.name} is not a card record")
         if record.get("size") != SIZE:
-            raise DeckError(f"{path.name}: the deck lays out {SIZE} cards only")
+            if left_out is None:
+                raise DeckError(f"{path.name}: the deck lays out {SIZE} cards only")
+            left_out.append(path.name)
+            continue
         sides = (record.get("frontHTML"), record.get("backHTML"))
         if not all(isinstance(side, str) and side for side in sides):
             raise DeckError(f"{path.name}: a card needs both sides")
@@ -56,7 +65,8 @@ def read_cards(cards: Path) -> list[dict[str, object]]:
         made = (str(record.get("createdAt", "")), path.stat().st_mtime_ns, path.stem)
         found.append((made, record))
     if not found:
-        raise DeckError(f"no cards in {cards.as_posix()}")
+        what = f"no {SIZE} cards" if left_out else "no cards"
+        raise DeckError(f"{what} in {cards.as_posix()}")
     found.sort(key=lambda item: item[0])
     return [record for _, record in found]
 
