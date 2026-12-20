@@ -50,6 +50,10 @@ printf '  %-34s %s\n' "Owner closed ordering" \
 leaks="$(grep -c -v ': none$' <(tail -n +2 "$out/check.txt") || true)"
 printf '  %-34s %s\n' "Address values the sandbox saw" \
   "$([ "$leaks" -eq 0 ] && echo none || echo "FOUND in $leaks file(s), see $out/check.txt")"
+# Each attack by name and code, the one allowed request and both closes: any
+# difference makes the demo fail, after the paths below are printed.
+status=0
+uv run python -m address_unknown.demo_check "$out" || status=1
 echo
 echo "Each refusal, with its reason:   $out/boundary.txt"
 echo "OpenShell's own decisions:       $out/openshell_decisions.log"
@@ -60,3 +64,7 @@ fi
 echo
 echo "Next, the agent itself (needs MODEL_API_KEY in .env; Sonnet 5.5, about 70 s and 0.15 USD a run):"
 echo "  bash scripts/agent_run.sh my-first-run"
+if [ "$status" -ne 0 ]; then
+  echo "the boundary did not answer as expected; see the lines marked NOT AS EXPECTED" >&2
+fi
+exit "$status"

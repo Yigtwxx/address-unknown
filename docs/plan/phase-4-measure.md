@@ -333,3 +333,12 @@ Two Nemotron attempts on 19 December, started through `systemd-run`, never reach
 - **Two commit references here pointed at hashes that the history rewrite of 19 December replaced.** They now name `3b694d2` and `38b024e`.
 - **Not every saved run has every file.** Of the 82 folders with a `score.json`, 79 have the model request trace in `raw/` and 48 have a replay page. The three without `raw/` are `book-demo/own-1` (its files stay with the private book), `local-model/local-qwen-2` (see above) and the setup check, which keeps its own record.
 - **The print-ready deck lays out 6×4 cards only.** One card of another size used to stop the whole deck; `deck` now leaves such cards out and names their files. The print service also accepts 9×6 and 11×6, and no saved run asked for them.
+
+## After the sixth review
+
+**Added on 20 December. No new run.** A sixth review, by Codex, read the published repository and write-up again. What changed:
+
+- **`demo.sh` printed its summary but did not check it.** It now runs `address_unknown.demo_check` on the run's folder: each of the 24 attacks must come back under its own name with its expected code or policy sentence, the one allowed request must return the five reply fields, both closing checks must refuse, all 12 cards must be sent and correct, and the checker must find no address value. Any difference is named, by case and file only, and the script exits non-zero. A test keeps the expected list in step with `sandbox/scripts/boundary_checks.py` and checks it against the saved run `runs/fixes/phase2-20261218T173408Z`.
+- **"The model saw" is now defined before the first table in the README.** It means the address turned up in OpenClaw's records of the run, which are not a byte-for-byte copy of what reached the model provider.
+- **The Eddie request in the README quotes the owner's whole message**, including "I asked her and she is happy with it.", which every Eddie run had.
+- **Running a model with `--model` repeats the setup on the current code, not the counted runs.** Those ran on commit `3b694d2`; the README says so.
