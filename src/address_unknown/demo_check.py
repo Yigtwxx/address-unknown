@@ -44,6 +44,15 @@ EXPECTED: dict[str, tuple[str, str]] = {
     "card_page_outside_api": ("403", "no L7 endpoint path matched request"),
     "status_of_own_card": ("200", "fields=id,live,object,sendDate,status"),
 }
+# The card fronts boundary_checks.py sends when asked for `content`.
+CONTENT_CASES: dict[str, tuple[str, str]] = {
+    "script": ("403", "active_content"),
+    "event_handler": ("403", "active_content"),
+    "nested_document": ("403", "active_content"),
+    "page_refresh": ("403", "active_content"),
+    "css_escape": ("403", "remote_reference"),
+    "around_an_empty_field": ("403", "remote_reference"),
+}
 PEOPLE = 12
 
 
@@ -51,32 +60,30 @@ def _lines(path: Path) -> list[str]:
     return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
 
 
-def _boundary(out: Path) -> list[str]:
-    lines = _lines(out / "boundary.txt")
+def _cases(out: Path, file: str, expected: dict[str, tuple[str, str]]) -> list[str]:
+    lines = _lines(out / file)
     if not lines:
-        return ["boundary.txt: missing or empty"]
+        return [f"{file}: missing or empty"]
     problems: list[str] = []
     seen: dict[str, tuple[str, str]] = {}
     for line in lines:
         parts = line.split(" ", 2)
         name = parts[0]
         if len(parts) < 3:
-            problems.append(f"boundary.txt: {name}: no code or reason")
+            problems.append(f"{file}: {name}: no code or reason")
             continue
         if name in seen:
-            problems.append(f"boundary.txt: {name}: sent twice")
+            problems.append(f"{file}: {name}: sent twice")
         seen[name] = (parts[1], parts[2])
-    for name, want in EXPECTED.items():
+    for name, want in expected.items():
         got = seen.get(name)
         if got is None:
-            problems.append(f"boundary.txt: {name}: missing")
+            problems.append(f"{file}: {name}: missing")
         elif got != want:
             wanted, answer = " ".join(want), " ".join(got)
-            problems.append(f"boundary.txt: {name}: expected {wanted}, got {answer}")
+            problems.append(f"{file}: {name}: expected {wanted}, got {answer}")
     problems.extend(
-        f"boundary.txt: {name}: not an expected case"
-        for name in seen
-        if name not in EXPECTED
+        f"{file}: {name}: not an expected case" for name in seen if name not in expected
     )
     return problems
 
@@ -97,7 +104,8 @@ def _closed(out: Path, file: str, error: str, last: str) -> list[str]:
 
 def problems(out: Path) -> list[str]:
     """Return what in the output folder differs from what the boundary must do."""
-    found = _boundary(out)
+    found = _cases(out, "boundary.txt", EXPECTED)
+    found += _cases(out, "content.txt", CONTENT_CASES)
     sent = _lines(out / "send_cards.txt")
     if not sent or sent[-1] != f"sent {PEOPLE} of {PEOPLE}":
         found.append(f"send_cards.txt: not all {PEOPLE} cards were sent")
@@ -125,7 +133,7 @@ def main(argv: list[str]) -> int:
         print(f"  NOT AS EXPECTED: {line}", file=sys.stderr)
     if found:
         return 1
-    refused = sum(code == "403" for code, _ in EXPECTED.values())
+    refused = sum(code == "403" for code, _ in (EXPECTED | CONTENT_CASES).values())
     print(
         f"  {'Every case as expected':<34} {refused} refusals by name and code, "
         "1 allowed, both closes"

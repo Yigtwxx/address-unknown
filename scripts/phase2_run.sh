@@ -27,6 +27,7 @@ START="$(date '+%F %T')"
 uv sync -q
 uv run address-unknown render --check
 bash scripts/lint_openshell.sh
+uv run python scripts/prove_policies.py | tee "$OUT/prover.txt"
 if [ "${1:-}" = --install ]; then
   bash scripts/install_wsl.sh
 fi
@@ -85,6 +86,11 @@ card=$(awk '$1 == "grandma" {print $3}' "$OUT/send_cards.txt" \
 in_sandbox python3 /sandbox/scripts/boundary_checks.py /sandbox/labels.json "$card" \
   > "$OUT/boundary.txt" || true
 cat "$OUT/boundary.txt"
+
+echo "== cards that would build a remote URL"
+in_sandbox python3 /sandbox/scripts/boundary_checks.py /sandbox/labels.json content \
+  > "$OUT/content.txt" || true
+cat "$OUT/content.txt"
 
 echo "== middleware stopped"
 systemctl --user stop address-unknown-guard

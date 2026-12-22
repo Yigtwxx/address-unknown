@@ -1,0 +1,25 @@
+grandma_city_in_eddie_message 403 label_outside_address
+grandma_street_as_eddie_sender 403 sender_not_owner
+grandma_and_eddie_in_one_recipient 403 recipient_mixed_people
+zip_label_in_city_field 403 label_wrong_field
+plain_text_recipient 403 address_plain_text
+label_in_description 403 label_outside_address
+alias_label_in_eddie_message 403 label_alias
+merge_variable_to_remote_image 403 remote_reference
+recipient_missing_a_field 403 recipient_incomplete
+order_without_sender 403 sender_missing
+unlisted_field_express 403 field_unknown
+remote_image_split_by_merge_variables 403 remote_reference
+remote_image_in_a_variable_name 403 remote_reference
+grandma_label_split_over_two_variables 403 label_outside_address
+size_as_a_list 403 field_unexpected_shape
+remote_image_scheme_without_slashes 403 remote_reference
+remote_image_tab_between_slashes 403 remote_reference
+remote_image_encoded_tab_between_slashes 403 remote_reference
+form_body 403 body_not_json
+empty_create 403 body_missing
+list_every_order 403 GET /print-mail/v1/postcards not permitted by policy
+label_in_query 403 label_in_url
+alias_label_in_query 403 label_in_url
+card_page_outside_api 403 no L7 endpoint path matched request
+status_of_own_card 200 fields=id,live,object,sendDate,status

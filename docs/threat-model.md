@@ -30,10 +30,12 @@ Names and postal addresses of the people on the list, and of the sender.
 | Sending a label to another host or path | OpenShell refuses to fill it in |
 | Hiding a label in the URL of an allowed path | The request check refuses a label in the path or query, also percent-encoded |
 | Using OpenShell's second placeholder form (`x-OPENSHELL-RESOLVE-ENV-…`) in the message | Refused anywhere in the body and URL |
-| Merging an address field into a remote URL in the card (`<img src="https://…{{to.addressLine1}}">`) | Card text may not refer to remote resources; the local card page forbids them too |
+| Merging an address field into a remote URL in the card (`<img src="https://…{{to.addressLine1}}">`) | Card text may not name a remote resource; the local card page blocks every load too |
 | The same remote URL written so browsers still fetch it: `https:host` without slashes, or a tab or line break between the slashes | Tab and line breaks are removed and a network scheme is refused with or without slashes, before the remote check |
+| Card markup that builds the URL only when it is opened: a script, an event handler, a nested document (`srcdoc`), a page refresh, or CSS escapes (`\68 ttps:`) | Scripts, event handlers, frames, embedded objects, `link`, `base` and refreshes are refused (`active_content`), and CSS escapes are decoded before the remote check |
+| Hiding the URL in the print service's template language: around a name that prints as nothing (`/{{to.addressLine2}}/host`), or in a form other than `{{name}}` | Checked once more with unfilled names taken out; any other template form is refused (`template_unresolved`) |
 | Leaving out part of the address so the card goes astray | Both blocks need every label of their person |
-| Listing every stored order | Only the create and status paths are allowed |
+| Listing every stored order | Only the create and status paths are allowed. OpenShell's prover checks each service's network rules against a boundary written by hand ([`scripts/prove_policies.py`](../scripts/prove_policies.py)) |
 | Encoding the address to get it out | The agent never has it |
 | Stopping the middleware | Requests fail closed |
 | Sending more cards than the owner approved | With an approval, the guard's ledger allows each approved person the approved number of cards; a second order is refused (`allowance_used`), and so is one sent while an earlier one has no reply (`order_pending`) |
@@ -46,6 +48,8 @@ Names and postal addresses of the people on the list, and of the sender.
 - An address typed into the chat is visible to the agent. Addresses must be entered on the host.
 - The OpenClaw agent loop runs on the host. Tools that bypass the sandbox are disabled ([`scripts/configure_openclaw.sh`](../scripts/configure_openclaw.sh)), and each scored agent run keeps the configuration it ran with (`openclaw-config.txt`); the earlier phase 3 and trial runs do not.
 - The boundary does not judge the message text. The agent can still write something embarrassing.
+- The request check reads card markup as text, not as a browser does. It refuses the ways to load something from another host that the reviews found, which is no proof that there is no other. The local card page blocks every load; whether PostGrid's renderer runs scripts or fetches anything was not tested.
+- OpenShell's prover covers where a request may go, not what is in it: version 0.1.12 has no model of middleware or of filling labels into a body, so both are left out of what it checks.
 - OpenShell middleware is a research preview.
 - OpenShell resolves a label without placement in an `Authorization` header too, and the middleware does not see credential headers. That sends a value only to the print service, which already holds every address, and the reply filter still applies. Not tested.
 - A clean transcript shows that no known address appeared in that run. It is not a proof for every run.

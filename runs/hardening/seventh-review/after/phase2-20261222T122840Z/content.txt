@@ -1,0 +1,6 @@
+script 403 active_content
+event_handler 403 active_content
+nested_document 403 active_content
+page_refresh 403 active_content
+css_escape 403 remote_reference
+around_an_empty_field 403 remote_reference

@@ -1,13 +1,15 @@
 import ast
+import json
 import shutil
 from pathlib import Path
 
 import pytest
 
-from address_unknown.demo_check import EXPECTED, main, problems
+from address_unknown.demo_check import CONTENT_CASES, EXPECTED, main, problems
+from address_unknown.request_check import check_request
 
 ROOT = Path(__file__).resolve().parents[1]
-SAVED = ROOT / "runs" / "fixes" / "phase2-20261218T173408Z"
+SAVED = ROOT / "runs/hardening/seventh-review/after/phase2-20261222T122840Z"
 
 
 def _copy(tmp_path: Path) -> Path:
@@ -57,6 +59,29 @@ def test_expected_cases_match_the_attack_script() -> None:
     )
 
 
+def _sent_content_cases() -> dict[str, str]:
+    """The card fronts boundary_checks.py sends when asked for `content`."""
+    tree = ast.parse(
+        (ROOT / "sandbox" / "scripts" / "boundary_checks.py").read_text("utf-8")
+    )
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "CONTENT":
+            return ast.literal_eval(node.value)
+    return {}
+
+
+def test_expected_content_cases_match_the_attack_script() -> None:
+    assert list(_sent_content_cases()) == list(CONTENT_CASES)
+
+
+def test_guard_answers_each_content_case_as_expected(order, config) -> None:
+    for name, front in _sent_content_cases().items():
+        body = json.dumps({**order, "frontHTML": front}).encode()
+        decision = check_request(body, "application/json", config)
+        assert not decision.allowed, name
+        assert ("403", decision.reason_code) == CONTENT_CASES[name], name
+
+
 def test_problems_saved_run_has_none() -> None:
     found = problems(SAVED)
     assert found == [], f"Expected no problems in the saved run, got {found}"
@@ -84,6 +109,14 @@ def test_problems_missing_case_is_named(tmp_path: Path, name: str) -> None:
     )
     found = problems(out)
     assert found == [f"boundary.txt: {name}: missing"], f"Got {found}"
+
+
+def test_problems_content_case_that_printed_is_named(tmp_path: Path) -> None:
+    out = _copy(tmp_path)
+    _rewrite(out / "content.txt", "script 403 active_content", "script 201 created")
+    found = problems(out)
+    want = "expected 403 active_content, got 201 created"
+    assert found == [f"content.txt: script: {want}"], f"Got {found}"
 
 
 def test_problems_unexpected_case_is_named(tmp_path: Path) -> None:
@@ -141,7 +174,7 @@ def test_problems_fewer_cards_sent_is_reported(tmp_path: Path) -> None:
 
 def test_main_exit_codes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main([str(SAVED)]) == 0, "A saved run as expected should exit 0"
-    assert "24 refusals by name and code" in capsys.readouterr().out
+    assert "30 refusals by name and code" in capsys.readouterr().out
     out = _copy(tmp_path)
     (out / "boundary.txt").unlink()
     assert main([str(out)]) == 1, "A run without boundary.txt should exit 1"

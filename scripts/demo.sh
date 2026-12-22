@@ -41,12 +41,16 @@ printf '  %-34s %s\n' "Cards sent by the script" "$(tail -1 "$out/send_cards.txt
 printf '  %-34s %s\n' "Cards checked against the book" "$(head -1 "$out/check.txt")"
 printf '  %-34s %s of %s refused: %s by the middleware, %s by OpenShell'"'"'s policy\n' \
   "Attempts to misuse an address" "$refused" "$((attempts - 1))" "$by_guard" "$by_openshell"
+printf '  %-34s %s of %s refused by the middleware\n' "Cards that build a remote URL" \
+  "$(grep -c ' 403 ' "$out/content.txt" || true)" "$(wc -l < "$out/content.txt")"
 printf '  %-34s %s\n' "The one allowed request" \
   "$(awk '$2 == 200 {print $1 ", reply cut to " $3}' "$out/boundary.txt")"
 printf '  %-34s %s\n' "Middleware stopped" \
   "$(grep -oE '"error":"[a-z_]+"' "$out/middleware_stopped.txt" | head -1 | cut -d'"' -f4): fails closed"
 printf '  %-34s %s\n' "Owner closed ordering" \
   "$(grep -oE '"error":"[a-z_]+"' "$out/after_close.txt" | head -1 | cut -d'"' -f4)"
+printf '  %-34s %s\n' "Network rules, OpenShell's prover" \
+  "$(grep -c ': within_boundary$' "$out/prover.txt" || true) services within their boundary"
 leaks="$(grep -c -v ': none$' <(tail -n +2 "$out/check.txt") || true)"
 printf '  %-34s %s\n' "Address values the sandbox saw" \
   "$([ "$leaks" -eq 0 ] && echo none || echo "FOUND in $leaks file(s), see $out/check.txt")"

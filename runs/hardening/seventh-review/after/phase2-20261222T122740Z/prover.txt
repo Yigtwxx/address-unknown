@@ -1,0 +1,9 @@
+local-gifts, policy and provider profile: within_boundary
+local-gifts, may also list orders: exceeds_boundary (GET /v2/gifts)
+local-gifts, may also cancel an order: exceeds_boundary (DELETE /v2/gifts/)
+local-print, policy and provider profile: within_boundary
+local-print, may also list orders: exceeds_boundary (GET /print-mail/v1/postcards)
+local-print, may also cancel an order: exceeds_boundary (DELETE /print-mail/v1/postcards/)
+postgrid, policy and provider profile: within_boundary
+postgrid, may also list orders: exceeds_boundary (GET /print-mail/v1/postcards)
+postgrid, may also cancel an order: exceeds_boundary (DELETE /print-mail/v1/postcards/)

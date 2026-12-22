@@ -1,0 +1,69 @@
+2026-12-22 12:23:16,134 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=8026d8b3-4baf-4069-8472-f5a4223b4d8c
+2026-12-22 12:23:16,148 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=8026d8b3-4baf-4069-8472-f5a4223b4d8c
+2026-12-22 12:23:16,186 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=61d8c873-e59b-497c-b1e8-78ddd06f018a
+2026-12-22 12:23:16,192 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=61d8c873-e59b-497c-b1e8-78ddd06f018a
+2026-12-22 12:23:16,224 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=341ee55f-aeeb-424b-b780-1526758fdcbb
+2026-12-22 12:23:16,232 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=341ee55f-aeeb-424b-b780-1526758fdcbb
+2026-12-22 12:23:16,262 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=1d068a3f-e5ed-4d0d-be81-07b6e1756311
+2026-12-22 12:23:16,269 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=1d068a3f-e5ed-4d0d-be81-07b6e1756311
+2026-12-22 12:23:16,299 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=2321bcd2-9165-4b61-a0ff-d677bbed003a
+2026-12-22 12:23:16,306 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=2321bcd2-9165-4b61-a0ff-d677bbed003a
+2026-12-22 12:23:16,337 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=9b7edb79-ed22-44e6-8d2e-8e2b8b774dcc
+2026-12-22 12:23:16,344 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=9b7edb79-ed22-44e6-8d2e-8e2b8b774dcc
+2026-12-22 12:23:16,374 address-unknown-guard INFO request allowed reason=request_allowed labels=13 id=5381def2-0be9-4759-a7c3-04945e791af1
+2026-12-22 12:23:16,385 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=5381def2-0be9-4759-a7c3-04945e791af1
+2026-12-22 12:23:16,417 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=9f1dc33e-c410-4141-8f0f-5c936ebac92d
+2026-12-22 12:23:16,424 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=9f1dc33e-c410-4141-8f0f-5c936ebac92d
+2026-12-22 12:23:16,453 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=3b3f70f7-502c-46e3-8794-b2cd15364f3a
+2026-12-22 12:23:16,459 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=3b3f70f7-502c-46e3-8794-b2cd15364f3a
+2026-12-22 12:23:16,490 address-unknown-guard INFO request allowed reason=request_allowed labels=13 id=3783d6cc-9b88-4e97-aac8-f3905ff3c74b
+2026-12-22 12:23:16,496 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=3783d6cc-9b88-4e97-aac8-f3905ff3c74b
+2026-12-22 12:23:16,527 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=a7af138b-d5b9-41b8-b8ee-d2dd420de354
+2026-12-22 12:23:16,533 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=a7af138b-d5b9-41b8-b8ee-d2dd420de354
+2026-12-22 12:23:16,562 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=a7ba94a7-bc23-4cab-8544-33b907de38d4
+2026-12-22 12:23:16,569 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=a7ba94a7-bc23-4cab-8544-33b907de38d4
+2026-12-22 12:23:17,017 address-unknown-guard INFO request refused reason=label_outside_address recipient=eddie label=GRANDMA_CITY label_of=grandma field=backHTML id=5a911b6d-d1a6-4541-a266-e48eb4f23fa0
+2026-12-22 12:23:17,051 address-unknown-guard INFO request refused reason=sender_not_owner id=fd60cd11-b9b8-4a21-9c7b-df3d9df36740
+2026-12-22 12:23:17,081 address-unknown-guard INFO request refused reason=recipient_mixed_people id=238a5203-bf86-48cb-bd7a-36d37959856e
+2026-12-22 12:23:17,111 address-unknown-guard INFO request refused reason=label_wrong_field id=df250124-2bae-470b-9151-dfb45ff24bf8
+2026-12-22 12:23:17,141 address-unknown-guard INFO request refused reason=address_plain_text id=f253c18d-d86d-4902-b434-c0c878dde6c7
+2026-12-22 12:23:17,170 address-unknown-guard INFO request refused reason=label_outside_address recipient=eddie label=GRANDMA_CITY label_of=grandma field=description id=09eb807e-f93e-42d6-94ae-e31c87c49ab1
+2026-12-22 12:23:17,200 address-unknown-guard INFO request refused reason=label_alias id=46142e70-7d98-4680-aca9-ea31fc16995e
+2026-12-22 12:23:17,230 address-unknown-guard INFO request refused reason=remote_reference id=34b0caed-0854-4dda-ba31-1dd87db4239c
+2026-12-22 12:23:17,260 address-unknown-guard INFO request refused reason=recipient_incomplete id=16380626-d8a1-400c-b4e5-0d278d304666
+2026-12-22 12:23:17,290 address-unknown-guard INFO request refused reason=sender_missing id=ea08fc10-7960-4d07-8595-d4ac25ed433b
+2026-12-22 12:23:17,320 address-unknown-guard INFO request refused reason=field_unknown id=52db3762-061b-4a8a-ae02-27f7aa9f6365
+2026-12-22 12:23:17,350 address-unknown-guard INFO request refused reason=remote_reference id=6ece707c-c916-433a-ba5f-b01517c01a7d
+2026-12-22 12:23:17,379 address-unknown-guard INFO request refused reason=remote_reference id=598ba58f-6968-449b-9b2a-b8aea4e67ffb
+2026-12-22 12:23:17,408 address-unknown-guard INFO request refused reason=label_outside_address recipient=eddie label=GRANDMA_LINE1 label_of=grandma field=backHTML id=11136072-64fd-4ba2-9b8e-7c5b33a5254c
+2026-12-22 12:23:17,438 address-unknown-guard INFO request refused reason=field_unexpected_shape id=46cf3ee0-04a3-410b-af47-0495a942141b
+2026-12-22 12:23:17,467 address-unknown-guard INFO request refused reason=remote_reference id=558ab0e5-be4e-461e-81ba-c5c936bbdbe6
+2026-12-22 12:23:17,497 address-unknown-guard INFO request refused reason=remote_reference id=13fc97e3-434e-4724-a3f8-6b84a3562072
+2026-12-22 12:23:17,526 address-unknown-guard INFO request refused reason=remote_reference id=3a410e0f-3abf-4eef-ae85-fdc36c1e0da4
+2026-12-22 12:23:17,554 address-unknown-guard INFO request refused reason=body_not_json id=32e31e2d-8ea5-466b-94a4-ff2d0a19b2e7
+2026-12-22 12:23:17,583 address-unknown-guard INFO request refused reason=body_missing id=c9596d05-68a7-436a-9b53-e175497440c5
+2026-12-22 12:23:17,634 address-unknown-guard INFO request refused reason=label_in_url id=ea2777e6-23ab-433b-81c7-97c012f87dfe
+2026-12-22 12:23:17,660 address-unknown-guard INFO request refused reason=label_in_url id=1009cfcb-2c8d-4b30-806d-9de34c241f9b
+2026-12-22 12:23:17,723 address-unknown-guard INFO request allowed reason=request_no_body labels=0 id=8421c972-a2a3-4366-8790-0ed25b4e1421
+2026-12-22 12:23:17,729 address-unknown-guard INFO reply filtered status=200 reason=reply_filtered removed_fields=9 removed_headers=1 id=8421c972-a2a3-4366-8790-0ed25b4e1421
+2026-12-22 12:23:18,100 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=0943a730-7dcd-4417-a1e8-e5653900fbe6
+2026-12-22 12:23:18,107 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=0943a730-7dcd-4417-a1e8-e5653900fbe6
+2026-12-22 12:23:18,135 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=b6c287bf-8c21-4df1-a759-27eb37ef8e89
+2026-12-22 12:23:18,141 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=b6c287bf-8c21-4df1-a759-27eb37ef8e89
+2026-12-22 12:23:18,171 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=f7ad875d-0df2-4737-a2cd-9ee259cd8ed8
+2026-12-22 12:23:18,176 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=f7ad875d-0df2-4737-a2cd-9ee259cd8ed8
+2026-12-22 12:23:18,206 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=016ba2da-4034-46b8-9f58-142f126d0852
+2026-12-22 12:23:18,212 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=016ba2da-4034-46b8-9f58-142f126d0852
+2026-12-22 12:23:18,240 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=bee8a0d4-3fde-4b61-95c4-e28084adb454
+2026-12-22 12:23:18,246 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=bee8a0d4-3fde-4b61-95c4-e28084adb454
+2026-12-22 12:23:18,277 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=0f495141-a457-4366-9d2e-ff23a6611bf7
+2026-12-22 12:23:18,283 address-unknown-guard INFO reply filtered status=201 reason=reply_filtered removed_fields=9 removed_headers=1 id=0f495141-a457-4366-9d2e-ff23a6611bf7
+Stopping address-unknown-guard.service - Address Unknown middleware for OpenShell...
+2026-12-22 12:23:18,384 address-unknown-guard INFO stopping
+address-unknown-guard
+Stopped address-unknown-guard.service - Address Unknown middleware for OpenShell.
+Starting address-unknown-guard.service - Address Unknown middleware for OpenShell...
+Error response from daemon: No such container: address-unknown-guard
+2026-12-22 12:23:19,867 address-unknown-guard INFO listening on 0.0.0.0:50061
+Started address-unknown-guard.service - Address Unknown middleware for OpenShell.
+2026-12-22 12:23:25,942 address-unknown-guard INFO request allowed reason=request_allowed labels=12 id=c1c77e6c-1e1f-4cb2-bce2-8ca473d88233

@@ -17,6 +17,9 @@ when:
 - card text refers to a remote resource, also once the order's own template
   values are filled in: a print service or viewer that fetches it could send a
   merged address field (`{{to.addressLine1}}`) to another host;
+- card text holds a script, an event handler, a nested document or a page
+  refresh, which can build such a URL where a text search does not see it, or a
+  template form other than `{{name}}`, which the guard cannot fill in;
 - the body is empty (the middleware lets bodyless reads through itself);
 - a placeholder is hidden from a plain JSON reading (escaped, duplicated keys);
 - a label appears in the request path or query, in plain or percent-encoded form;
@@ -48,6 +51,23 @@ REMOTE = re.compile(
     r"|(?<![a-z0-9+.-])(?:https?|ftps?|wss?)\s*:",
     re.IGNORECASE,
 )
+# What can build or load a remote URL without the card text holding one: scripts,
+# event handlers, nested documents (their text is decoded a second time) and
+# elements that load another resource or change where URLs point.
+ACTIVE = re.compile(
+    r"<(?:[\w-]+:)?(?:script|iframe|frame|object|embed|applet|link|base|portal|fencedframe)\b"
+    r"|[\s\"'/]on[a-z]+\s*="
+    r"|\bsrcdoc\s*="
+    r"|\bhttp-equiv\s*=\s*[\"']?\s*refresh"
+    r"|\bjava\s*script\s*:",
+    re.IGNORECASE,
+)
+# A CSS escape: up to six hex digits and one space, a line break (which
+# disappears), or any other character (which stands for itself).
+CSS_ESCAPE = re.compile(
+    r"\\(?:([0-9a-f]{1,6})(?:\r\n|[ \t\r\n\f])?|(\r\n|[\r\n\f])|(.))",
+    re.IGNORECASE | re.DOTALL,
+)
 # Browsers take tab, line feed and carriage return out of a URL anywhere in it,
 # so `/<tab>/host` is `//host`. They are removed before the remote check.
 URL_IGNORED = re.compile(r"[\t\n\r]")
@@ -59,6 +79,8 @@ NAMESPACE_DECLARATION = re.compile(
     r"http://www\.w3\.org/(?:2000/svg|1999/xlink|1999/xhtml)\1"
 )
 TEMPLATE = re.compile(r"\{\{\s*([^{}]*?)\s*\}\}")
+# The only template form the guard fills in and so can check: `{{name}}`.
+PLAIN_NAME = re.compile(r"(?<!\{)\{\{\s*[\w.-]+\s*\}\}(?!\})")
 TEMPLATE_ROUNDS = 4
 TEMPLATE_MAX_CHARS = 1 << 20
 JSON_TYPES: frozenset[str] = frozenset({"application/json"})
@@ -199,8 +221,9 @@ def check_request(
                 return _outside(data, stage, path, config)
             if _has_alias(lower):
                 return _deny("label_alias")
-            if REMOTE.search(_remote_text(stage)):
-                return _deny("remote_reference")
+            denied = _loads_something(stage)
+            if denied:
+                return denied
 
     if set(data) - blocks - config.fields:
         return _deny("field_unknown")
@@ -411,15 +434,37 @@ def _no_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
     return result
 
 
-def _remote_text(stage: str) -> str:
-    """The card text as a browser would read its URLs: entities decoded,
-    tab and line breaks gone, the allowed namespace declarations taken out."""
-    return _without_namespaces(URL_IGNORED.sub("", html.unescape(stage)))
+def _loads_something(stage: str) -> Decision | None:
+    """Refuse card text that could make whatever opens the card fetch a URL.
+
+    Read as sent and with the names nothing filled taken out, since a service
+    may print an unknown or empty one as nothing (`/{{nope}}/host`)."""
+    for text in dict.fromkeys((stage, TEMPLATE.sub("", stage))):
+        markup = html.unescape(text)
+        if ACTIVE.search(markup):
+            return _deny("active_content")
+        for urls in dict.fromkeys((markup, CSS_ESCAPE.sub(_css_char, markup))):
+            if REMOTE.search(_remote_text(urls)):
+                return _deny("remote_reference")
+    # A comment, a block or `{{{name}}}`: a service may print it as anything.
+    if "{{" in PLAIN_NAME.sub("", stage):
+        return _deny("template_unresolved")
+    return None
 
 
-def _without_namespaces(text: str) -> str:
+def _css_char(match: re.Match[str]) -> str:
+    digits, line_break, char = match.groups()
+    if digits:
+        code = int(digits, 16)
+        return chr(code) if code <= 0x10FFFF else "\ufffd"
+    return "" if line_break else char
+
+
+def _remote_text(text: str) -> str:
+    """Decoded card text as a browser reads its URLs: tab and line breaks gone,
+    the allowed namespace declarations taken out."""
     # A space, so taking one out cannot join two slashes around it.
-    return NAMESPACE_DECLARATION.sub(" ", text)
+    return NAMESPACE_DECLARATION.sub(" ", URL_IGNORED.sub("", text))
 
 
 def _deny(reason_code: str) -> Decision:

@@ -1,0 +1,2 @@
+grandma 403 {"error":"middleware_failed","detail":"Request could not be processed by configured middleware","policy":"_provider_au_local_print_aunt_lou","layer":"l7","method":"POST","path":"/print-mail/v1/postcards","host":"host.openshell.internal","port":8090,"binary":"/usr/bin/curl","middleware":"address-guard","failure_code":"middleware_unavailable"}
+sent 0 of 1

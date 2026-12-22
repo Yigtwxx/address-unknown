@@ -84,6 +84,7 @@ REASONS = {
     "address_field_unknown": "An address block had a field the service does not list.",
     "address_field_unexpected": "An address field was not text.",
     "remote_reference": "Card text pointed at a remote resource.",
+    "active_content": "Card text held code or a page that could fetch something.",
     "template_unresolved": "A card template could not be checked.",
     "body_missing": "The order had no body.",
     "body_not_json": "The body was not JSON.",
