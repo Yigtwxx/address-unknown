@@ -1,0 +1,23 @@
+# The most this service's sandbox may reach, written by hand and not generated:
+# create one order and read one order, with curl, at one host. The prover checks
+# the generated policy and provider profile against it (scripts/prove_policies.py).
+
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only: ["/bin", "/usr", "/lib", "/proc", "/dev/urandom", "/etc", "/var/log"]
+  read_write: ["/sandbox", "/tmp", "/dev/null"]
+landlock:
+  compatibility: "hard_requirement"
+network_policies:
+  orders:
+    name: "orders"
+    endpoints:
+      - host: "host.openshell.internal"
+        port: 8091
+        protocol: "rest"
+        enforcement: "enforce"
+        rules:
+          - {allow: {method: "POST", path: "/v2/gifts"}}
+          - {allow: {method: "GET", path: "/v2/gifts/*"}}
+    binaries: [{path: "/usr/bin/curl"}]

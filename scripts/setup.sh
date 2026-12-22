@@ -482,7 +482,8 @@ fi
 if [ "$MODE" = install ] && [ "$TODO" -eq 0 ]; then
   quiet "render --check" uv run address-unknown render --check
   quiet "OpenShell lint" bash scripts/lint_openshell.sh
-  ok "services, policies and provider profiles match the address book and pass OpenShell's lint"
+  quiet "OpenShell prover" uv run python scripts/prove_policies.py
+  ok "services, policies and provider profiles match the address book and pass OpenShell's lint and prover"
 fi
 
 section "Result"
